@@ -1,0 +1,199 @@
+<div class="gp-page-container">
+  <!-- Hero Civic Banner -->
+  <section class="gp-hero-banner">
+    <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+      <div class="max-w-2xl space-y-2.5">
+        <div class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-emerald-100 backdrop-blur-xs">
+          <span class="h-2 w-2 rounded-full bg-gp-saffron-400"></span>
+          Gram Connect • Tailwind CSS v4 Design Theme
+        </div>
+        <h1 class="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Digital Gram Panchayat Command Center
+        </h1>
+        <p class="text-sm leading-relaxed text-emerald-100/90">
+          Unified civic design language for citizen services, Gram Sabha notices, rural works
+          tracking, and transparent Panchayat administration.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" class="gp-btn gp-btn-saffron">
+          <i class="fa-solid fa-plus text-xs"></i>
+          New Citizen Request
+        </button>
+        <button
+          type="button"
+          class="gp-btn border border-white/25 bg-white/10 text-white backdrop-blur-xs hover:bg-white/20"
+        >
+          <i class="fa-solid fa-download text-xs"></i>
+          Export Report
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPI Summary Strip -->
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    @for (card of statCards; track card.label) {
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="gp-stat-label">{{ card.label }}</p>
+            <p class="gp-stat-value mt-2">{{ card.value }}</p>
+          </div>
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ card.accentClass }}">
+            <i class="{{ card.icon }} text-base"></i>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-between border-t border-gp-border/70 pt-3">
+          <span class="gp-badge {{ card.badgeClass }}">{{ card.meta }}</span>
+          <span class="text-xs font-medium text-gp-ink-muted">FY 2026-27</span>
+        </div>
+      </article>
+    }
+  </section>
+
+  <!-- Citizen Services + Theme Controls Showcase -->
+  <section class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <!-- Left 2 Columns: Citizen Services & Applications Table -->
+    <div class="space-y-6 xl:col-span-2">
+      <!-- Quick Citizen Service Tiles -->
+      <div class="gp-card">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">Citizen e-Services</h2>
+            <p class="text-xs text-gp-ink-muted">Reusable `.gp-service-tile` card styling</p>
+          </div>
+          <span class="gp-badge gp-badge-info">4 Core Modules</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          @for (service of citizenServices; track service.title) {
+            <button type="button" class="gp-service-tile group">
+              <div class="flex w-full items-center justify-between">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ service.tone }}">
+                  <i class="{{ service.icon }} text-sm"></i>
+                </span>
+                <i class="fa-solid fa-arrow-right text-xs text-gp-ink-muted transition-transform group-hover:translate-x-1 group-hover:text-gp-primary-700 dark:group-hover:text-gp-primary-300"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-sm font-semibold text-gp-ink">{{ service.title }}</h3>
+                <p class="mt-0.5 text-xs text-gp-ink-muted">{{ service.desc }}</p>
+              </div>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Recent Applications Table -->
+      <div class="gp-table-wrapper">
+        <div class="flex flex-col gap-2 border-b border-gp-border bg-gp-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="gp-section-title">Recent Citizen Applications</h2>
+            <p class="text-xs text-gp-ink-muted">Styled with `.gp-table-wrapper`, `.gp-table`, and `.gp-badge-*`</p>
+          </div>
+          <button type="button" class="gp-btn gp-btn-outline gp-btn-sm">
+            View All Records
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="gp-table">
+            <thead>
+              <tr>
+                <th>Reference ID</th>
+                <th>Applicant</th>
+                <th>Ward</th>
+                <th>Service</th>
+                <th>Submitted</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of recentRequests; track row.id) {
+                <tr>
+                  <td class="font-display font-semibold text-gp-primary-700 dark:text-gp-primary-300">
+                    {{ row.id }}
+                  </td>
+                  <td class="font-medium">{{ row.applicant }}</td>
+                  <td>{{ row.ward }}</td>
+                  <td>{{ row.service }}</td>
+                  <td class="text-gp-ink-muted">{{ row.date }}</td>
+                  <td>
+                    <span class="gp-badge {{ row.badgeClass }}">{{ row.status }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: UI Theme Kit (Forms, Buttons, Badges, Notice) -->
+    <div class="space-y-6">
+      <!-- Form Elements Preview -->
+      <div class="gp-card">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">Theme Form &amp; Button Kit</h2>
+            <p class="text-xs text-gp-ink-muted">Ready for your page templates</p>
+          </div>
+        </div>
+
+        <form class="space-y-4">
+          <div>
+            <label class="gp-label" for="gp-ward-select">Select Ward / Gram Sabha</label>
+            <select id="gp-ward-select" class="gp-select">
+              <option>Ward 01 — Ramnagar</option>
+              <option>Ward 02 — Shantinagar</option>
+              <option>Ward 03 — Vikaspuram</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="gp-label" for="gp-citizen-input">Beneficiary Name</label>
+            <input
+              id="gp-citizen-input"
+              type="text"
+              placeholder="Enter full name as per Aadhaar"
+              class="gp-input"
+            />
+            <p class="gp-help-text">Styled with `.gp-label`, `.gp-input`, `.gp-help-text`</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" class="gp-btn gp-btn-primary gp-btn-sm">Primary</button>
+            <button type="button" class="gp-btn gp-btn-saffron gp-btn-sm">Saffron</button>
+            <button type="button" class="gp-btn gp-btn-secondary gp-btn-sm">Secondary</button>
+            <button type="button" class="gp-btn gp-btn-outline gp-btn-sm">Outline</button>
+            <button type="button" class="gp-btn gp-btn-danger gp-btn-sm">Danger</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Gram Sabha Notice Card -->
+      <div class="gp-card border-l-4 border-l-gp-saffron-500">
+        <div class="flex items-start gap-3">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gp-saffron-50 text-gp-saffron-600 dark:bg-gp-saffron-900/30 dark:text-gp-saffron-300">
+            <i class="fa-solid fa-scroll text-sm"></i>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2">
+              <h3 class="font-display text-sm font-semibold text-gp-ink">Next Gram Sabha Meeting</h3>
+              <span class="gp-badge gp-badge-warning">Notice</span>
+            </div>
+            <p class="text-xs leading-relaxed text-gp-ink-muted">
+              Quarterly Gram Sabha review scheduled at Panchayat Bhawan for Annual Development Plan
+              &amp; Jal Jeevan Mission audit.
+            </p>
+            <div class="pt-1 text-[11px] font-semibold text-gp-primary-700 dark:text-gp-primary-300">
+              <i class="fa-regular fa-calendar mr-1"></i>
+              15 Dec 2026 • 10:30 AM
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

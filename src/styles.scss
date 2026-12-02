@@ -1,1 +1,476 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==========================================================================
+   GRAM CONNECT — Digital Gram Panchayat Portal Design System (Tailwind CSS v4)
+   ========================================================================== */
+
+@use 'tailwindcss';
+@use 'ngx-toastr/toastr';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* --------------------------------------------------------------------------
+   1. Tailwind v4 Theme Tokens (@theme)
+   -------------------------------------------------------------------------- */
+@theme {
+  /* Fonts */
+  --font-sans: 'Poppins', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Outfit', 'Poppins', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
+
+  /* Civic Emerald (Primary Gram Panchayat Brand) */
+  --color-gp-primary-50: #ecfdf5;
+  --color-gp-primary-100: #d1fae5;
+  --color-gp-primary-200: #a7f3d0;
+  --color-gp-primary-300: #6ee7b7;
+  --color-gp-primary-400: #34d399;
+  --color-gp-primary-500: #10b981;
+  --color-gp-primary-600: #15803d;
+  --color-gp-primary-700: #0f5132;
+  --color-gp-primary-800: #0c3f27;
+  --color-gp-primary-900: #082d1c;
+  --color-gp-primary-950: #041b11;
+
+  /* Heritage Saffron / Marigold (Indian Civic Accent) */
+  --color-gp-saffron-50: #fff7ed;
+  --color-gp-saffron-100: #ffedd5;
+  --color-gp-saffron-200: #fed7aa;
+  --color-gp-saffron-300: #fdba74;
+  --color-gp-saffron-400: #fb923c;
+  --color-gp-saffron-500: #f97316;
+  --color-gp-saffron-600: #d97706;
+  --color-gp-saffron-700: #b45309;
+  --color-gp-saffron-800: #9a3412;
+  --color-gp-saffron-900: #7c2d12;
+
+  /* Administrative Slate Navy */
+  --color-gp-navy-50: #f8fafc;
+  --color-gp-navy-100: #f1f5f9;
+  --color-gp-navy-200: #e2e8f0;
+  --color-gp-navy-300: #cbd5e1;
+  --color-gp-navy-400: #94a3b8;
+  --color-gp-navy-500: #64748b;
+  --color-gp-navy-600: #475569;
+  --color-gp-navy-700: #334155;
+  --color-gp-navy-800: #1e293b;
+  --color-gp-navy-900: #0f172a;
+  --color-gp-navy-950: #020617;
+
+  /* Warm Earth / Ivory Neutrals */
+  --color-gp-earth-50: #faf9f6;
+  --color-gp-earth-100: #f3f1eb;
+  --color-gp-earth-200: #e7e2d6;
+  --color-gp-earth-300: #d5ccb9;
+  --color-gp-earth-400: #b8aa91;
+  --color-gp-earth-500: #99876c;
+
+  /* Semantic Surface Tokens (mapped to CSS custom properties for light/dark) */
+  --color-gp-canvas: var(--gp-bg);
+  --color-gp-surface: var(--gp-surface);
+  --color-gp-surface-alt: var(--gp-surface-alt);
+  --color-gp-ink: var(--gp-ink);
+  --color-gp-ink-muted: var(--gp-ink-muted);
+  --color-gp-border: var(--gp-border);
+
+  /* Radii */
+  --radius-gp-sm: 0.5rem;
+  --radius-gp-md: 0.75rem;
+  --radius-gp-lg: 1rem;
+  --radius-gp-xl: 1.25rem;
+
+  /* Elevations & Shadows */
+  --shadow-gp-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-gp-card: 0 1px 3px 0 rgb(15 23 42 / 0.05), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --shadow-gp-elevated: 0 10px 25px -5px rgb(15 81 50 / 0.08), 0 4px 10px -6px rgb(15 23 42 / 0.05);
+  --shadow-gp-glow: 0 0 0 4px rgb(21 128 61 / 0.14);
+}
+
+/* --------------------------------------------------------------------------
+   2. Adaptive Light & Dark Theme Variables
+   -------------------------------------------------------------------------- */
+:root {
+  --gp-bg: #f3f6f4;
+  --gp-surface: #ffffff;
+  --gp-surface-alt: #f8faf9;
+  --gp-ink: #0f172a;
+  --gp-ink-muted: #475569;
+  --gp-border: #e2e8f0;
+  --gp-sidebar-bg: #082d1c;
+  --gp-sidebar-surface: #0e3d27;
+  --gp-sidebar-border: rgba(255, 255, 255, 0.1);
+  color-scheme: light;
+}
+
+.dark {
+  --gp-bg: #08100c;
+  --gp-surface: #0f1b15;
+  --gp-surface-alt: #15241c;
+  --gp-ink: #f1f5f9;
+  --gp-ink-muted: #94a3b8;
+  --gp-border: #21342b;
+  --gp-sidebar-bg: #05160e;
+  --gp-sidebar-surface: #0b2418;
+  --gp-sidebar-border: rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   3. Base Layer (Safe with Bootstrap & Tailwind v4 utilities)
+   -------------------------------------------------------------------------- */
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--gp-bg);
+    color: var(--gp-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    color: var(--gp-ink);
+    letter-spacing: -0.015em;
+    margin-bottom: 0;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  /* Custom Slim Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgb(100 116 139 / 0.35);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(15 81 50 / 0.6);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Reusable Portal Component Classes (@layer components)
+   -------------------------------------------------------------------------- */
+@layer components {
+  /* Official 3px National Civic Ribbon */
+  .gp-tricolor-bar {
+    height: 3px;
+    width: 100%;
+    background: linear-gradient(
+      90deg,
+      #ff9933 0%,
+      #ff9933 33.33%,
+      #ffffff 33.33%,
+      #ffffff 66.66%,
+      #138808 66.66%,
+      #138808 100%
+    );
+  }
+
+  /* Page Wrapper & Headers */
+  .gp-page-container {
+    @apply mx-auto w-full max-w-[1440px] space-y-6;
+  }
+
+  .gp-page-header {
+    @apply flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between;
+  }
+
+  .gp-page-title {
+    @apply font-display text-2xl font-bold tracking-tight text-gp-ink;
+  }
+
+  .gp-page-subtitle {
+    @apply mt-0.5 text-sm text-gp-ink-muted;
+  }
+
+  .gp-section-title {
+    @apply font-display text-base font-semibold text-gp-ink;
+  }
+
+  /* Civic Hero Banner */
+  .gp-hero-banner {
+    background: linear-gradient(135deg, #082d1c 0%, #0f5132 52%, #15803d 100%);
+    @apply relative overflow-hidden rounded-2xl p-6 text-white shadow-gp-elevated sm:p-7;
+  }
+
+  .gp-hero-banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(circle at 88% 18%, rgba(251, 146, 60, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 12% 88%, rgba(52, 211, 153, 0.16) 0%, transparent 40%);
+  }
+
+  /* Cards */
+  .gp-card {
+    @apply rounded-2xl border border-gp-border bg-gp-surface p-5 shadow-gp-card transition-all duration-200;
+  }
+
+  .gp-card-interactive {
+    @apply rounded-2xl border border-gp-border bg-gp-surface p-5 shadow-gp-card transition-all duration-200 hover:-translate-y-0.5 hover:border-gp-primary-300 hover:shadow-gp-elevated dark:hover:border-gp-primary-700;
+  }
+
+  .gp-card-header {
+    @apply mb-4 flex items-center justify-between gap-3 border-b border-gp-border pb-3.5;
+  }
+
+  /* KPI / Stat Card */
+  .gp-stat-card {
+    @apply relative overflow-hidden rounded-2xl border border-gp-border bg-gp-surface p-5 shadow-gp-card transition-all duration-200 hover:shadow-gp-elevated;
+  }
+
+  .gp-stat-value {
+    @apply font-display text-2xl font-bold tracking-tight text-gp-ink tabular-nums sm:text-3xl;
+  }
+
+  .gp-stat-label {
+    @apply text-xs font-medium uppercase tracking-wider text-gp-ink-muted;
+  }
+
+  /* Frosted Glass Surface */
+  .gp-glass {
+    @apply border border-white/25 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-gp-surface/80;
+  }
+
+  /* Buttons */
+  .gp-btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 focus:outline-none focus:ring-4 focus:ring-gp-primary-500/20 disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .gp-btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-xs;
+  }
+
+  .gp-btn-lg {
+    @apply rounded-xl px-5 py-3 text-base;
+  }
+
+  .gp-btn-primary {
+    @apply bg-gp-primary-700 text-white shadow-sm hover:bg-gp-primary-600 active:scale-[0.99] dark:bg-gp-primary-600 dark:hover:bg-gp-primary-500;
+  }
+
+  .gp-btn-saffron {
+    @apply bg-gp-saffron-600 text-white shadow-sm hover:bg-gp-saffron-500 active:scale-[0.99];
+  }
+
+  .gp-btn-secondary {
+    @apply border border-gp-border bg-gp-surface-alt text-gp-ink hover:bg-gp-navy-100 dark:hover:bg-gp-navy-800;
+  }
+
+  .gp-btn-outline {
+    @apply border border-gp-primary-600/35 bg-transparent text-gp-primary-700 hover:bg-gp-primary-50 dark:border-gp-primary-400/40 dark:text-gp-primary-300 dark:hover:bg-gp-primary-950/60;
+  }
+
+  .gp-btn-ghost {
+    @apply bg-transparent text-gp-ink-muted hover:bg-gp-navy-100 hover:text-gp-ink dark:hover:bg-gp-navy-800;
+  }
+
+  .gp-btn-danger {
+    @apply bg-red-600 text-white shadow-sm hover:bg-red-700 focus:ring-red-500/25;
+  }
+
+  /* Status Badges */
+  .gp-badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide;
+  }
+
+  .gp-badge-success {
+    @apply bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30;
+  }
+
+  .gp-badge-warning {
+    @apply bg-amber-50 text-amber-800 ring-1 ring-amber-600/20 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-500/30;
+  }
+
+  .gp-badge-danger {
+    @apply bg-red-50 text-red-700 ring-1 ring-red-600/20 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-500/30;
+  }
+
+  .gp-badge-info {
+    @apply bg-sky-50 text-sky-700 ring-1 ring-sky-600/20 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-500/30;
+  }
+
+  .gp-badge-neutral {
+    @apply bg-slate-100 text-slate-700 ring-1 ring-slate-500/15 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-600/30;
+  }
+
+  /* Live Status Pulse Dot */
+  .gp-status-dot {
+    @apply relative inline-flex h-2 w-2 rounded-full bg-emerald-500;
+  }
+
+  .gp-status-dot::after {
+    content: '';
+    @apply absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-75;
+  }
+
+  /* Form Controls */
+  .gp-label {
+    @apply mb-1.5 block text-xs font-semibold tracking-wide text-gp-ink;
+  }
+
+  .gp-input,
+  .gp-select,
+  .gp-textarea {
+    @apply w-full rounded-xl border border-gp-border bg-gp-surface px-3.5 py-2.5 text-sm text-gp-ink placeholder:text-gp-navy-400 transition-colors focus:border-gp-primary-600 focus:outline-none focus:ring-4 focus:ring-gp-primary-500/15 disabled:cursor-not-allowed disabled:bg-gp-surface-alt disabled:opacity-70;
+  }
+
+  .gp-help-text {
+    @apply mt-1 text-xs text-gp-ink-muted;
+  }
+
+  .gp-error-text {
+    @apply mt-1 text-xs font-medium text-red-600 dark:text-red-400;
+  }
+
+  /* Data Tables */
+  .gp-table-wrapper {
+    @apply overflow-x-auto rounded-2xl border border-gp-border bg-gp-surface shadow-gp-card;
+  }
+
+  .gp-table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+
+  .gp-table thead {
+    @apply border-b border-gp-border bg-gp-surface-alt text-[11px] font-semibold uppercase tracking-wider text-gp-ink-muted;
+  }
+
+  .gp-table th {
+    @apply px-4 py-3.5 whitespace-nowrap;
+  }
+
+  .gp-table td {
+    @apply border-b border-gp-border/70 px-4 py-3.5 align-middle text-gp-ink;
+  }
+
+  .gp-table tbody tr {
+    @apply transition-colors hover:bg-gp-primary-50/40 dark:hover:bg-gp-primary-950/30;
+  }
+
+  .gp-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* Sidebar Navigation Items */
+  .gp-sidebar-link {
+    @apply flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-emerald-100/80 transition-all duration-150 hover:bg-white/10 hover:text-white;
+  }
+
+  .gp-sidebar-link-active {
+    @apply bg-gradient-to-r from-gp-primary-600 to-emerald-600 text-white shadow-sm ring-1 ring-white/15;
+  }
+
+  /* Citizen Service Quick Tile */
+  .gp-service-tile {
+    @apply flex flex-col items-start gap-3 rounded-2xl border border-gp-border bg-gp-surface p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-gp-primary-400 hover:shadow-gp-elevated dark:hover:border-gp-primary-600;
+  }
+
+  /* Empty State */
+  .gp-empty-state {
+    @apply flex flex-col items-center justify-center rounded-2xl border border-dashed border-gp-border bg-gp-surface-alt/60 px-6 py-12 text-center;
+  }
+
+  /* Skeleton Shimmer */
+  .gp-skeleton {
+    @apply animate-pulse rounded-lg bg-slate-200/80 dark:bg-slate-800;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. Third-Party Plugin Overrides (ngx-toastr & SweetAlert2)
+   -------------------------------------------------------------------------- */
+.toast-container .ngx-toastr {
+  border-radius: 0.875rem !important;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22) !important;
+  font-family: var(--font-sans) !important;
+  padding: 14px 16px 14px 50px !important;
+}
+
+.swal2-popup {
+  border-radius: 1.25rem !important;
+  font-family: var(--font-sans) !important;
+  border: 1px solid var(--gp-border) !important;
+  background: var(--gp-surface) !important;
+  color: var(--gp-ink) !important;
+}
+
+.swal2-title {
+  font-family: var(--font-display) !important;
+  color: var(--gp-ink) !important;
+}
+
+.swal2-actions {
+  gap: 0.75rem !important;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: 0;
+}
+
+.modal-dialog {
+  position: relative;
+  width: calc(100% - 1.5rem);
+  max-width: 520px;
+  margin: 0.75rem auto;
+  pointer-events: none;
+}
+
+@media (min-width: 576px) {
+  .modal-dialog {
+    margin: 1.75rem auto;
+  }
+
+  .modal-dialog.modal-sm {
+    max-width: 340px;
+  }
+
+  .modal-dialog.modal-lg {
+    max-width: 800px;
+  }
+}
+
+.modal-dialog-centered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 1.5rem);
+}
+
+@media (min-width: 576px) {
+  .modal-dialog-centered {
+    min-height: calc(100dvh - 3.5rem);
+  }
+}
+
+.gp-bootstrap-modal .modal-content {
+  width: 100%;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  pointer-events: auto;
+}

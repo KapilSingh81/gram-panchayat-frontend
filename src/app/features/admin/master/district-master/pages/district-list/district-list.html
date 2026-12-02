@@ -1,0 +1,269 @@
+<div class="gp-page-container">
+  <!-- Header: Title + Create District Button -->
+  <div class="gp-page-header">
+    <div>
+      <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+        <span>Master</span>
+        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        <span class="text-gp-primary-700 dark:text-gp-primary-300">District Master</span>
+      </div>
+      <h1 class="gp-page-title">District Master</h1>
+      <p class="gp-page-subtitle">
+        @if (selectedStateName()) {
+          Manage districts under {{ selectedStateName() }}
+        } @else {
+          Select a state to view and manage districts
+        }
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        type="button"
+        (click)="loadDistricts()"
+        [disabled]="isLoading() || !selectedStateId()"
+        class="gp-btn gp-btn-secondary gp-btn-sm"
+        title="Refresh district list"
+      >
+        <i class="fa-solid fa-rotate-right text-xs" [class.animate-spin]="isLoading()"></i>
+        <span>Refresh</span>
+      </button>
+
+      <button type="button" (click)="openCreateModal()" class="gp-btn gp-btn-primary">
+        <i class="fa-solid fa-plus text-xs"></i>
+        <span>Create District</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      class="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-red-800 sm:flex-row sm:items-center dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+    >
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+        <i class="fa-solid fa-triangle-exclamation text-red-600 dark:text-red-400"></i>
+        <span>{{ errorMessage() }}</span>
+      </div>
+      <button type="button" (click)="loadDistricts()" class="gp-btn gp-btn-danger gp-btn-sm">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- State Filter + Search + District List Table + Paging -->
+  <section class="gp-table-wrapper">
+    <!-- Toolbar: State Dropdown, Search & Page Size -->
+    <div class="flex flex-col gap-3 border-b border-gp-border bg-gp-surface px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <!-- State DDL Filter -->
+        <div class="w-full sm:w-56">
+          <select
+            aria-label="Filter by state"
+            [value]="selectedStateId()"
+            (change)="onStateChange($any($event.target).value)"
+            [disabled]="isLoadingStates()"
+            class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+          >
+            <option value="" [selected]="selectedStateId() === ''">
+              {{ isLoadingStates() ? 'Loading states...' : 'Select State' }}
+            </option>
+            @for (state of statesDdl(); track getStateId(state)) {
+              <option
+                [value]="getStateId(state)"
+                [selected]="getStateId(state) === selectedStateId()"
+              >
+                {{ getStateName(state) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <!-- Search Box -->
+        <div class="relative w-full sm:w-64">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+          <input
+            type="search"
+            [value]="searchQuery()"
+            (input)="onSearchChange($any($event.target).value)"
+            placeholder="Search district..."
+            class="gp-input h-10 pl-9 pr-4 text-xs sm:text-sm"
+          />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-gp-ink-muted">
+        <span>Show</span>
+        <select
+          aria-label="Rows per page"
+          [value]="pageSize()"
+          (change)="onPageSizeChange($any($event.target).value)"
+          class="gp-select h-9 w-20 py-1 text-xs"
+        >
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+        <span>entries</span>
+      </div>
+    </div>
+
+    <!-- Table Body -->
+    @if (!selectedStateId()) {
+      <div class="p-6">
+        <div class="gp-empty-state">
+          <i class="fa-solid fa-filter mb-2 text-2xl text-gp-primary-600 dark:text-gp-primary-400"></i>
+          <h3 class="font-display text-base font-semibold text-gp-ink">Select a State</h3>
+          <p class="mt-1 text-xs text-gp-ink-muted">
+            Choose a state from the dropdown above to load its districts.
+          </p>
+        </div>
+      </div>
+    } @else if (isLoading()) {
+      <div class="space-y-3 p-5">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="grid grid-cols-12 items-center gap-4">
+            <div class="gp-skeleton col-span-1 h-4"></div>
+            <div class="gp-skeleton col-span-3 h-4"></div>
+            <div class="gp-skeleton col-span-3 h-4"></div>
+            <div class="gp-skeleton col-span-2 h-6 rounded-full"></div>
+            <div class="gp-skeleton col-span-2 h-4"></div>
+            <div class="gp-skeleton col-span-1 h-4"></div>
+          </div>
+        }
+      </div>
+    } @else if (paginatedDistricts().length === 0) {
+      <div class="p-6">
+        <div class="gp-empty-state">
+          <i class="fa-solid fa-city mb-2 text-2xl text-gp-primary-600 dark:text-gp-primary-400"></i>
+          <h3 class="font-display text-base font-semibold text-gp-ink">No districts found</h3>
+          <p class="mt-1 text-xs text-gp-ink-muted">
+            @if (searchQuery()) {
+              No district matched "{{ searchQuery() }}".
+            } @else {
+              Click "Create District" to add a district for {{ selectedStateName() }}.
+            }
+          </p>
+        </div>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="gp-table">
+          <thead>
+            <tr>
+              <th class="w-16">#</th>
+              <th>District Name</th>
+              <th>State</th>
+              <th>Status</th>
+              <th>Created At</th>
+              <th class="w-28 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of paginatedDistricts(); track item.id; let i = $index) {
+              <tr>
+                <td class="font-medium text-gp-ink-muted tabular-nums">
+                  {{ pageStartIndex() + i }}
+                </td>
+                <td class="font-display font-semibold text-gp-ink">
+                  {{ item.name }}
+                </td>
+                <td class="text-gp-ink">
+                  {{ item.state?.stateName || selectedStateName() }}
+                </td>
+                <td>
+                  @if (item.status) {
+                    <span class="gp-badge gp-badge-success">Active</span>
+                  } @else {
+                    <span class="gp-badge gp-badge-danger">Inactive</span>
+                  }
+                </td>
+                <td class="whitespace-nowrap text-xs text-gp-ink-muted tabular-nums">
+                  {{ normalizeTimestamp(item.createdAt) | date: 'dd MMM yyyy, hh:mm a' }}
+                </td>
+                <td class="text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="onEditDistrict(item)"
+                      aria-label="Edit district"
+                      title="Edit District"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-gp-primary-400 hover:bg-gp-primary-50 hover:text-gp-primary-700 dark:hover:bg-gp-primary-950/60 dark:hover:text-gp-primary-300"
+                    >
+                      <i class="fa-regular fa-pen-to-square text-xs"></i>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openDeleteConfirm(item)"
+                      aria-label="Delete district"
+                      title="Delete District"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                    >
+                      <i class="fa-regular fa-trash-can text-xs"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paging Footer -->
+      <div class="flex flex-col items-center justify-between gap-3 border-t border-gp-border bg-gp-surface px-5 py-3.5 text-xs text-gp-ink-muted sm:flex-row">
+        <div>
+          Showing <span class="font-semibold text-gp-ink">{{ pageStartIndex() }}</span> to
+          <span class="font-semibold text-gp-ink">{{ pageEndIndex() }}</span> of
+          <span class="font-semibold text-gp-ink">{{ filteredDistricts().length }}</span> districts
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            (click)="goToPage(currentPage() - 1)"
+            [disabled]="currentPage() <= 1"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            <i class="fa-solid fa-chevron-left text-[10px]"></i>
+            Prev
+          </button>
+
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              (click)="goToPage(page)"
+              class="gp-btn gp-btn-sm min-w-8"
+              [class.gp-btn-primary]="currentPage() === page"
+              [class.gp-btn-secondary]="currentPage() !== page"
+            >
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="goToPage(currentPage() + 1)"
+            [disabled]="currentPage() >= totalPages()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Next
+            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Reusable Shared Delete Confirmation Component -->
+  <app-delete-confirmation
+    [isOpen]="districtToDelete() !== null"
+    title="Delete District"
+    message="Are you sure you want to delete this district? This action cannot be undone."
+    [itemName]="districtToDelete()?.name || ''"
+    confirmText="Yes, Delete"
+    [isLoading]="isDeleting()"
+    (confirmed)="confirmDeleteDistrict()"
+    (cancelled)="closeDeleteConfirm()"
+  />
+</div>

@@ -1,0 +1,168 @@
+<div class="flex min-h-screen bg-gp-canvas text-gp-ink transition-colors">
+  <!-- Mobile Drawer Backdrop -->
+  @if (isMobileSidebarOpen()) {
+    <div
+      (click)="closeMobileSidebar()"
+      class="fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-xs lg:hidden"
+    ></div>
+  }
+
+  <!-- Civic Emerald Sidebar -->
+  <aside
+    class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[var(--gp-sidebar-border)] bg-[var(--gp-sidebar-bg)] text-white transition-all duration-300 lg:sticky lg:top-0 lg:h-screen"
+    [class.w-68]="!isSidebarCollapsed()"
+    [class.lg:w-20]="isSidebarCollapsed()"
+    [class.translate-x-0]="isMobileSidebarOpen()"
+    [class.-translate-x-full]="!isMobileSidebarOpen()"
+    [class.lg:translate-x-0]="true"
+  >
+    <!-- Brand Header -->
+    <div class="flex h-16 items-center justify-between border-b border-white/10 px-4">
+      <a
+        routerLink="/user/dashboard/home"
+        (click)="closeMobileSidebar()"
+        class="flex items-center gap-3 overflow-hidden"
+      >
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-gp-saffron-500 via-amber-500 to-gp-primary-500 p-[2px] shadow-md">
+          <div class="flex h-full w-full items-center justify-center rounded-[10px] bg-gp-primary-900">
+            <i class="fa-solid fa-seedling text-sm text-emerald-300"></i>
+          </div>
+        </div>
+        @if (!isSidebarCollapsed()) {
+          <div class="min-w-0">
+            <div class="truncate font-display text-base font-bold tracking-tight text-white">
+              Gram Connect
+            </div>
+            <div class="truncate text-[10px] font-medium uppercase tracking-widest text-emerald-300/80">
+              Panchayat Portal
+            </div>
+          </div>
+        }
+      </a>
+
+      <button
+        type="button"
+        (click)="closeMobileSidebar()"
+        aria-label="Close navigation sidebar"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-200 hover:bg-white/10 hover:text-white lg:hidden"
+      >
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+
+    <!-- Navigation List (driven by ADMIN_MENU) -->
+    <nav class="flex-1 space-y-1.5 overflow-y-auto px-3 py-5" aria-label="Primary Sidebar Navigation">
+      @if (!isSidebarCollapsed()) {
+        <div class="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-emerald-300/60">
+          Navigation
+        </div>
+      }
+
+      @for (item of menuItems; track item.name) {
+        @if (item.subNav.length > 0) {
+          <!-- Parent Item with Clickable Submenu -->
+          <div class="space-y-1">
+            <button
+              type="button"
+              (click)="toggleSubmenu(item)"
+              [attr.aria-expanded]="isSubmenuOpen(item)"
+              class="gp-sidebar-link group w-full text-left"
+              [class.justify-between]="!isSidebarCollapsed()"
+              [class.justify-center]="isSidebarCollapsed()"
+              [class.bg-white/10]="isParentActive(item) || isSubmenuOpen(item)"
+              [class.text-white]="isParentActive(item) || isSubmenuOpen(item)"
+              [title]="isSidebarCollapsed() ? item.name : ''"
+            >
+              <div class="flex min-w-0 items-center gap-3">
+                <span
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-emerald-200 transition-colors group-hover:bg-white/15 group-hover:text-white"
+                  [class.bg-gp-primary-600]="isParentActive(item)"
+                  [class.text-white]="isParentActive(item)"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path [attr.d]="item.iconPath" />
+                  </svg>
+                </span>
+                @if (!isSidebarCollapsed()) {
+                  <span class="truncate">{{ item.name }}</span>
+                }
+              </div>
+
+              @if (!isSidebarCollapsed()) {
+                <i
+                  class="fa-solid fa-chevron-down text-[11px] text-emerald-200/75 transition-transform duration-200"
+                  [class.rotate-180]="isSubmenuOpen(item)"
+                ></i>
+              }
+            </button>
+
+            @if (!isSidebarCollapsed() && isSubmenuOpen(item)) {
+              <div class="ml-5 space-y-1 border-l border-white/15 pl-3">
+                @for (sub of item.subNav; track sub.path) {
+                  <a
+                    [routerLink]="sub.path"
+                    routerLinkActive="gp-sidebar-link-active"
+                    (click)="closeMobileSidebar()"
+                    class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-emerald-100/80 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <span class="h-1.5 w-1.5 rounded-full bg-current opacity-75"></span>
+                    <span class="truncate">{{ sub.name }}</span>
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <!-- Single Direct Menu Link -->
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="gp-sidebar-link-active"
+            (click)="closeMobileSidebar()"
+            class="gp-sidebar-link group"
+            [class.justify-center]="isSidebarCollapsed()"
+            [title]="isSidebarCollapsed() ? item.name : ''"
+          >
+            <span
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-emerald-200 transition-colors group-hover:bg-white/15 group-hover:text-white"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path [attr.d]="item.iconPath" />
+              </svg>
+            </span>
+            @if (!isSidebarCollapsed()) {
+              <span class="truncate">{{ item.name }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+
+    <!-- Bottom Civic Info Card -->
+    @if (!isSidebarCollapsed()) {
+      <div class="p-3">
+        <div class="rounded-2xl border border-white/10 bg-[var(--gp-sidebar-surface)] p-3.5">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gp-saffron-500/20 text-gp-saffron-300">
+              <i class="fa-solid fa-building-columns text-xs"></i>
+            </span>
+            <div class="min-w-0">
+              <p class="truncate text-xs font-semibold text-white">Gram Sabha Office</p>
+              <p class="truncate text-[11px] text-emerald-200/75">Digital Seva Kendra</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </aside>
+
+  <!-- Content Area -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-header (toggleSidebar)="onToggleSidebar()" />
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8">
+      <router-outlet />
+    </main>
+
+    <app-footer />
+  </div>
+</div>

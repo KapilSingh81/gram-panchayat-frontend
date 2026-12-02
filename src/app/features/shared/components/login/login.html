@@ -1,0 +1,245 @@
+<div class="flex min-h-screen flex-col bg-gp-canvas text-gp-ink transition-colors">
+  <!-- Official Civic Ribbon -->
+  <div class="gp-tricolor-bar sticky top-0 z-40"></div>
+
+  <main class="relative flex flex-1 items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Ambient Background Accents -->
+    <div
+      class="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
+      <div class="absolute -top-24 -left-24 h-80 w-80 rounded-full bg-gp-primary-500/10 blur-3xl"></div>
+      <div class="absolute -right-24 -bottom-24 h-80 w-80 rounded-full bg-gp-saffron-500/10 blur-3xl"></div>
+    </div>
+
+    <div class="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-gp-border bg-gp-surface shadow-gp-elevated lg:grid-cols-12">
+      <!-- Left Column: Civic Branding & Portal Highlights -->
+      <section
+        class="relative hidden flex-col justify-between overflow-hidden p-8 text-white lg:col-span-6 lg:flex xl:p-10"
+        style="background: linear-gradient(145deg, #041b11 0%, #082d1c 42%, #0f5132 80%, #15803d 100%);"
+      >
+        <div
+          class="pointer-events-none absolute inset-0"
+          style="background-image: radial-gradient(circle at 86% 14%, rgba(249, 115, 22, 0.24) 0%, transparent 42%), radial-gradient(circle at 12% 90%, rgba(52, 211, 153, 0.16) 0%, transparent 45%);"
+          aria-hidden="true"
+        ></div>
+
+        <div class="relative z-10 space-y-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-gp-saffron-500 via-amber-500 to-gp-primary-400 p-[2px] shadow-md">
+                <div class="flex h-full w-full items-center justify-center rounded-[14px] bg-gp-primary-950">
+                  <i class="fa-solid fa-landmark-dome text-base text-emerald-300"></i>
+                </div>
+              </div>
+              <div>
+                <div class="font-display text-lg font-bold tracking-tight text-white">
+                  Gram Connect
+                </div>
+                <div class="text-[11px] font-medium uppercase tracking-widest text-emerald-200/80">
+                  e-Panchayat Portal
+                </div>
+              </div>
+            </div>
+
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-emerald-100">
+              <span class="gp-status-dot"></span>
+              Official Portal
+            </span>
+          </div>
+
+          <div class="space-y-3 pt-4">
+            <h1 class="font-display text-3xl font-bold leading-tight tracking-tight text-white">
+              Empowering Rural Governance with Digital Transparency
+            </h1>
+            <p class="text-sm leading-relaxed text-emerald-100/85">
+              Access your Gram Panchayat administrative workspace for citizen certificates, welfare
+              schemes, tax collection, and Gram Sabha records.
+            </p>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            <div class="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-xs">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
+                <i class="fa-solid fa-file-shield text-sm"></i>
+              </span>
+              <div>
+                <div class="text-xs font-semibold text-white">Citizen Service Issuance</div>
+                <p class="mt-0.5 text-[11px] text-emerald-100/75">
+                  Process birth, death, and residence applications with instant tracking.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-xs">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gp-saffron-500/20 text-gp-saffron-300">
+                <i class="fa-solid fa-chart-line text-sm"></i>
+              </span>
+              <div>
+                <div class="text-xs font-semibold text-white">Scheme &amp; Grant Oversight</div>
+                <p class="mt-0.5 text-[11px] text-emerald-100/75">
+                  Monitor ward-wise development works and Panchayat fund utilization.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative z-10 mt-8 flex items-center justify-between border-t border-white/15 pt-4 text-xs text-emerald-200/80">
+          <span class="inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-lock text-[11px] text-gp-saffron-300"></i>
+            Role-Based Encrypted Login
+          </span>
+          <span>&copy; {{ currentYear() }}</span>
+        </div>
+      </section>
+
+      <!-- Right Column: Login Form -->
+      <section class="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6 xl:p-10">
+        <!-- Top Bar (Mobile Brand + Theme Switcher) -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 lg:invisible">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gp-primary-700 text-white shadow-sm">
+              <i class="fa-solid fa-landmark-dome text-sm"></i>
+            </div>
+            <div>
+              <div class="font-display text-base font-bold text-gp-ink">Gram Connect</div>
+              <div class="text-[10px] font-medium uppercase tracking-wider text-gp-ink-muted">
+                e-Panchayat Portal
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            (click)="toggleTheme()"
+            [attr.aria-label]="isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-gp-primary-400 hover:text-gp-primary-700 dark:hover:text-gp-primary-300"
+            title="Toggle Light / Dark Theme"
+          >
+            @if (isDark()) {
+              <i class="fa-solid fa-sun text-sm text-amber-400"></i>
+            } @else {
+              <i class="fa-solid fa-moon text-sm"></i>
+            }
+          </button>
+        </div>
+
+        <!-- Form Card Body -->
+        <div class="my-auto py-6">
+          <div class="mb-6 space-y-1.5">
+            <span class="gp-badge gp-badge-success">
+              <i class="fa-solid fa-shield-halved text-[10px]"></i>
+              Official Sign In
+            </span>
+            <h2 class="font-display text-2xl font-bold tracking-tight text-gp-ink">
+              Welcome back
+            </h2>
+            <p class="text-xs text-gp-ink-muted sm:text-sm">
+              Sign in with your Panchayat username or registered email address.
+            </p>
+          </div>
+
+          <form (submit)="onSubmit($event)" novalidate class="space-y-4">
+            <!-- Username / Email Field -->
+            <div>
+              <label class="gp-label" for="login-username">Username or Email</label>
+              <div class="relative">
+                <i class="fa-regular fa-user pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+                <input
+                  id="login-username"
+                  name="username"
+                  type="text"
+                  autocomplete="username"
+                  [value]="form().email"
+                  (input)="setField('email', $any($event.target).value)"
+                  (blur)="validateField('email')"
+                  placeholder="Enter username or email"
+                  class="gp-input pl-10"
+                  [class.border-red-500]="touched()['email'] && errors()['email']"
+                  [class.focus:border-red-500]="touched()['email'] && errors()['email']"
+                  [class.focus:ring-red-500/15]="touched()['email'] && errors()['email']"
+                />
+              </div>
+              @if (touched()['email'] && errors()['email']) {
+                <p class="gp-error-text" role="alert">
+                  <i class="fa-solid fa-circle-exclamation mr-1"></i>
+                  {{ errors()['email'] }}
+                </p>
+              }
+            </div>
+
+            <!-- Password Field -->
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label class="gp-label mb-0" for="login-password">Password</label>
+                <span class="text-[11px] font-medium text-gp-ink-muted">Min. 8 characters</span>
+              </div>
+              <div class="relative">
+                <i class="fa-solid fa-lock pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+                <input
+                  id="login-password"
+                  name="password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  autocomplete="current-password"
+                  [value]="form().password"
+                  (input)="setField('password', $any($event.target).value)"
+                  (blur)="validateField('password')"
+                  placeholder="Enter your password"
+                  class="gp-input pl-10 pr-11"
+                  [class.border-red-500]="touched()['password'] && errors()['password']"
+                  [class.focus:border-red-500]="touched()['password'] && errors()['password']"
+                  [class.focus:ring-red-500/15]="touched()['password'] && errors()['password']"
+                />
+                <button
+                  type="button"
+                  (click)="togglePasswordVisibility()"
+                  [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                  class="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-gp-ink-muted transition hover:bg-gp-surface-alt hover:text-gp-ink"
+                >
+                  @if (showPassword()) {
+                    <i class="fa-regular fa-eye-slash text-xs"></i>
+                  } @else {
+                    <i class="fa-regular fa-eye text-xs"></i>
+                  }
+                </button>
+              </div>
+              @if (touched()['password'] && errors()['password']) {
+                <p class="gp-error-text" role="alert">
+                  <i class="fa-solid fa-circle-exclamation mr-1"></i>
+                  {{ errors()['password'] }}
+                </p>
+              }
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-2">
+              <button
+                type="submit"
+                [disabled]="isLoading()"
+                class="gp-btn gp-btn-primary gp-btn-lg w-full"
+              >
+                @if (isLoading()) {
+                  <i class="fa-solid fa-circle-notch animate-spin text-sm"></i>
+                  <span>Signing in...</span>
+                } @else {
+                  <span>Sign In to Portal</span>
+                  <i class="fa-solid fa-arrow-right text-xs"></i>
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Security Notice -->
+        <div class="rounded-2xl border border-gp-border bg-gp-surface-alt px-4 py-3 text-[11px] text-gp-ink-muted">
+          <i class="fa-solid fa-circle-info mr-1.5 text-gp-primary-600 dark:text-gp-primary-400"></i>
+          Authorized Gram Panchayat officers &amp; staff only. Contact your Panchayat Secretary for
+          credential assistance.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <app-footer />
+</div>

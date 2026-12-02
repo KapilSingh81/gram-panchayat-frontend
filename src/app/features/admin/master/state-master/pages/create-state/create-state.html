@@ -1,0 +1,139 @@
+@if (isModalMode()) {
+  <!-- ngx-bootstrap Modal View -->
+  <div class="gp-card w-full shadow-gp-elevated">
+    <div class="gp-card-header">
+      <div>
+        <h2 class="gp-section-title">
+          {{ isEditMode() ? 'Edit State' : 'Create State' }}
+        </h2>
+        <p class="text-xs text-gp-ink-muted">
+          {{ isEditMode() ? 'Update state details' : 'Add a new state' }} under {{ countryLabel() }}
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="closeOrNavigateBack()"
+        [disabled]="isSubmitting()"
+        aria-label="Close modal"
+        class="gp-btn gp-btn-ghost gp-btn-sm"
+      >
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+
+    <ng-container *ngTemplateOutlet="stateFormTpl" />
+  </div>
+} @else {
+  <!-- Standalone Routed Page View -->
+  <div class="gp-page-container">
+    <div class="gp-page-header">
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+          <span>Master</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <a routerLink="/user/master/state/list" class="hover:text-gp-ink">State Master</a>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <span class="text-gp-primary-700 dark:text-gp-primary-300">
+            {{ isEditMode() ? 'Edit State' : 'Create State' }}
+          </span>
+        </div>
+        <h1 class="gp-page-title">{{ isEditMode() ? 'Edit State' : 'Create State' }}</h1>
+        <p class="gp-page-subtitle">
+          {{ isEditMode() ? 'Update state details' : 'Register a new state' }} under {{ countryLabel() }}
+        </p>
+      </div>
+
+      <a routerLink="/user/master/state/list" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+        <span>Back to List</span>
+      </a>
+    </div>
+
+    <section class="gp-card max-w-2xl">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">State Information</h2>
+          <p class="text-xs text-gp-ink-muted">Fill in the required fields and save changes</p>
+        </div>
+        <span class="gp-badge gp-badge-info">{{ countryLabel() }}</span>
+      </div>
+
+      <ng-container *ngTemplateOutlet="stateFormTpl" />
+    </section>
+  </div>
+}
+
+<ng-template #stateFormTpl>
+  @if (isLoadingRecord()) {
+    <div class="space-y-4 py-2">
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-1/2"></div>
+    </div>
+  } @else {
+    <form (submit)="onSubmit($event)" class="space-y-4">
+      <div>
+        <label class="gp-label" for="state-country">Country</label>
+        <input
+          id="state-country"
+          type="text"
+          [value]="countryLabel()"
+          disabled
+          class="gp-input"
+        />
+      </div>
+
+      <div>
+        <label class="gp-label" for="state-name">State Name</label>
+        <input
+          id="state-name"
+          type="text"
+          [value]="stateName()"
+          (input)="stateName.set($any($event.target).value); formError.set(null)"
+          placeholder="e.g. Uttarakhand"
+          class="gp-input"
+        />
+        @if (formError()) {
+          <p class="gp-error-text">{{ formError() }}</p>
+        }
+      </div>
+
+      <div>
+        <label class="gp-label" for="state-status">Status</label>
+        <select
+          id="state-status"
+          [value]="status() ? 'true' : 'false'"
+          (change)="status.set($any($event.target).value === 'true')"
+          class="gp-select"
+        >
+          <option value="true" [selected]="status()">Active</option>
+          <option value="false" [selected]="!status()">Inactive</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 border-t border-gp-border pt-4">
+        <button
+          type="button"
+          (click)="closeOrNavigateBack()"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-primary gp-btn-sm"
+        >
+          @if (isSubmitting()) {
+            <i class="fa-solid fa-circle-notch animate-spin text-xs"></i>
+            <span>{{ isEditMode() ? 'Updating...' : 'Saving...' }}</span>
+          } @else {
+            <i class="fa-solid fa-check text-xs"></i>
+            <span>{{ isEditMode() ? 'Update State' : 'Save State' }}</span>
+          }
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

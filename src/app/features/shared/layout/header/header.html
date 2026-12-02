@@ -1,0 +1,110 @@
+<header class="sticky top-0 z-30 border-b border-gp-border bg-gp-surface/90 backdrop-blur-md transition-colors">
+  <!-- Official Civic Ribbon -->
+  <div class="gp-tricolor-bar"></div>
+
+  <div class="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+    <!-- Left: Sidebar Trigger + Civic Identity -->
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        (click)="toggleSidebar.emit()"
+        aria-label="Toggle navigation sidebar"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gp-border bg-gp-surface-alt text-gp-ink transition hover:border-gp-primary-400 hover:bg-gp-primary-50 hover:text-gp-primary-700 dark:hover:bg-gp-primary-950/60 dark:hover:text-gp-primary-300"
+      >
+        <i class="fa-solid fa-bars-staggered text-sm"></i>
+      </button>
+
+      <div class="flex items-center gap-2.5">
+        <div class="hidden h-9 w-9 items-center justify-center rounded-xl bg-gp-primary-700 text-white shadow-sm sm:flex">
+          <i class="fa-solid fa-landmark-dome text-sm"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display text-base font-bold tracking-tight text-gp-ink sm:text-lg">
+              Gram Connect
+            </span>
+            <span class="gp-badge gp-badge-success hidden sm:inline-flex">
+              <span class="gp-status-dot"></span>
+              e-Panchayat
+            </span>
+          </div>
+          <p class="hidden text-[11px] font-medium text-gp-ink-muted md:block">
+            Panchayati Raj Digital Governance &amp; Citizen Services
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Quick Search -->
+    <div class="hidden max-w-md flex-1 lg:block">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+        <input
+          type="search"
+          placeholder="Search schemes, villagers, certificates, wards..."
+          class="gp-input h-10 bg-gp-surface-alt pl-9 pr-14 text-xs"
+        />
+        <span class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-gp-border bg-gp-surface px-1.5 py-0.5 text-[10px] font-semibold text-gp-ink-muted">
+          Ctrl K
+        </span>
+      </div>
+    </div>
+
+    <!-- Right: Civic Utilities, Profile & Logout -->
+    <div class="flex items-center gap-2 sm:gap-2.5">
+      <!-- Theme Switcher -->
+      <button
+        type="button"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-gp-primary-400 hover:text-gp-primary-700 dark:hover:text-gp-primary-300"
+        title="Toggle Light / Dark Theme"
+      >
+        @if (isDark()) {
+          <i class="fa-solid fa-sun text-sm text-amber-400"></i>
+        } @else {
+          <i class="fa-solid fa-moon text-sm"></i>
+        }
+      </button>
+
+      <!-- Notifications -->
+      <button
+        type="button"
+        aria-label="Portal notifications"
+        class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-gp-primary-400 hover:text-gp-primary-700 dark:hover:text-gp-primary-300"
+        title="Notifications"
+      >
+        <i class="fa-regular fa-bell text-sm"></i>
+        <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-gp-saffron-500 ring-2 ring-gp-surface"></span>
+      </button>
+
+      <!-- Divider -->
+      <div class="mx-1 hidden h-6 w-px bg-gp-border sm:block"></div>
+
+      <!-- Profile Chip -->
+      <div class="hidden items-center gap-2.5 rounded-xl border border-gp-border bg-gp-surface-alt py-1 pl-1.5 pr-3 sm:flex">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-gp-primary-700 to-gp-primary-500 font-display text-xs font-bold text-white">
+          GP
+        </div>
+        <div class="text-left">
+          <div class="text-xs font-semibold leading-tight text-gp-ink">Panchayat Office</div>
+          <div class="text-[10px] font-medium text-gp-primary-700 dark:text-gp-primary-400">
+            Admin Portal
+          </div>
+        </div>
+      </div>
+
+      <!-- Logout Button -->
+      <button
+        type="button"
+        (click)="onLogout()"
+        aria-label="Logout"
+        title="Logout"
+        class="inline-flex h-9 items-center gap-2 rounded-xl border border-gp-border bg-gp-surface-alt px-3 text-xs font-semibold text-gp-ink transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+      >
+        <i class="fa-solid fa-right-from-bracket text-xs"></i>
+        <span class="hidden sm:inline">Logout</span>
+      </button>
+    </div>
+  </div>
+</header>

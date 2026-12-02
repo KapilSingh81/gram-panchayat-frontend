@@ -1,0 +1,388 @@
+@if (isModalMode()) {
+  <!-- ngx-bootstrap Modal View -->
+  <div class="gp-card w-full shadow-gp-elevated">
+    <div class="gp-card-header">
+      <div>
+        <h2 class="gp-section-title">
+          {{ isEditMode() ? 'Edit Village' : 'Create Village' }}
+        </h2>
+        <p class="text-xs text-gp-ink-muted">
+          {{
+            isEditMode()
+              ? 'Update village profile, demographics, and facilities'
+              : 'Register a new village under selected Gram Panchayat'
+          }}
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="closeOrNavigateBack()"
+        [disabled]="isSubmitting()"
+        aria-label="Close modal"
+        class="gp-btn gp-btn-ghost gp-btn-sm"
+      >
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+
+    <div class="max-h-[75vh] overflow-y-auto pr-1">
+      <ng-container *ngTemplateOutlet="villageFormTpl" />
+    </div>
+  </div>
+} @else {
+  <!-- Standalone Routed Page View -->
+  <div class="gp-page-container">
+    <div class="gp-page-header">
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+          <span>Master</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <a routerLink="/user/master/village/list" class="hover:text-gp-ink">Village Master</a>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <span class="text-gp-primary-700 dark:text-gp-primary-300">
+            {{ isEditMode() ? 'Edit Village' : 'Create Village' }}
+          </span>
+        </div>
+        <h1 class="gp-page-title">{{ isEditMode() ? 'Edit Village' : 'Create Village' }}</h1>
+        <p class="gp-page-subtitle">
+          {{ isEditMode() ? 'Update village details' : 'Register a new village' }}
+        </p>
+      </div>
+
+      <a routerLink="/user/master/village/list" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+        <span>Back to List</span>
+      </a>
+    </div>
+
+    <section class="gp-card max-w-4xl">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">Village Information</h2>
+          <p class="text-xs text-gp-ink-muted">Enter location, population, facilities, and crops</p>
+        </div>
+      </div>
+
+      <ng-container *ngTemplateOutlet="villageFormTpl" />
+    </section>
+  </div>
+}
+
+<ng-template #villageFormTpl>
+  @if (isLoadingRecord()) {
+    <div class="space-y-4 py-2">
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+    </div>
+  } @else {
+    <form (submit)="onSubmit($event)" class="space-y-5">
+      <!-- Location Hierarchy -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label class="gp-label" for="village-state">State</label>
+          <select
+            id="village-state"
+            [value]="stateId()"
+            (change)="onStateChange($any($event.target).value)"
+            class="gp-select"
+          >
+            <option value="" [selected]="stateId() === ''">Select State</option>
+            @for (state of statesDdl(); track getStateOptionId(state)) {
+              <option
+                [value]="getStateOptionId(state)"
+                [selected]="getStateOptionId(state) === stateId()"
+              >
+                {{ getStateOptionLabel(state) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="village-district">District</label>
+          <select
+            id="village-district"
+            [value]="districtId()"
+            (change)="onDistrictChange($any($event.target).value)"
+            [disabled]="!stateId() || isLoadingDistricts()"
+            class="gp-select"
+          >
+            <option value="" [selected]="districtId() === ''">
+              {{ isLoadingDistricts() ? 'Loading...' : 'Select District' }}
+            </option>
+            @for (district of districtsDdl(); track getDistrictOptionId(district)) {
+              <option
+                [value]="getDistrictOptionId(district)"
+                [selected]="getDistrictOptionId(district) === districtId()"
+              >
+                {{ getDistrictOptionLabel(district) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="village-block">Block</label>
+          <select
+            id="village-block"
+            [value]="blockId()"
+            (change)="onBlockChange($any($event.target).value)"
+            [disabled]="!districtId() || isLoadingBlocks()"
+            class="gp-select"
+          >
+            <option value="" [selected]="blockId() === ''">
+              {{ isLoadingBlocks() ? 'Loading...' : 'Select Block' }}
+            </option>
+            @for (block of blocksDdl(); track getBlockOptionId(block)) {
+              <option
+                [value]="getBlockOptionId(block)"
+                [selected]="getBlockOptionId(block) === blockId()"
+              >
+                {{ getBlockOptionLabel(block) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="village-gp">Gram Panchayat</label>
+          <select
+            id="village-gp"
+            [value]="gramPanchayatId()"
+            (change)="gramPanchayatId.set($any($event.target).value); formError.set(null)"
+            [disabled]="!blockId() || isLoadingGramPanchayats()"
+            class="gp-select"
+          >
+            <option value="" [selected]="gramPanchayatId() === ''">
+              {{ isLoadingGramPanchayats() ? 'Loading...' : 'Select Gram Panchayat' }}
+            </option>
+            @for (gp of gramPanchayatsDdl(); track getGramPanchayatOptionId(gp)) {
+              <option
+                [value]="getGramPanchayatOptionId(gp)"
+                [selected]="getGramPanchayatOptionId(gp) === gramPanchayatId()"
+              >
+                {{ getGramPanchayatOptionLabel(gp) }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Village Name & Status -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div class="sm:col-span-2">
+          <label class="gp-label" for="village-name">Village Name</label>
+          <input
+            id="village-name"
+            type="text"
+            [value]="villageName()"
+            (input)="villageName.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. Bajhet"
+            class="gp-input"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="village-status">Status</label>
+          <select
+            id="village-status"
+            [value]="status() ? 'true' : 'false'"
+            (change)="status.set($any($event.target).value === 'true')"
+            class="gp-select"
+          >
+            <option value="true" [selected]="status()">Active</option>
+            <option value="false" [selected]="!status()">Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Demographics & Area -->
+      <div class="rounded-2xl border border-gp-border bg-gp-surface-alt/60 p-4">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-gp-ink-muted">
+          Demographics &amp; Area
+        </p>
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <div>
+            <label class="gp-label" for="village-male">Male Population</label>
+            <input
+              id="village-male"
+              type="number"
+              min="0"
+              [value]="malePopulation()"
+              (input)="malePopulation.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="village-female">Female Population</label>
+            <input
+              id="village-female"
+              type="number"
+              min="0"
+              [value]="femalePopulation()"
+              (input)="femalePopulation.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="village-area">Area (sq. km)</label>
+            <input
+              id="village-area"
+              type="number"
+              min="0"
+              step="0.01"
+              [value]="area()"
+              (input)="area.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Infrastructure -->
+      <div class="rounded-2xl border border-gp-border bg-gp-surface-alt/60 p-4">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-gp-ink-muted">
+          Infrastructure &amp; Facilities
+        </p>
+        <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+          <div>
+            <label class="gp-label" for="village-hospital">Hospitals</label>
+            <input
+              id="village-hospital"
+              type="number"
+              min="0"
+              [value]="totalHospital()"
+              (input)="totalHospital.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="village-school">Total Schools</label>
+            <input
+              id="village-school"
+              type="number"
+              min="0"
+              [value]="totalSchool()"
+              (input)="totalSchool.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="village-primary">Primary</label>
+            <input
+              id="village-primary"
+              type="number"
+              min="0"
+              [value]="primarySchool()"
+              (input)="primarySchool.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="village-secondary">Secondary</label>
+            <input
+              id="village-secondary"
+              type="number"
+              min="0"
+              [value]="secondarySchool()"
+              (input)="secondarySchool.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="village-roads">Roads</label>
+            <input
+              id="village-roads"
+              type="number"
+              min="0"
+              [value]="totalRoads()"
+              (input)="totalRoads.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="village-shops">Shops</label>
+            <input
+              id="village-shops"
+              type="number"
+              min="0"
+              [value]="totalShops()"
+              (input)="totalShops.set($any($event.target).value)"
+              class="gp-input"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Crops & Diseases -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="village-crops">Major Crops (comma separated)</label>
+          <input
+            id="village-crops"
+            type="text"
+            [value]="cropsText()"
+            (input)="cropsText.set($any($event.target).value)"
+            placeholder="e.g. Wheat, Rice, Sugarcane"
+            class="gp-input"
+          />
+          @if (parsedCrops().length > 0) {
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              @for (crop of parsedCrops(); track crop) {
+                <span class="gp-badge gp-badge-success">{{ crop }}</span>
+              }
+            </div>
+          }
+        </div>
+
+        <div>
+          <label class="gp-label" for="village-diseases">Common Diseases (comma separated)</label>
+          <input
+            id="village-diseases"
+            type="text"
+            [value]="diseasesText()"
+            (input)="diseasesText.set($any($event.target).value)"
+            placeholder="e.g. Malaria, Dengue"
+            class="gp-input"
+          />
+          @if (parsedDiseases().length > 0) {
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              @for (disease of parsedDiseases(); track disease) {
+                <span class="gp-badge gp-badge-warning">{{ disease }}</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (formError()) {
+        <p class="gp-error-text">{{ formError() }}</p>
+      }
+
+      <div class="flex items-center justify-end gap-2.5 border-t border-gp-border pt-4">
+        <button
+          type="button"
+          (click)="closeOrNavigateBack()"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-primary gp-btn-sm"
+        >
+          @if (isSubmitting()) {
+            <i class="fa-solid fa-circle-notch animate-spin text-xs"></i>
+            <span>{{ isEditMode() ? 'Updating...' : 'Saving...' }}</span>
+          } @else {
+            <i class="fa-solid fa-check text-xs"></i>
+            <span>{{ isEditMode() ? 'Update Village' : 'Save Village' }}</span>
+          }
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

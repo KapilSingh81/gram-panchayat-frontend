@@ -1,0 +1,377 @@
+<div class="gp-page-container">
+  <!-- Header: Title + Create Village Button -->
+  <div class="gp-page-header">
+    <div>
+      <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+        <span>Master</span>
+        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        <span class="text-gp-primary-700 dark:text-gp-primary-300">Village Master</span>
+      </div>
+      <h1 class="gp-page-title">Village Master</h1>
+      <p class="gp-page-subtitle">
+        @if (selectedGramPanchayatName() && selectedBlockName()) {
+          Manage villages under {{ selectedGramPanchayatName() }}, {{ selectedBlockName() }}
+        } @else {
+          Select a state, district, block, and Gram Panchayat to view villages
+        }
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        type="button"
+        (click)="loadVillages()"
+        [disabled]="isLoading() || !selectedGramPanchayatId()"
+        class="gp-btn gp-btn-secondary gp-btn-sm"
+        title="Refresh village list"
+      >
+        <i class="fa-solid fa-rotate-right text-xs" [class.animate-spin]="isLoading()"></i>
+        <span>Refresh</span>
+      </button>
+
+      <button type="button" (click)="openCreateModal()" class="gp-btn gp-btn-primary">
+        <i class="fa-solid fa-plus text-xs"></i>
+        <span>Create Village</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      class="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-red-800 sm:flex-row sm:items-center dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+    >
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+        <i class="fa-solid fa-triangle-exclamation text-red-600 dark:text-red-400"></i>
+        <span>{{ errorMessage() }}</span>
+      </div>
+      <button type="button" (click)="loadVillages()" class="gp-btn gp-btn-danger gp-btn-sm">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Cascading Filters + Search + Village List Table + Paging -->
+  <section class="gp-table-wrapper">
+    <!-- Toolbar -->
+    <div class="space-y-3 border-b border-gp-border bg-gp-surface px-5 py-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- State DDL Filter -->
+        <select
+          aria-label="Filter by state"
+          [value]="selectedStateId()"
+          (change)="onStateChange($any($event.target).value)"
+          [disabled]="isLoadingStates()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedStateId() === ''">
+            {{ isLoadingStates() ? 'Loading states...' : 'Select State' }}
+          </option>
+          @for (state of statesDdl(); track getStateId(state)) {
+            <option
+              [value]="getStateId(state)"
+              [selected]="getStateId(state) === selectedStateId()"
+            >
+              {{ getStateName(state) }}
+            </option>
+          }
+        </select>
+
+        <!-- District DDL Filter -->
+        <select
+          aria-label="Filter by district"
+          [value]="selectedDistrictId()"
+          (change)="onDistrictChange($any($event.target).value)"
+          [disabled]="!selectedStateId() || isLoadingDistricts()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedDistrictId() === ''">
+            {{ isLoadingDistricts() ? 'Loading districts...' : 'Select District' }}
+          </option>
+          @for (district of districtsDdl(); track getDistrictId(district)) {
+            <option
+              [value]="getDistrictId(district)"
+              [selected]="getDistrictId(district) === selectedDistrictId()"
+            >
+              {{ getDistrictName(district) }}
+            </option>
+          }
+        </select>
+
+        <!-- Block DDL Filter -->
+        <select
+          aria-label="Filter by block"
+          [value]="selectedBlockId()"
+          (change)="onBlockChange($any($event.target).value)"
+          [disabled]="!selectedDistrictId() || isLoadingBlocks()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedBlockId() === ''">
+            {{ isLoadingBlocks() ? 'Loading blocks...' : 'Select Block' }}
+          </option>
+          @for (block of blocksDdl(); track getBlockId(block)) {
+            <option
+              [value]="getBlockId(block)"
+              [selected]="getBlockId(block) === selectedBlockId()"
+            >
+              {{ getBlockName(block) }}
+            </option>
+          }
+        </select>
+
+        <!-- Gram Panchayat DDL Filter -->
+        <select
+          aria-label="Filter by Gram Panchayat"
+          [value]="selectedGramPanchayatId()"
+          (change)="onGramPanchayatChange($any($event.target).value)"
+          [disabled]="!selectedBlockId() || isLoadingGramPanchayats()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedGramPanchayatId() === ''">
+            {{
+              isLoadingGramPanchayats()
+                ? 'Loading Gram Panchayats...'
+                : 'Select Gram Panchayat'
+            }}
+          </option>
+          @for (gp of gramPanchayatsDdl(); track getGramPanchayatId(gp)) {
+            <option
+              [value]="getGramPanchayatId(gp)"
+              [selected]="getGramPanchayatId(gp) === selectedGramPanchayatId()"
+            >
+              {{ getGramPanchayatName(gp) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative w-full sm:max-w-xs">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+          <input
+            type="search"
+            [value]="searchQuery()"
+            (input)="onSearchChange($any($event.target).value)"
+            placeholder="Search village, crops, diseases..."
+            class="gp-input h-10 pl-9 pr-4 text-xs sm:text-sm"
+          />
+        </div>
+
+        <div class="flex items-center gap-2 text-xs text-gp-ink-muted">
+          <span>Show</span>
+          <select
+            aria-label="Rows per page"
+            [value]="pageSize()"
+            (change)="onPageSizeChange($any($event.target).value)"
+            class="gp-select h-9 w-20 py-1 text-xs"
+          >
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+          <span>entries</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table Body -->
+    @if (!selectedStateId() || !selectedDistrictId() || !selectedBlockId() || !selectedGramPanchayatId()) {
+      <div class="p-6">
+        <div class="gp-empty-state">
+          <i class="fa-solid fa-filter mb-2 text-2xl text-gp-primary-600 dark:text-gp-primary-400"></i>
+          <h3 class="font-display text-base font-semibold text-gp-ink">
+            {{
+              !selectedStateId()
+                ? 'Select a State'
+                : !selectedDistrictId()
+                  ? 'Select a District'
+                  : !selectedBlockId()
+                    ? 'Select a Block'
+                    : 'Select a Gram Panchayat'
+            }}
+          </h3>
+          <p class="mt-1 text-xs text-gp-ink-muted">
+            Choose State, District, Block, and Gram Panchayat from the dropdowns above to load villages.
+          </p>
+        </div>
+      </div>
+    } @else if (isLoading()) {
+      <div class="space-y-3 p-5">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="grid grid-cols-12 items-center gap-4">
+            <div class="gp-skeleton col-span-1 h-4"></div>
+            <div class="gp-skeleton col-span-2 h-4"></div>
+            <div class="gp-skeleton col-span-2 h-4"></div>
+            <div class="gp-skeleton col-span-3 h-4"></div>
+            <div class="gp-skeleton col-span-2 h-4"></div>
+            <div class="gp-skeleton col-span-1 h-6 rounded-full"></div>
+            <div class="gp-skeleton col-span-1 h-4"></div>
+          </div>
+        }
+      </div>
+    } @else if (paginatedVillages().length === 0) {
+      <div class="p-6">
+        <div class="gp-empty-state">
+          <i class="fa-solid fa-house-chimney mb-2 text-2xl text-gp-primary-600 dark:text-gp-primary-400"></i>
+          <h3 class="font-display text-base font-semibold text-gp-ink">No villages found</h3>
+          <p class="mt-1 text-xs text-gp-ink-muted">
+            @if (searchQuery()) {
+              No village matched "{{ searchQuery() }}".
+            } @else {
+              Click "Create Village" to add one under {{ selectedGramPanchayatName() }}.
+            }
+          </p>
+        </div>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="gp-table">
+          <thead>
+            <tr>
+              <th class="w-12">#</th>
+              <th>Village</th>
+              <th>Population &amp; Area</th>
+              <th>Infrastructure</th>
+              <th>Crops &amp; Diseases</th>
+              <th>Status</th>
+              <th>Created At</th>
+              <th class="w-24 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of paginatedVillages(); track item.id; let i = $index) {
+              <tr>
+                <td class="font-medium text-gp-ink-muted tabular-nums">
+                  {{ pageStartIndex() + i }}
+                </td>
+                <td>
+                  <div class="font-display font-semibold text-gp-ink">{{ item.name }}</div>
+                  <div class="text-[11px] text-gp-ink-muted">
+                    {{ item.gramPanchayat?.name || selectedGramPanchayatName() }}
+                  </div>
+                </td>
+                <td class="whitespace-nowrap text-xs">
+                  <div class="font-medium text-gp-ink tabular-nums">
+                    M: {{ item.malePopulation }} • F: {{ item.femalePopulation }}
+                  </div>
+                  <div class="text-[11px] text-gp-ink-muted tabular-nums">
+                    Area: {{ item.area }} sq. km
+                  </div>
+                </td>
+                <td class="text-xs">
+                  <div class="text-gp-ink tabular-nums">
+                    Hospitals: {{ item.totalHospital }} • Schools: {{ item.totalSchool }}
+                    <span class="text-gp-ink-muted">
+                      ({{ item.primarySchool }}P / {{ item.secondarySchool }}S)
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-gp-ink-muted tabular-nums">
+                    Roads: {{ item.totalRoads }} • Shops: {{ item.totalShops }}
+                  </div>
+                </td>
+                <td>
+                  <div class="flex flex-wrap gap-1">
+                    @for (crop of item.crops; track crop) {
+                      <span class="gp-badge gp-badge-success">{{ crop }}</span>
+                    }
+                    @for (disease of item.diseases; track disease) {
+                      <span class="gp-badge gp-badge-warning">{{ disease }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  @if (item.status) {
+                    <span class="gp-badge gp-badge-success">Active</span>
+                  } @else {
+                    <span class="gp-badge gp-badge-danger">Inactive</span>
+                  }
+                </td>
+                <td class="whitespace-nowrap text-xs text-gp-ink-muted tabular-nums">
+                  {{ normalizeTimestamp(item.createdAt) | date: 'dd MMM yyyy, hh:mm a' }}
+                </td>
+                <td class="text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="onEditVillage(item)"
+                      aria-label="Edit village"
+                      title="Edit Village"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-gp-primary-400 hover:bg-gp-primary-50 hover:text-gp-primary-700 dark:hover:bg-gp-primary-950/60 dark:hover:text-gp-primary-300"
+                    >
+                      <i class="fa-regular fa-pen-to-square text-xs"></i>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openDeleteConfirm(item)"
+                      aria-label="Delete village"
+                      title="Delete Village"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                    >
+                      <i class="fa-regular fa-trash-can text-xs"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paging Footer -->
+      <div class="flex flex-col items-center justify-between gap-3 border-t border-gp-border bg-gp-surface px-5 py-3.5 text-xs text-gp-ink-muted sm:flex-row">
+        <div>
+          Showing <span class="font-semibold text-gp-ink">{{ pageStartIndex() }}</span> to
+          <span class="font-semibold text-gp-ink">{{ pageEndIndex() }}</span> of
+          <span class="font-semibold text-gp-ink">{{ filteredVillages().length }}</span> villages
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            (click)="goToPage(currentPage() - 1)"
+            [disabled]="currentPage() <= 1"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            <i class="fa-solid fa-chevron-left text-[10px]"></i>
+            Prev
+          </button>
+
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              (click)="goToPage(page)"
+              class="gp-btn gp-btn-sm min-w-8"
+              [class.gp-btn-primary]="currentPage() === page"
+              [class.gp-btn-secondary]="currentPage() !== page"
+            >
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="goToPage(currentPage() + 1)"
+            [disabled]="currentPage() >= totalPages()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Next
+            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Reusable Shared Delete Confirmation Component -->
+  <app-delete-confirmation
+    [isOpen]="villageToDelete() !== null"
+    title="Delete Village"
+    message="Are you sure you want to delete this village? This action cannot be undone."
+    [itemName]="villageToDelete()?.name || ''"
+    confirmText="Yes, Delete"
+    [isLoading]="isDeleting()"
+    (confirmed)="confirmDeleteVillage()"
+    (cancelled)="closeDeleteConfirm()"
+  />
+</div>
