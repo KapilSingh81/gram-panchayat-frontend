@@ -1,0 +1,563 @@
+@if (isModalMode()) {
+  <!-- ngx-bootstrap Modal View -->
+  <div class="gp-card w-full shadow-gp-elevated">
+    <div class="gp-card-header">
+      <div>
+        <h2 class="gp-section-title">
+          {{ isEditMode() ? 'Edit Villager' : 'Register Villager' }}
+        </h2>
+        <p class="text-xs text-gp-ink-muted">
+          {{
+            isEditMode()
+              ? 'Update villager identity, location, and documents'
+              : 'Register a citizen resident under a Gram Panchayat village'
+          }}
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="closeOrNavigateBack()"
+        [disabled]="isSubmitting()"
+        aria-label="Close modal"
+        class="gp-btn gp-btn-ghost gp-btn-sm"
+      >
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+
+    <div class="max-h-[75vh] overflow-y-auto pr-1">
+      <ng-container *ngTemplateOutlet="villagerFormTpl" />
+    </div>
+  </div>
+} @else {
+  <!-- Standalone Routed Page View -->
+  <div class="gp-page-container">
+    <div class="gp-page-header">
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+          <span>Master</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <a routerLink="/user/master/villager/list" class="hover:text-gp-ink">Villager Master</a>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <span class="text-gp-primary-700 dark:text-gp-primary-300">
+            {{ isEditMode() ? 'Edit Villager' : 'Register Villager' }}
+          </span>
+        </div>
+        <h1 class="gp-page-title">
+          {{ isEditMode() ? 'Edit Villager' : 'Register Villager' }}
+        </h1>
+        <p class="gp-page-subtitle">
+          {{
+            isEditMode()
+              ? 'Update resident profile and supporting documents'
+              : 'Enroll a new villager into the Gram Panchayat registry'
+          }}
+        </p>
+      </div>
+
+      <a routerLink="/user/master/villager/list" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+        <span>Back to List</span>
+      </a>
+    </div>
+
+    <section class="gp-card max-w-5xl">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">Villager Registration Form</h2>
+          <p class="text-xs text-gp-ink-muted">Personal details, location, ID proofs, and documents</p>
+        </div>
+      </div>
+
+      <ng-container *ngTemplateOutlet="villagerFormTpl" />
+    </section>
+  </div>
+}
+
+<ng-template #villagerFormTpl>
+  @if (isLoadingRecord()) {
+    <div class="space-y-4 py-2">
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+    </div>
+  } @else {
+    <form (submit)="onSubmit($event)" class="space-y-5">
+      <!-- Villager Code Format -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="villager-id-format">Villager ID Mode</label>
+          <select
+            id="villager-id-format"
+            [value]="villagerIdFormat()"
+            (change)="villagerIdFormat.set($any($event.target).value); formError.set(null)"
+            class="gp-select"
+          >
+            <option value="AUTO" [selected]="villagerIdFormat() === 'AUTO'">Auto Generate ID</option>
+            <option value="MANUAL" [selected]="villagerIdFormat() === 'MANUAL'">Manual Villager Code</option>
+          </select>
+        </div>
+
+        @if (villagerIdFormat() === 'MANUAL') {
+          <div>
+            <label class="gp-label" for="villager-code">Villager Code</label>
+            <input
+              id="villager-code"
+              type="text"
+              class="gp-input"
+              placeholder="e.g. VIL-00105"
+              [value]="villagerCode()"
+              (input)="villagerCode.set($any($event.target).value); formError.set(null)"
+              required
+            />
+          </div>
+        }
+      </div>
+
+      <!-- Personal Information -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div>
+          <label class="gp-label" for="villager-first-name">First Name</label>
+          <input
+            id="villager-first-name"
+            type="text"
+            class="gp-input"
+            placeholder="First name"
+            [value]="firstName()"
+            (input)="firstName.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-last-name">Last Name</label>
+          <input
+            id="villager-last-name"
+            type="text"
+            class="gp-input"
+            placeholder="Last name"
+            [value]="lastName()"
+            (input)="lastName.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-guardian">Father / Husband Name</label>
+          <input
+            id="villager-guardian"
+            type="text"
+            class="gp-input"
+            placeholder="Father or husband name"
+            [value]="fatherHusbandName()"
+            (input)="fatherHusbandName.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-gender">Gender</label>
+          <select
+            id="villager-gender"
+            [value]="gender()"
+            (change)="gender.set($any($event.target).value); formError.set(null)"
+            class="gp-select"
+            required
+          >
+            <option value="" [selected]="gender() === ''">Select Gender</option>
+            <option value="MALE" [selected]="gender() === 'MALE'">Male</option>
+            <option value="FEMALE" [selected]="gender() === 'FEMALE'">Female</option>
+            <option value="OTHER" [selected]="gender() === 'OTHER'">Other</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-dob">Date of Birth</label>
+          <input
+            id="villager-dob"
+            type="date"
+            class="gp-input"
+            [value]="dateOfBirth()"
+            (input)="dateOfBirth.set($any($event.target).value); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-age">
+            Age
+            <span class="text-[11px] font-normal text-gp-ink-muted">(Auto if DOB given)</span>
+          </label>
+          <input
+            id="villager-age"
+            type="number"
+            min="0"
+            max="130"
+            class="gp-input"
+            placeholder="e.g. 34"
+            [value]="age()"
+            [disabled]="!!dateOfBirth()"
+            (input)="age.set($any($event.target).value); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-category">Category</label>
+          <select
+            id="villager-category"
+            [value]="category()"
+            (change)="category.set($any($event.target).value); formError.set(null)"
+            class="gp-select"
+            required
+          >
+            <option value="" [selected]="category() === ''">Select Category</option>
+            @for (cat of categoryOptions; track cat) {
+              <option [value]="cat" [selected]="category() === cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-religion">Religion</label>
+          <input
+            id="villager-religion"
+            type="text"
+            class="gp-input"
+            placeholder="Optional"
+            [value]="religion()"
+            (input)="religion.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-caste">Caste</label>
+          <input
+            id="villager-caste"
+            type="text"
+            class="gp-input"
+            placeholder="Optional"
+            [value]="caste()"
+            (input)="caste.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <!-- Identity & Contact -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div>
+          <label class="gp-label" for="villager-aadhar">Aadhar Number</label>
+          <input
+            id="villager-aadhar"
+            type="text"
+            maxlength="12"
+            class="gp-input"
+            placeholder="12-digit Aadhar"
+            [value]="aadharNumber()"
+            (input)="aadharNumber.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-voter">Voter ID</label>
+          <input
+            id="villager-voter"
+            type="text"
+            class="gp-input"
+            placeholder="Optional Voter ID"
+            [value]="voterId()"
+            (input)="voterId.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-khasra">Khasra Number</label>
+          <input
+            id="villager-khasra"
+            type="text"
+            class="gp-input"
+            placeholder="Optional land parcel"
+            [value]="khasraNumber()"
+            (input)="khasraNumber.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-phone">Phone Number</label>
+          <input
+            id="villager-phone"
+            type="tel"
+            maxlength="10"
+            class="gp-input"
+            placeholder="10-digit mobile"
+            [value]="phoneNumber()"
+            (input)="phoneNumber.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-email">Email</label>
+          <input
+            id="villager-email"
+            type="email"
+            class="gp-input"
+            placeholder="Optional email"
+            [value]="email()"
+            (input)="email.set($any($event.target).value); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-password">
+            Portal Password
+            <span class="text-[11px] font-normal text-gp-ink-muted">
+              {{ isEditMode() ? '(Optional)' : '(Defaults to phone)' }}
+            </span>
+          </label>
+          <div class="relative">
+            <input
+              id="villager-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              class="gp-input pr-10"
+              placeholder="Optional (min 8 chars)"
+              [value]="password()"
+              (input)="password.set($any($event.target).value); formError.set(null)"
+            />
+            <button
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              aria-label="Toggle password visibility"
+              class="absolute inset-y-0 right-2.5 flex items-center text-xs text-gp-ink-muted hover:text-gp-ink"
+            >
+              <i class="fa-solid" [class.fa-eye]="!showPassword()" [class.fa-eye-slash]="showPassword()"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location Hierarchy -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div>
+          <label class="gp-label" for="villager-state">State</label>
+          <select
+            id="villager-state"
+            [value]="stateId()"
+            (change)="onStateChange($any($event.target).value)"
+            class="gp-select"
+          >
+            <option value="" [selected]="stateId() === ''">Select State</option>
+            @for (state of statesDdl(); track getOptionId(state)) {
+              <option [value]="getOptionId(state)" [selected]="getOptionId(state) === stateId()">
+                {{ getStateLabel(state) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-district">District</label>
+          <select
+            id="villager-district"
+            [value]="districtId()"
+            (change)="onDistrictChange($any($event.target).value)"
+            [disabled]="!stateId() || isLoadingDistricts()"
+            class="gp-select"
+          >
+            <option value="" [selected]="districtId() === ''">
+              {{ isLoadingDistricts() ? 'Loading...' : 'Select District' }}
+            </option>
+            @for (district of districtsDdl(); track getOptionId(district)) {
+              <option
+                [value]="getOptionId(district)"
+                [selected]="getOptionId(district) === districtId()"
+              >
+                {{ getDistrictLabel(district) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-block">Block</label>
+          <select
+            id="villager-block"
+            [value]="blockId()"
+            (change)="onBlockChange($any($event.target).value)"
+            [disabled]="!districtId() || isLoadingBlocks()"
+            class="gp-select"
+          >
+            <option value="" [selected]="blockId() === ''">
+              {{ isLoadingBlocks() ? 'Loading...' : 'Select Block' }}
+            </option>
+            @for (block of blocksDdl(); track getOptionId(block)) {
+              <option [value]="getOptionId(block)" [selected]="getOptionId(block) === blockId()">
+                {{ getBlockLabel(block) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-gp">Gram Panchayat</label>
+          <select
+            id="villager-gp"
+            [value]="gramPanchayatId()"
+            (change)="onGramPanchayatChange($any($event.target).value)"
+            [disabled]="!blockId() || isLoadingGramPanchayats()"
+            class="gp-select"
+          >
+            <option value="" [selected]="gramPanchayatId() === ''">
+              {{ isLoadingGramPanchayats() ? 'Loading...' : 'Select GP' }}
+            </option>
+            @for (gp of gramPanchayatsDdl(); track getOptionId(gp)) {
+              <option
+                [value]="getOptionId(gp)"
+                [selected]="getOptionId(gp) === gramPanchayatId()"
+              >
+                {{ getGpLabel(gp) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-village">Village</label>
+          <select
+            id="villager-village"
+            [value]="villageId()"
+            (change)="villageId.set($any($event.target).value); formError.set(null)"
+            [disabled]="!gramPanchayatId() || isLoadingVillages()"
+            class="gp-select"
+          >
+            <option value="" [selected]="villageId() === ''">
+              {{ isLoadingVillages() ? 'Loading...' : 'Select Village' }}
+            </option>
+            @for (village of villagesDdl(); track getOptionId(village)) {
+              <option
+                [value]="getOptionId(village)"
+                [selected]="getOptionId(village) === villageId()"
+              >
+                {{ getVillageLabel(village) }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Address -->
+      <div>
+        <label class="gp-label" for="villager-address">Address</label>
+        <textarea
+          id="villager-address"
+          rows="2"
+          class="gp-input min-h-16 resize-y"
+          placeholder="House / Ward / Landmark"
+          [value]="address()"
+          (input)="address.set($any($event.target).value)"
+        ></textarea>
+      </div>
+
+      <!-- Uploads -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div>
+          <label class="gp-label" for="villager-photo">Photograph</label>
+          <input
+            id="villager-photo"
+            type="file"
+            accept="image/*"
+            (change)="onPhotographSelected($event)"
+            class="gp-input py-1.5 text-xs"
+          />
+          @if (photographFile()) {
+            <p class="mt-1 text-[11px] text-gp-primary-600">Selected: {{ photographFile()?.name }}</p>
+          } @else if (existingPhotograph()) {
+            <p class="mt-1 truncate text-[11px] text-gp-ink-muted">
+              Current: {{ existingPhotograph() }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-doc-type">Document Type</label>
+          <select
+            id="villager-doc-type"
+            [value]="documentType()"
+            (change)="documentType.set($any($event.target).value); formError.set(null)"
+            class="gp-select"
+          >
+            <option value="" [selected]="documentType() === ''">Select Document Type</option>
+            @for (doc of documentTypeOptions; track doc) {
+              <option [value]="doc" [selected]="documentType() === doc">{{ doc }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="villager-doc-file">Document File</label>
+          <input
+            id="villager-doc-file"
+            type="file"
+            accept="image/*,.pdf"
+            (change)="onDocumentFileSelected($event)"
+            class="gp-input py-1.5 text-xs"
+          />
+          @if (documentFile()) {
+            <p class="mt-1 text-[11px] text-gp-primary-600">Selected: {{ documentFile()?.name }}</p>
+          } @else if (existingDocumentFile()) {
+            <p class="mt-1 truncate text-[11px] text-gp-ink-muted">
+              Current: {{ existingDocumentFile() }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="flex items-center gap-3 pt-1">
+        <input
+          id="villager-status"
+          type="checkbox"
+          class="h-4 w-4 rounded border-gp-border accent-gp-primary-600"
+          [checked]="status()"
+          (change)="status.set($any($event.target).checked)"
+        />
+        <label for="villager-status" class="text-sm font-medium text-gp-ink">
+          Active Villager Record
+        </label>
+      </div>
+
+      @if (formError()) {
+        <div
+          role="alert"
+          class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {{ formError() }}
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-gp-border pt-4">
+        <button
+          type="button"
+          (click)="closeOrNavigateBack()"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-primary gp-btn-sm min-w-32"
+        >
+          @if (isSubmitting()) {
+            <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+            <span>{{ isEditMode() ? 'Updating...' : 'Saving...' }}</span>
+          } @else {
+            <i class="fa-solid fa-check text-xs"></i>
+            <span>{{ isEditMode() ? 'Update Villager' : 'Register Villager' }}</span>
+          }
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

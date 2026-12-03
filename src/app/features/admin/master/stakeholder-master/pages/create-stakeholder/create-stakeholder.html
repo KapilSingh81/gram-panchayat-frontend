@@ -1,0 +1,312 @@
+@if (isModalMode()) {
+  <!-- ngx-bootstrap Modal View -->
+  <div class="gp-card w-full shadow-gp-elevated">
+    <div class="gp-card-header">
+      <div>
+        <h2 class="gp-section-title">
+          {{ isEditMode() ? 'Edit Stakeholder' : 'Create Stakeholder' }}
+        </h2>
+        <p class="text-xs text-gp-ink-muted">
+          {{
+            isEditMode()
+              ? 'Update stakeholder organization and area of interest'
+              : 'Register a new department, NGO, or partner stakeholder'
+          }}
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="closeOrNavigateBack()"
+        [disabled]="isSubmitting()"
+        aria-label="Close modal"
+        class="gp-btn gp-btn-ghost gp-btn-sm"
+      >
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+
+    <div class="max-h-[75vh] overflow-y-auto pr-1">
+      <ng-container *ngTemplateOutlet="stakeholderFormTpl" />
+    </div>
+  </div>
+} @else {
+  <!-- Standalone Routed Page View -->
+  <div class="gp-page-container">
+    <div class="gp-page-header">
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+          <span>Master</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <a routerLink="/user/master/stakeholder/list" class="hover:text-gp-ink">
+            Stakeholder Master
+          </a>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <span class="text-gp-primary-700 dark:text-gp-primary-300">
+            {{ isEditMode() ? 'Edit Stakeholder' : 'Create Stakeholder' }}
+          </span>
+        </div>
+        <h1 class="gp-page-title">
+          {{ isEditMode() ? 'Edit Stakeholder' : 'Create Stakeholder' }}
+        </h1>
+        <p class="gp-page-subtitle">
+          {{
+            isEditMode()
+              ? 'Update stakeholder details and credentials'
+              : 'Register an external partner or department stakeholder'
+          }}
+        </p>
+      </div>
+
+      <a routerLink="/user/master/stakeholder/list" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+        <span>Back to List</span>
+      </a>
+    </div>
+
+    <section class="gp-card max-w-4xl">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">Stakeholder Details</h2>
+          <p class="text-xs text-gp-ink-muted">
+            Contact details, organization, designation, and optional region
+          </p>
+        </div>
+      </div>
+
+      <ng-container *ngTemplateOutlet="stakeholderFormTpl" />
+    </section>
+  </div>
+}
+
+<ng-template #stakeholderFormTpl>
+  @if (isLoadingRecord()) {
+    <div class="space-y-4 py-2">
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+    </div>
+  } @else {
+    <form (submit)="onSubmit($event)" class="space-y-5">
+      <!-- Account & Contact -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="stakeholder-full-name">Full Name</label>
+          <input
+            id="stakeholder-full-name"
+            type="text"
+            class="gp-input"
+            placeholder="Enter Your Name"
+            [value]="fullName()"
+            (input)="fullName.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="stakeholder-username">Username</label>
+          <input
+            id="stakeholder-username"
+            type="text"
+            class="gp-input"
+            placeholder="e.g. anita_stakeholder"
+            [value]="username()"
+            (input)="username.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="stakeholder-email">Email</label>
+          <input
+            id="stakeholder-email"
+            type="email"
+            class="gp-input"
+            placeholder="Enter Your Name"
+            [value]="email()"
+            (input)="email.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="stakeholder-phone">Phone Number</label>
+          <input
+            id="stakeholder-phone"
+            type="tel"
+            maxlength="10"
+            class="gp-input"
+            placeholder="10-digit mobile number"
+            [value]="phoneNumber()"
+            (input)="phoneNumber.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="stakeholder-org">Organization</label>
+          <input
+            id="stakeholder-org"
+            type="text"
+            class="gp-input"
+            placeholder="Enter Your Organization"
+            [value]="organization()"
+            (input)="organization.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="stakeholder-designation">Designation</label>
+          <input
+            id="stakeholder-designation"
+            type="text"
+            class="gp-input"
+            placeholder="Enter Your Designation"
+            [value]="designation()"
+            (input)="designation.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="stakeholder-password">
+            Password
+            @if (isEditMode()) {
+              <span class="text-[11px] font-normal text-gp-ink-muted">(Leave blank to keep existing)</span>
+            }
+          </label>
+          <div class="relative">
+            <input
+              id="stakeholder-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              class="gp-input pr-10"
+              placeholder="Minimum 8 characters"
+              [value]="password()"
+              (input)="password.set($any($event.target).value); formError.set(null)"
+              [required]="!isEditMode()"
+            />
+            <button
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              aria-label="Toggle password visibility"
+              class="absolute inset-y-0 right-2.5 flex items-center text-xs text-gp-ink-muted hover:text-gp-ink"
+            >
+              <i class="fa-solid" [class.fa-eye]="!showPassword()" [class.fa-eye-slash]="showPassword()"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="gp-label" for="stakeholder-confirm-password">Confirm Password</label>
+          <input
+            id="stakeholder-confirm-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            class="gp-input"
+            placeholder="Re-enter password"
+            [value]="confirmPassword()"
+            (input)="confirmPassword.set($any($event.target).value); formError.set(null)"
+            [required]="!isEditMode() || !!password()"
+          />
+        </div>
+      </div>
+
+      <!-- Optional Region of Interest (State & District only) -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="stakeholder-state">
+            State <span class="text-[11px] font-normal text-gp-ink-muted">(Optional)</span>
+          </label>
+          <select
+            id="stakeholder-state"
+            [value]="stateId()"
+            (change)="onStateChange($any($event.target).value)"
+            class="gp-select"
+          >
+            <option value="" [selected]="stateId() === ''">Select State</option>
+            @for (state of statesDdl(); track getOptionId(state)) {
+              <option [value]="getOptionId(state)" [selected]="getOptionId(state) === stateId()">
+                {{ getStateLabel(state) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="stakeholder-district">
+            District <span class="text-[11px] font-normal text-gp-ink-muted">(Optional)</span>
+          </label>
+          <select
+            id="stakeholder-district"
+            [value]="districtId()"
+            (change)="onDistrictChange($any($event.target).value)"
+            [disabled]="!stateId() || isLoadingDistricts()"
+            class="gp-select"
+          >
+            <option value="" [selected]="districtId() === ''">
+              {{ isLoadingDistricts() ? 'Loading districts...' : 'Select District' }}
+            </option>
+            @for (district of districtsDdl(); track getOptionId(district)) {
+              <option
+                [value]="getOptionId(district)"
+                [selected]="getOptionId(district) === districtId()"
+              >
+                {{ getDistrictLabel(district) }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="flex items-center gap-3 pt-1">
+        <input
+          id="stakeholder-status"
+          type="checkbox"
+          class="h-4 w-4 rounded border-gp-border accent-gp-primary-600"
+          [checked]="status()"
+          (change)="status.set($any($event.target).checked)"
+        />
+        <label for="stakeholder-status" class="text-sm font-medium text-gp-ink">
+          Active Stakeholder Account
+        </label>
+      </div>
+
+      @if (formError()) {
+        <div
+          role="alert"
+          class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {{ formError() }}
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-gp-border pt-4">
+        <button
+          type="button"
+          (click)="closeOrNavigateBack()"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-primary gp-btn-sm min-w-32"
+        >
+          @if (isSubmitting()) {
+            <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+            <span>{{ isEditMode() ? 'Updating...' : 'Saving...' }}</span>
+          } @else {
+            <i class="fa-solid fa-check text-xs"></i>
+            <span>{{ isEditMode() ? 'Update Stakeholder' : 'Create Stakeholder' }}</span>
+          }
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

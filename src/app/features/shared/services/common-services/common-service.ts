@@ -40,6 +40,15 @@ export interface GramPanchayatDdlItem {
   blockId?: string;
 }
 
+export interface VillageDdlItem {
+  id?: string;
+  value?: string;
+  name?: string;
+  villageName?: string;
+  label?: string;
+  gramPanchayatId?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -72,5 +81,12 @@ export class CommonService {
   ): Observable<HttpResponse<{ success: boolean; data: GramPanchayatDdlItem[] }> | any> {
     const params = new HttpParams().set('blockId', blockId);
     return this.apiService.get(API_CONSTANT.gramPanchayatDdl, { params });
+  }
+
+  getVillageDropdown(
+    gramPanchayatId: string,
+  ): Observable<HttpResponse<{ success: boolean; data: VillageDdlItem[] }> | any> {
+    const params = new HttpParams().set('gramPanchayatId', gramPanchayatId);
+    return this.apiService.get(API_CONSTANT.villageList, { params });
   }
 }

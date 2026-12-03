@@ -45,6 +45,18 @@ export const ADMIN_MENU: AdminMenuItem[] = [
         name: 'Village Master',
         path: '/user/master/village/list',
       },
+      {
+        name: 'SPOC Master',
+        path: '/user/master/spoc/list',
+      },
+      {
+        name: 'Stakeholder Master',
+        path: '/user/master/stakeholder/list',
+      },
+      {
+        name: 'Villager Master',
+        path: '/user/master/villager/list',
+      },
     ],
     color: '#0284c7',
   },

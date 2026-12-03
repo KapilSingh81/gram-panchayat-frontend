@@ -1,4 +1,4 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
@@ -14,7 +14,7 @@ import { CreateBlock } from '../create-block/create-block';
 
 @Component({
   selector: 'app-block-list',
-  imports: [CommonModule, DatePipe, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation],
   templateUrl: './block-list.html',
   styleUrl: './block-list.scss',
 })

@@ -156,7 +156,6 @@
               <th>District Name</th>
               <th>State</th>
               <th>Status</th>
-              <th>Created At</th>
               <th class="w-28 text-right">Actions</th>
             </tr>
           </thead>
@@ -178,9 +177,6 @@
                   } @else {
                     <span class="gp-badge gp-badge-danger">Inactive</span>
                   }
-                </td>
-                <td class="whitespace-nowrap text-xs text-gp-ink-muted tabular-nums">
-                  {{ normalizeTimestamp(item.createdAt) | date: 'dd MMM yyyy, hh:mm a' }}
                 </td>
                 <td class="text-right">
                   <div class="inline-flex items-center justify-end gap-1.5">

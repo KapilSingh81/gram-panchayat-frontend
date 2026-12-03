@@ -34,7 +34,7 @@
               Gram Connect
             </div>
             <div class="truncate text-[10px] font-medium uppercase tracking-widest text-emerald-300/80">
-              Panchayat Portal
+              {{ portalLabel() }}
             </div>
           </div>
         }
@@ -137,17 +137,25 @@
       }
     </nav>
 
-    <!-- Bottom Civic Info Card -->
+    <!-- Bottom User Info Card -->
     @if (!isSidebarCollapsed()) {
       <div class="p-3">
         <div class="rounded-2xl border border-white/10 bg-[var(--gp-sidebar-surface)] p-3.5">
           <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gp-saffron-500/20 text-gp-saffron-300">
-              <i class="fa-solid fa-building-columns text-xs"></i>
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gp-saffron-500/20 font-display text-xs font-bold text-gp-saffron-300">
+              {{ userInitials() }}
             </span>
             <div class="min-w-0">
-              <p class="truncate text-xs font-semibold text-white">Gram Sabha Office</p>
-              <p class="truncate text-[11px] text-emerald-200/75">Digital Seva Kendra</p>
+              <p class="truncate text-xs font-semibold text-white">{{ userName() }}</p>
+              <p class="truncate text-[11px] text-emerald-200/80">
+                {{ userRole() }}
+                @if (userUsername()) {
+                  · @{{ userUsername() }}
+                }
+              </p>
+              @if (userEmail()) {
+                <p class="truncate text-[10px] text-emerald-300/65">{{ userEmail() }}</p>
+              }
             </div>
           </div>
         </div>

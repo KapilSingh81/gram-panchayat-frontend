@@ -1,4 +1,4 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
@@ -16,7 +16,7 @@ import { CreateDistrict } from '../create-district/create-district';
 
 @Component({
   selector: 'app-district-list',
-  imports: [CommonModule, DatePipe, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation],
   templateUrl: './district-list.html',
   styleUrl: './district-list.scss',
 })

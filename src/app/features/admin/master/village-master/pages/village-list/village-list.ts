@@ -1,4 +1,4 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
@@ -16,7 +16,7 @@ import { CreateVillage } from '../create-village/create-village';
 
 @Component({
   selector: 'app-village-list',
-  imports: [CommonModule, DatePipe, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation],
   templateUrl: './village-list.html',
   styleUrl: './village-list.scss',
 })

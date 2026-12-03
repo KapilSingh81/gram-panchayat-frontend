@@ -13,7 +13,13 @@ export class Header implements OnInit {
   toggleSidebar = output<void>();
   isDark = signal(false);
 
+  protected readonly userName = this.authService.currentUserName;
+  protected readonly userRole = this.authService.currentUserRole;
+  protected readonly userEmail = this.authService.currentUserEmail;
+  protected readonly userInitials = this.authService.currentUserInitials;
+
   ngOnInit(): void {
+    void this.authService.loadStoredUser();
     if (typeof document !== 'undefined') {
       this.isDark.set(document.documentElement.classList.contains('dark'));
     }

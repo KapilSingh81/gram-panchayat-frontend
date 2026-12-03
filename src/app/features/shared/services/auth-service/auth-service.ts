@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpService } from '../http.services.ts/http.services';
 import {
@@ -20,6 +20,50 @@ import { CookieService } from 'ngx-cookie-service';
 import { NotificationService } from '../notification-service/notificaiton';
 import { API_CONSTANT } from '../../constant/api.constant';
 
+export interface SessionUserRole {
+  id?: string;
+  name?: string;
+}
+
+export interface SessionUser {
+  id?: string;
+  roleId?: string;
+  fullName?: string;
+  email?: string;
+  username?: string;
+  phoneNumber?: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  organization?: string | null;
+  designation?: string | null;
+  villagerCode?: string | null;
+  spocType?: string | null;
+  role?: SessionUserRole | string | null;
+  [key: string]: any;
+}
+
+export function getSessionUserRoleName(user: SessionUser | null | undefined): string {
+  if (!user?.role) return '';
+  return typeof user.role === 'string' ? user.role : user.role.name || '';
+}
+
+export function getSessionUserDisplayName(user: SessionUser | null | undefined): string {
+  if (!user) return '';
+  const combined = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+  return user.fullName?.trim() || combined || user.username?.trim() || '';
+}
+
+export function getSessionUserInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  if (parts.length === 1 && parts[0].length > 0) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return 'GP';
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -32,6 +76,33 @@ export class AuthService {
 
   private authRefreshTimeout: any;
   isRefreshing = signal(false);
+
+  readonly currentUser =
+    typeof this.storage.getItemSignal === 'function'
+      ? this.storage.getItemSignal<SessionUser>('gram-connect-user')
+      : signal<SessionUser | null>(null);
+  readonly currentUserName = computed(
+    () => getSessionUserDisplayName(this.currentUser()) || 'Panchayat Office',
+  );
+  readonly currentUserRole = computed(
+    () => getSessionUserRoleName(this.currentUser()) || 'Admin',
+  );
+  readonly currentUserEmail = computed(
+    () => this.currentUser()?.email || this.currentUser()?.username || '',
+  );
+  readonly currentUserUsername = computed(() => this.currentUser()?.username || '');
+  readonly currentUserInitials = computed(() =>
+    getSessionUserInitials(getSessionUserDisplayName(this.currentUser())),
+  );
+
+  async loadStoredUser(): Promise<SessionUser | null> {
+    if (typeof this.storage.getItem !== 'function') return this.currentUser();
+    const user = await this.storage.getItem<SessionUser>('gram-connect-user');
+    if (typeof this.storage.getItemSignal !== 'function') {
+      this.currentUser.set(user);
+    }
+    return user;
+  }
 
   private isLoggingOut = false;
   private redirectingToLogin = false;
@@ -96,7 +167,7 @@ export class AuthService {
       });
     }
 
-    this.storage.setItem('gram-connect-user', body);
+    this.storage.setItem('gram-connect-user', body?.data?.user);
     const expiresIn = body?.expires_in ?? body?.data?.expires_in;
     if (expiresIn) {
       this.startTimer(expiresIn);

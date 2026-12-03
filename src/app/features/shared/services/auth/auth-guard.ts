@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { CookieService } from 'ngx-cookie-service';
 import { StorageService } from '../storage-service/storage.service';
+import { getSessionUserRoleName } from '../auth-service/auth-service';
 
 export const authGuard: CanActivateFn = async (route, state) => {
 
@@ -22,7 +23,10 @@ export const authGuard: CanActivateFn = async (route, state) => {
     return false;
   }
   if (allowedRoles && allowedRoles.length > 0) {
-    const hasRole = allowedRoles.includes(userData.role);
+    const userRole = getSessionUserRoleName(userData);
+    const hasRole = allowedRoles.some(
+      (role) => role.toLowerCase() === userRole.toLowerCase(),
+    );
 
     if (!hasRole) {
       router.navigate(['/']);

@@ -1,7 +1,8 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { ADMIN_MENU, AdminMenuItem } from '../../constant/menu';
+import { AuthService } from '../../services/auth-service/auth-service';
 import { Footer } from '../footer/footer';
 import { Header } from '../header/header';
 
@@ -13,13 +14,22 @@ import { Header } from '../header/header';
 })
 export class MainLayout implements OnInit {
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   protected readonly menuItems = ADMIN_MENU;
   protected readonly isSidebarCollapsed = signal(false);
   protected readonly isMobileSidebarOpen = signal(false);
   protected readonly openSubmenuName = signal<string | null>(null);
 
+  protected readonly userName = this.authService.currentUserName;
+  protected readonly userRole = this.authService.currentUserRole;
+  protected readonly userEmail = this.authService.currentUserEmail;
+  protected readonly userUsername = this.authService.currentUserUsername;
+  protected readonly userInitials = this.authService.currentUserInitials;
+  protected readonly portalLabel = computed(() => `${this.userRole()} Portal`);
+
   ngOnInit(): void {
+    void this.authService.loadStoredUser();
     this.syncOpenSubmenuWithUrl(this.router.url);
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))

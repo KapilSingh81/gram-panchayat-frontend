@@ -1,4 +1,4 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
@@ -18,7 +18,7 @@ import { CreateGramPanchayat } from '../create-gram-panchayat/create-gram-pancha
 
 @Component({
   selector: 'app-gram-panchayat-list',
-  imports: [CommonModule, DatePipe, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation],
   templateUrl: './gram-panchayat-list.html',
   styleUrl: './gram-panchayat-list.scss',
 })

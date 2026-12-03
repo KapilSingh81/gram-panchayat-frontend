@@ -1,0 +1,569 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, EventEmitter, inject, OnInit, Output, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BsModalRef } from 'ngx-bootstrap/modal';
+import {
+  BlockDdlItem,
+  CommonService,
+  DistrictDdlItem,
+  GramPanchayatDdlItem,
+  StateDdlItem,
+  VillageDdlItem,
+} from '../../../../../shared/services/common-services/common-service';
+import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
+import {
+  VillagerGender,
+  VillagerIdFormat,
+  VillagerMasterService,
+  VillagerRecord,
+} from '../../service/villager-master.service';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^[0-9]{10}$/;
+const AADHAR_REGEX = /^[0-9]{12}$/;
+
+@Component({
+  selector: 'app-create-villager',
+  imports: [CommonModule, RouterLink],
+  templateUrl: './create-villager.html',
+  styleUrl: './create-villager.scss',
+})
+export class CreateVillager implements OnInit {
+  private readonly villagerService = inject(VillagerMasterService);
+  private readonly commonService = inject(CommonService);
+  private readonly notification = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly bsModalRef = inject(BsModalRef, { optional: true });
+
+  // Passed via ngx-bootstrap ModalOptions initialState
+  editData?: VillagerRecord | string;
+  initialStateId?: string;
+  initialDistrictId?: string;
+  initialBlockId?: string;
+  initialGramPanchayatId?: string;
+  initialVillageId?: string;
+  stateOptions?: StateDdlItem[];
+  districtOptions?: DistrictDdlItem[];
+  blockOptions?: BlockDdlItem[];
+  gramPanchayatOptions?: GramPanchayatDdlItem[];
+  villageOptions?: VillageDdlItem[];
+  @Output() mapdata = new EventEmitter<boolean>();
+
+  protected readonly defaultCountryId = '44fc35db-1a9c-4687-ab6d-f1bcc34b8e54';
+  protected readonly categoryOptions = ['General', 'OBC', 'SC', 'ST', 'EWS'];
+  protected readonly documentTypeOptions = [
+    'Aadhar Card',
+    'Voter ID',
+    'Ration Card',
+    'PAN Card',
+    'Domicile Certificate',
+    'Other',
+  ];
+
+  protected readonly editingVillagerId = signal<string | null>(null);
+  protected readonly statesDdl = signal<StateDdlItem[]>([]);
+  protected readonly districtsDdl = signal<DistrictDdlItem[]>([]);
+  protected readonly blocksDdl = signal<BlockDdlItem[]>([]);
+  protected readonly gramPanchayatsDdl = signal<GramPanchayatDdlItem[]>([]);
+  protected readonly villagesDdl = signal<VillageDdlItem[]>([]);
+
+  // Strict Villager fields only
+  protected readonly villagerIdFormat = signal<VillagerIdFormat>('AUTO');
+  protected readonly villagerCode = signal<string>('');
+  protected readonly firstName = signal<string>('');
+  protected readonly lastName = signal<string>('');
+  protected readonly fatherHusbandName = signal<string>('');
+  protected readonly gender = signal<VillagerGender | ''>('');
+  protected readonly dateOfBirth = signal<string>('');
+  protected readonly age = signal<string>('');
+  protected readonly religion = signal<string>('');
+  protected readonly category = signal<string>('');
+  protected readonly caste = signal<string>('');
+  protected readonly aadharNumber = signal<string>('');
+  protected readonly voterId = signal<string>('');
+  protected readonly phoneNumber = signal<string>('');
+  protected readonly email = signal<string>('');
+  protected readonly address = signal<string>('');
+  protected readonly khasraNumber = signal<string>('');
+
+  protected readonly stateId = signal<string>('');
+  protected readonly districtId = signal<string>('');
+  protected readonly blockId = signal<string>('');
+  protected readonly gramPanchayatId = signal<string>('');
+  protected readonly villageId = signal<string>('');
+
+  protected readonly password = signal<string>('');
+  protected readonly showPassword = signal<boolean>(false);
+  protected readonly documentType = signal<string>('');
+  protected readonly photographFile = signal<File | null>(null);
+  protected readonly documentFile = signal<File | null>(null);
+  protected readonly existingPhotograph = signal<string | null>(null);
+  protected readonly existingDocumentFile = signal<string | null>(null);
+  protected readonly status = signal<boolean>(true);
+
+  protected readonly formError = signal<string | null>(null);
+  protected readonly isLoadingDistricts = signal<boolean>(false);
+  protected readonly isLoadingBlocks = signal<boolean>(false);
+  protected readonly isLoadingGramPanchayats = signal<boolean>(false);
+  protected readonly isLoadingVillages = signal<boolean>(false);
+  protected readonly isLoadingRecord = signal<boolean>(false);
+  protected readonly isSubmitting = signal<boolean>(false);
+
+  protected readonly isModalMode = computed(() => this.bsModalRef !== null);
+  protected readonly isEditMode = computed(() => this.editingVillagerId() !== null);
+
+  ngOnInit(): void {
+    const existingRecord =
+      typeof this.editData === 'object' && this.editData ? this.editData : null;
+
+    if (this.stateOptions && this.stateOptions.length > 0) {
+      this.statesDdl.set(this.stateOptions);
+    } else {
+      this.loadStatesDropdown();
+    }
+
+    if (existingRecord) {
+      this.editingVillagerId.set(existingRecord.id);
+      this.populateForm(existingRecord);
+      return;
+    }
+
+    if (this.initialStateId) {
+      this.stateId.set(this.initialStateId);
+      if (this.districtOptions && this.districtOptions.length > 0) {
+        this.districtsDdl.set(this.districtOptions);
+      } else {
+        this.loadDistrictsDropdown(this.initialStateId);
+      }
+    }
+    if (this.initialDistrictId) {
+      this.districtId.set(this.initialDistrictId);
+      if (this.blockOptions && this.blockOptions.length > 0) {
+        this.blocksDdl.set(this.blockOptions);
+      } else {
+        this.loadBlocksDropdown(this.initialDistrictId);
+      }
+    }
+    if (this.initialBlockId) {
+      this.blockId.set(this.initialBlockId);
+      if (this.gramPanchayatOptions && this.gramPanchayatOptions.length > 0) {
+        this.gramPanchayatsDdl.set(this.gramPanchayatOptions);
+      } else {
+        this.loadGramPanchayatsDropdown(this.initialBlockId);
+      }
+    }
+    if (this.initialGramPanchayatId) {
+      this.gramPanchayatId.set(this.initialGramPanchayatId);
+      if (this.villageOptions && this.villageOptions.length > 0) {
+        this.villagesDdl.set(this.villageOptions);
+      } else {
+        this.loadVillagesDropdown(this.initialGramPanchayatId);
+      }
+    }
+    if (this.initialVillageId) {
+      this.villageId.set(this.initialVillageId);
+    }
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) return;
+
+    this.editingVillagerId.set(id);
+    const navRecord = history.state?.villagerRecord as VillagerRecord | undefined;
+    if (navRecord && navRecord.id === id) {
+      this.populateForm(navRecord);
+      return;
+    }
+
+    this.fetchVillagerForEdit(id);
+  }
+
+  private loadStatesDropdown(): void {
+    this.commonService.getStateDropdown(this.defaultCountryId).subscribe({
+      next: (res: any) => {
+        const list = res?.body?.data;
+        if (Array.isArray(list)) {
+          this.statesDdl.set(list);
+        }
+      },
+    });
+  }
+
+  private loadDistrictsDropdown(stateId: string): void {
+    if (!stateId) {
+      this.districtsDdl.set([]);
+      return;
+    }
+    this.isLoadingDistricts.set(true);
+    this.commonService.getDistrictDropdown(stateId).subscribe({
+      next: (res: any) => {
+        this.isLoadingDistricts.set(false);
+        const list = res?.body?.data;
+        this.districtsDdl.set(Array.isArray(list) ? list : []);
+      },
+      error: () => {
+        this.isLoadingDistricts.set(false);
+        this.districtsDdl.set([]);
+      },
+    });
+  }
+
+  private loadBlocksDropdown(districtId: string): void {
+    if (!districtId) {
+      this.blocksDdl.set([]);
+      return;
+    }
+    this.isLoadingBlocks.set(true);
+    this.commonService.getBlockDropdown(districtId).subscribe({
+      next: (res: any) => {
+        this.isLoadingBlocks.set(false);
+        const list = res?.body?.data;
+        this.blocksDdl.set(Array.isArray(list) ? list : []);
+      },
+      error: () => {
+        this.isLoadingBlocks.set(false);
+        this.blocksDdl.set([]);
+      },
+    });
+  }
+
+  private loadGramPanchayatsDropdown(blockId: string): void {
+    if (!blockId) {
+      this.gramPanchayatsDdl.set([]);
+      return;
+    }
+    this.isLoadingGramPanchayats.set(true);
+    this.commonService.getGramPanchayatDropdown(blockId).subscribe({
+      next: (res: any) => {
+        this.isLoadingGramPanchayats.set(false);
+        const list = res?.body?.data;
+        this.gramPanchayatsDdl.set(Array.isArray(list) ? list : []);
+      },
+      error: () => {
+        this.isLoadingGramPanchayats.set(false);
+        this.gramPanchayatsDdl.set([]);
+      },
+    });
+  }
+
+  private loadVillagesDropdown(gpId: string): void {
+    if (!gpId) {
+      this.villagesDdl.set([]);
+      return;
+    }
+    this.isLoadingVillages.set(true);
+    this.commonService.getVillageDropdown(gpId).subscribe({
+      next: (res: any) => {
+        this.isLoadingVillages.set(false);
+        const list = res?.body?.data;
+        this.villagesDdl.set(
+          Array.isArray(list) ? list.filter((item: any) => !item.is_deleted) : [],
+        );
+      },
+      error: () => {
+        this.isLoadingVillages.set(false);
+        this.villagesDdl.set([]);
+      },
+    });
+  }
+
+  private fetchVillagerForEdit(id: string): void {
+    this.isLoadingRecord.set(true);
+    this.villagerService.getVillagerById(id).subscribe({
+      next: (res: any) => {
+        this.isLoadingRecord.set(false);
+        const body = res?.body;
+        if (body?.success && body?.data) {
+          this.populateForm(body.data as VillagerRecord);
+        } else {
+          this.formError.set(body?.message || 'Unable to load villager details.');
+        }
+      },
+      error: () => {
+        this.isLoadingRecord.set(false);
+        this.formError.set('Unable to load villager details.');
+      },
+    });
+  }
+
+  private populateForm(record: VillagerRecord): void {
+    const resolvedStateId = record.stateId || record.state?.id || '';
+    const resolvedDistrictId = record.districtId || record.district?.id || '';
+    const resolvedBlockId = record.blockId || record.block?.id || '';
+    const resolvedGpId = record.gramPanchayatId || record.gramPanchayat?.id || '';
+    const resolvedVillageId = record.villageId || record.village?.id || '';
+
+    this.villagerIdFormat.set(record.villagerCode ? 'MANUAL' : 'AUTO');
+    this.villagerCode.set(record.villagerCode ?? '');
+    this.firstName.set(record.firstName ?? '');
+    this.lastName.set(record.lastName ?? '');
+    this.fatherHusbandName.set(record.fatherHusbandName ?? '');
+    this.gender.set(record.gender ?? '');
+    this.dateOfBirth.set(record.dateOfBirth ? String(record.dateOfBirth).slice(0, 10) : '');
+    this.age.set(record.age !== null && record.age !== undefined ? String(record.age) : '');
+    this.religion.set(record.religion ?? '');
+    this.category.set(record.category ?? '');
+    this.caste.set(record.caste ?? '');
+    this.aadharNumber.set(record.aadharNumber ?? '');
+    this.voterId.set(record.voterId ?? '');
+    this.phoneNumber.set(record.phoneNumber ?? '');
+    this.email.set(record.email ?? '');
+    this.address.set(record.address ?? '');
+    this.khasraNumber.set(record.khasraNumber ?? '');
+
+    this.stateId.set(resolvedStateId);
+    this.districtId.set(resolvedDistrictId);
+    this.blockId.set(resolvedBlockId);
+    this.gramPanchayatId.set(resolvedGpId);
+    this.villageId.set(resolvedVillageId);
+
+    this.documentType.set(record.documentType ?? '');
+    this.existingPhotograph.set(record.photograph ?? null);
+    this.existingDocumentFile.set(record.documentFile ?? null);
+    this.photographFile.set(null);
+    this.documentFile.set(null);
+    this.password.set('');
+    this.status.set(record.status ?? true);
+
+    if (resolvedStateId) this.loadDistrictsDropdown(resolvedStateId);
+    if (resolvedDistrictId) this.loadBlocksDropdown(resolvedDistrictId);
+    if (resolvedBlockId) this.loadGramPanchayatsDropdown(resolvedBlockId);
+    if (resolvedGpId) this.loadVillagesDropdown(resolvedGpId);
+  }
+
+  onStateChange(value: string): void {
+    this.stateId.set(value);
+    this.districtId.set('');
+    this.blockId.set('');
+    this.gramPanchayatId.set('');
+    this.villageId.set('');
+    this.blocksDdl.set([]);
+    this.gramPanchayatsDdl.set([]);
+    this.villagesDdl.set([]);
+    this.formError.set(null);
+    this.loadDistrictsDropdown(value);
+  }
+
+  onDistrictChange(value: string): void {
+    this.districtId.set(value);
+    this.blockId.set('');
+    this.gramPanchayatId.set('');
+    this.villageId.set('');
+    this.gramPanchayatsDdl.set([]);
+    this.villagesDdl.set([]);
+    this.formError.set(null);
+    this.loadBlocksDropdown(value);
+  }
+
+  onBlockChange(value: string): void {
+    this.blockId.set(value);
+    this.gramPanchayatId.set('');
+    this.villageId.set('');
+    this.villagesDdl.set([]);
+    this.formError.set(null);
+    this.loadGramPanchayatsDropdown(value);
+  }
+
+  onGramPanchayatChange(value: string): void {
+    this.gramPanchayatId.set(value);
+    this.villageId.set('');
+    this.formError.set(null);
+    this.loadVillagesDropdown(value);
+  }
+
+  onPhotographSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files.length > 0 ? input.files[0] : null;
+    this.photographFile.set(file);
+    this.formError.set(null);
+  }
+
+  onDocumentFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files.length > 0 ? input.files[0] : null;
+    this.documentFile.set(file);
+    this.formError.set(null);
+  }
+
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    this.formError.set(null);
+
+    const validationError = this.validateForm();
+    if (validationError) {
+      this.formError.set(validationError);
+      return;
+    }
+
+    const formData = this.buildFormData();
+    this.isSubmitting.set(true);
+    const id = this.editingVillagerId();
+
+    if (id) {
+      this.villagerService.updateVillager(id, formData).subscribe({
+        next: (res) => this.handleResponse(res, 'Villager updated successfully.'),
+        error: (err) => this.handleError(err, 'Failed to update villager.'),
+      });
+    } else {
+      this.villagerService.createVillager(formData).subscribe({
+        next: (res) => this.handleResponse(res, 'Villager registered successfully.'),
+        error: (err) => this.handleError(err, 'Failed to register villager.'),
+      });
+    }
+  }
+
+  private validateForm(): string | null {
+    if (this.villagerIdFormat() === 'MANUAL' && !this.villagerCode().trim()) {
+      return 'Villager Code is required when Manual ID format is selected.';
+    }
+    if (!this.firstName().trim()) return 'First name is required.';
+    if (!this.lastName().trim()) return 'Last name is required.';
+    if (!this.fatherHusbandName().trim()) return 'Father / Husband name is required.';
+    if (!this.gender()) return 'Please select gender.';
+    if (!this.category().trim()) return 'Please select category.';
+
+    const aadhar = this.aadharNumber().trim();
+    if (!AADHAR_REGEX.test(aadhar)) return 'Aadhar number must be exactly 12 digits.';
+
+    const phone = this.phoneNumber().trim();
+    if (!PHONE_REGEX.test(phone)) return 'Phone number must be exactly 10 digits.';
+
+    const mail = this.email().trim();
+    if (mail && !EMAIL_REGEX.test(mail)) return 'Please enter a valid email address.';
+
+    if (!this.dateOfBirth().trim() && this.age().trim()) {
+      const parsedAge = Number(this.age());
+      if (Number.isNaN(parsedAge) || parsedAge < 0 || parsedAge > 130) {
+        return 'Age must be between 0 and 130.';
+      }
+    }
+
+    if (this.password() && this.password().length < 8) {
+      return 'Password must be at least 8 characters when provided.';
+    }
+
+    if (!this.stateId()) return 'Please select a state.';
+    if (!this.districtId()) return 'Please select a district.';
+    if (!this.blockId()) return 'Please select a block.';
+    if (!this.gramPanchayatId()) return 'Please select a Gram Panchayat.';
+    if (!this.villageId()) return 'Please select a village.';
+
+    if (this.documentFile() && !this.documentType().trim()) {
+      return 'Document type is required when uploading a document file.';
+    }
+
+    return null;
+  }
+
+  // Build strict Villager-only FormData payload
+  buildFormData(): FormData {
+    const fd = new FormData();
+
+    fd.append('villagerIdFormat', this.villagerIdFormat());
+    if (this.villagerIdFormat() === 'MANUAL' && this.villagerCode().trim()) {
+      fd.append('villagerCode', this.villagerCode().trim());
+    }
+
+    fd.append('firstName', this.firstName().trim());
+    fd.append('lastName', this.lastName().trim());
+    fd.append('fatherHusbandName', this.fatherHusbandName().trim());
+    fd.append('gender', this.gender());
+    fd.append('category', this.category().trim());
+    fd.append('aadharNumber', this.aadharNumber().trim());
+    fd.append('phoneNumber', this.phoneNumber().trim());
+
+    if (this.dateOfBirth().trim()) {
+      fd.append('dateOfBirth', this.dateOfBirth().trim());
+    } else if (this.age().trim()) {
+      fd.append('age', this.age().trim());
+    }
+
+    if (this.religion().trim()) fd.append('religion', this.religion().trim());
+    if (this.caste().trim()) fd.append('caste', this.caste().trim());
+    if (this.voterId().trim()) fd.append('voterId', this.voterId().trim());
+    if (this.email().trim()) fd.append('email', this.email().trim());
+    if (this.address().trim()) fd.append('address', this.address().trim());
+    if (this.khasraNumber().trim()) fd.append('khasraNumber', this.khasraNumber().trim());
+
+    fd.append('stateId', this.stateId());
+    fd.append('districtId', this.districtId());
+    fd.append('blockId', this.blockId());
+    fd.append('gramPanchayatId', this.gramPanchayatId());
+    fd.append('villageId', this.villageId());
+
+    if (this.documentType().trim()) {
+      fd.append('documentType', this.documentType().trim());
+    }
+
+    const photo = this.photographFile();
+    if (photo) {
+      fd.append('photograph', photo);
+    }
+
+    const doc = this.documentFile();
+    if (doc) {
+      fd.append('documentFile', doc);
+    }
+
+    if (this.password()) {
+      fd.append('password', this.password());
+    }
+
+    fd.append('status', String(this.status()));
+    return fd;
+  }
+
+  private handleResponse(res: any, successMsg: string): void {
+    this.isSubmitting.set(false);
+    const body = res?.body;
+    if (body?.success) {
+      this.notification.success(body?.message || successMsg);
+      this.mapdata.emit(true);
+      this.closeOrNavigateBack();
+      return;
+    }
+
+    const msg = res?.error?.message || body?.message || 'Operation failed. Please try again.';
+    this.formError.set(msg);
+    this.notification.error(msg);
+  }
+
+  private handleError(err: any, fallbackMsg: string): void {
+    this.isSubmitting.set(false);
+    const msg = err?.error?.message || fallbackMsg;
+    this.formError.set(msg);
+    this.notification.error(msg);
+  }
+
+  closeOrNavigateBack(): void {
+    if (this.bsModalRef) {
+      this.bsModalRef.hide();
+      return;
+    }
+    this.router.navigate(['/user/master/villager/list']);
+  }
+
+  getOptionId(item: { id?: string; value?: string }): string {
+    return item.id || item.value || '';
+  }
+
+  getStateLabel(item: StateDdlItem): string {
+    return item.stateName || item.name || item.label || 'Unnamed State';
+  }
+
+  getDistrictLabel(item: DistrictDdlItem): string {
+    return item.name || item.districtName || item.label || 'Unnamed District';
+  }
+
+  getBlockLabel(item: BlockDdlItem): string {
+    return item.name || item.blockName || item.label || 'Unnamed Block';
+  }
+
+  getGpLabel(item: GramPanchayatDdlItem): string {
+    return item.name || item.gramPanchayatName || item.label || 'Unnamed Gram Panchayat';
+  }
+
+  getVillageLabel(item: VillageDdlItem): string {
+    return item.name || item.villageName || item.label || 'Unnamed Village';
+  }
+}

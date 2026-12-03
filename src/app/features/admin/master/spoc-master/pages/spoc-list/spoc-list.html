@@ -1,0 +1,359 @@
+<div class="gp-page-container">
+  <!-- Header -->
+  <div class="gp-page-header">
+    <div>
+      <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+        <span>Master</span>
+        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        <span class="text-gp-primary-700 dark:text-gp-primary-300">SPOC Master</span>
+      </div>
+      <h1 class="gp-page-title">SPOC Master</h1>
+      <p class="gp-page-subtitle">
+        Manage Single and Multiple Village Single Points of Contact (SPOCs)
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        type="button"
+        (click)="loadSpocs()"
+        [disabled]="isLoading()"
+        class="gp-btn gp-btn-secondary gp-btn-sm"
+        title="Refresh SPOC list"
+      >
+        <i class="fa-solid fa-rotate-right text-xs" [class.animate-spin]="isLoading()"></i>
+        <span>Refresh</span>
+      </button>
+
+      <button type="button" (click)="openCreateModal()" class="gp-btn gp-btn-primary">
+        <i class="fa-solid fa-plus text-xs"></i>
+        <span>Create SPOC</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      class="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-red-800 sm:flex-row sm:items-center dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+    >
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+        <i class="fa-solid fa-triangle-exclamation text-red-600 dark:text-red-400"></i>
+        <span>{{ errorMessage() }}</span>
+      </div>
+      <button type="button" (click)="loadSpocs()" class="gp-btn gp-btn-danger gp-btn-sm">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Filters + Search + Table -->
+  <section class="gp-table-wrapper">
+    <div class="flex flex-col gap-3 border-b border-gp-border bg-gp-surface px-5 py-4">
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
+        <select
+          aria-label="Filter by SPOC type"
+          [value]="selectedSpocType()"
+          (change)="onSpocTypeChange($any($event.target).value)"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedSpocType() === ''">All SPOC Types</option>
+          <option value="SINGLE" [selected]="selectedSpocType() === 'SINGLE'">Single</option>
+          <option value="MULTIPLE" [selected]="selectedSpocType() === 'MULTIPLE'">Multiple</option>
+        </select>
+
+        <select
+          aria-label="Filter by state"
+          [value]="selectedStateId()"
+          (change)="onStateChange($any($event.target).value)"
+          [disabled]="isLoadingStates()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedStateId() === ''">
+            {{ isLoadingStates() ? 'Loading states...' : 'All States' }}
+          </option>
+          @for (state of statesDdl(); track getOptionId(state)) {
+            <option [value]="getOptionId(state)" [selected]="getOptionId(state) === selectedStateId()">
+              {{ getStateName(state) }}
+            </option>
+          }
+        </select>
+
+        <select
+          aria-label="Filter by district"
+          [value]="selectedDistrictId()"
+          (change)="onDistrictChange($any($event.target).value)"
+          [disabled]="!selectedStateId() || isLoadingDistricts()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedDistrictId() === ''">
+            {{ isLoadingDistricts() ? 'Loading districts...' : 'All Districts' }}
+          </option>
+          @for (district of districtsDdl(); track getOptionId(district)) {
+            <option
+              [value]="getOptionId(district)"
+              [selected]="getOptionId(district) === selectedDistrictId()"
+            >
+              {{ getDistrictName(district) }}
+            </option>
+          }
+        </select>
+
+        <select
+          aria-label="Filter by block"
+          [value]="selectedBlockId()"
+          (change)="onBlockChange($any($event.target).value)"
+          [disabled]="!selectedDistrictId() || isLoadingBlocks()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedBlockId() === ''">
+            {{ isLoadingBlocks() ? 'Loading blocks...' : 'All Blocks' }}
+          </option>
+          @for (block of blocksDdl(); track getOptionId(block)) {
+            <option [value]="getOptionId(block)" [selected]="getOptionId(block) === selectedBlockId()">
+              {{ getBlockName(block) }}
+            </option>
+          }
+        </select>
+
+        <select
+          aria-label="Filter by Gram Panchayat"
+          [value]="selectedGramPanchayatId()"
+          (change)="onGramPanchayatChange($any($event.target).value)"
+          [disabled]="!selectedBlockId() || isLoadingGramPanchayats()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedGramPanchayatId() === ''">
+            {{ isLoadingGramPanchayats() ? 'Loading GPs...' : 'All Gram Panchayats' }}
+          </option>
+          @for (gp of gramPanchayatsDdl(); track getOptionId(gp)) {
+            <option
+              [value]="getOptionId(gp)"
+              [selected]="getOptionId(gp) === selectedGramPanchayatId()"
+            >
+              {{ getGpName(gp) }}
+            </option>
+          }
+        </select>
+
+        <select
+          aria-label="Filter by Village"
+          [value]="selectedVillageId()"
+          (change)="onVillageChange($any($event.target).value)"
+          [disabled]="!selectedGramPanchayatId() || isLoadingVillages()"
+          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
+        >
+          <option value="" [selected]="selectedVillageId() === ''">
+            {{ isLoadingVillages() ? 'Loading villages...' : 'All Villages' }}
+          </option>
+          @for (village of villagesDdl(); track getOptionId(village)) {
+            <option
+              [value]="getOptionId(village)"
+              [selected]="getOptionId(village) === selectedVillageId()"
+            >
+              {{ getVillageName(village) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative w-full sm:max-w-xs">
+          <i
+            class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"
+          ></i>
+          <input
+            type="search"
+            class="gp-input pl-9"
+            placeholder="Search name, phone, village..."
+            [value]="searchQuery()"
+            (input)="onSearchChange($any($event.target).value)"
+          />
+        </div>
+
+        <div class="flex items-center gap-3 self-end sm:self-auto">
+          <span class="text-xs text-gp-ink-muted">
+            Total: <strong class="text-gp-ink">{{ filteredSpocs().length }}</strong>
+          </span>
+          <select
+            aria-label="Rows per page"
+            class="gp-select w-auto py-1.5 pr-8 text-xs"
+            [value]="pageSize()"
+            (change)="onPageSizeChange($any($event.target).value)"
+          >
+            <option value="10" [selected]="pageSize() === 10">10 / page</option>
+            <option value="25" [selected]="pageSize() === 25">25 / page</option>
+            <option value="50" [selected]="pageSize() === 50">50 / page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+      <table class="gp-table">
+        <thead>
+          <tr>
+            <th class="w-16">Sr.</th>
+            <th>SPOC</th>
+            <th>Phone</th>
+            <th>Type</th>
+            <th>Assigned Village(s)</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th class="w-36 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isLoading()) {
+            @for (_ of [1, 2, 3, 4]; track $index) {
+              <tr>
+                <td><div class="gp-skeleton h-4 w-8"></div></td>
+                <td><div class="gp-skeleton h-4 w-36"></div></td>
+                <td><div class="gp-skeleton h-4 w-24"></div></td>
+                <td><div class="gp-skeleton h-4 w-20"></div></td>
+                <td><div class="gp-skeleton h-4 w-32"></div></td>
+                <td><div class="gp-skeleton h-4 w-28"></div></td>
+                <td><div class="gp-skeleton h-6 w-16 rounded-full"></div></td>
+                <td><div class="gp-skeleton ml-auto h-7 w-24"></div></td>
+              </tr>
+            }
+          } @else if (paginatedSpocs().length === 0) {
+            <tr>
+              <td colspan="8" class="py-12 text-center">
+                <div class="mx-auto flex max-w-sm flex-col items-center gap-2">
+                  <div
+                    class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gp-surface-muted text-gp-ink-muted"
+                  >
+                    <i class="fa-solid fa-user-tie text-lg"></i>
+                  </div>
+                  <p class="text-sm font-semibold text-gp-ink">No SPOCs found</p>
+                  <p class="text-xs text-gp-ink-muted">
+                    @if (searchQuery()) {
+                      Try clearing your search or filter selections.
+                    } @else {
+                      Click "Create SPOC" to register a Single or Multiple village SPOC.
+                    }
+                  </p>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (spoc of paginatedSpocs(); track spoc.id; let i = $index) {
+              <tr>
+                <td class="font-medium text-gp-ink-muted">{{ pageStartIndex() + i }}</td>
+                <td>
+                  <p class="font-semibold text-gp-ink">{{ spoc.fullName }}</p>
+                  <p class="text-xs text-gp-ink-muted">{{ spoc.username }} · {{ spoc.email }}</p>
+                </td>
+                <td class="text-xs text-gp-ink">{{ spoc.phoneNumber }}</td>
+                <td>
+                  <span
+                    class="gp-badge"
+                    [class.gp-badge-info]="spoc.spocType === 'MULTIPLE'"
+                    [class.gp-badge-warning]="spoc.spocType === 'SINGLE'"
+                  >
+                    {{ spoc.spocType }}
+                  </span>
+                </td>
+                <td class="max-w-xs text-xs text-gp-ink">{{ getVillagesDisplay(spoc) }}</td>
+                <td class="text-xs text-gp-ink-muted">
+                  {{ spoc.gramPanchayat?.name || '-' }}
+                  @if (spoc.block?.name) {
+                    · {{ spoc.block?.name }}
+                  }
+                </td>
+                <td>
+                  @if (spoc.status) {
+                    <span class="gp-badge gp-badge-success">Active</span>
+                  } @else {
+                    <span class="gp-badge gp-badge-danger">Inactive</span>
+                  }
+                </td>
+                <td>
+                  <div class="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="openCreateModal(spoc)"
+                      class="gp-btn gp-btn-secondary gp-btn-sm"
+                      title="Edit SPOC"
+                    >
+                      <i class="fa-solid fa-pen-to-square text-xs"></i>
+                      <span>Edit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="openDeleteModal(spoc)"
+                      class="gp-btn gp-btn-ghost gp-btn-sm text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50"
+                      title="Delete SPOC"
+                    >
+                      <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (!isLoading() && filteredSpocs().length > 0) {
+      <div
+        class="flex flex-col items-center justify-between gap-3 border-t border-gp-border bg-gp-surface px-5 py-3.5 text-xs text-gp-ink-muted sm:flex-row"
+      >
+        <p>
+          Showing <strong class="text-gp-ink">{{ pageStartIndex() }}</strong> to
+          <strong class="text-gp-ink">{{ pageEndIndex() }}</strong> of
+          <strong class="text-gp-ink">{{ filteredSpocs().length }}</strong> entries
+        </p>
+
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            (click)="goToPage(currentPage() - 1)"
+            [disabled]="currentPage() === 1"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Prev
+          </button>
+
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              (click)="goToPage(page)"
+              class="gp-btn gp-btn-sm min-w-8"
+              [class.gp-btn-primary]="page === currentPage()"
+              [class.gp-btn-ghost]="page !== currentPage()"
+            >
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="goToPage(currentPage() + 1)"
+            [disabled]="currentPage() === totalPages()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Shared Delete Confirmation -->
+  <app-delete-confirmation
+    [isOpen]="spocToDelete() !== null"
+    title="Delete SPOC"
+    message="Are you sure you want to delete this SPOC account? This action cannot be undone."
+    [itemName]="spocToDelete()?.fullName || ''"
+    [isLoading]="isDeleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteModal()"
+  />
+</div>

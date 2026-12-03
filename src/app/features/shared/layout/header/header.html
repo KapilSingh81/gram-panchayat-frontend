@@ -28,9 +28,6 @@
               e-Panchayat
             </span>
           </div>
-          <p class="hidden text-[11px] font-medium text-gp-ink-muted md:block">
-            Panchayati Raj Digital Governance &amp; Citizen Services
-          </p>
         </div>
       </div>
     </div>
@@ -82,14 +79,22 @@
       <div class="mx-1 hidden h-6 w-px bg-gp-border sm:block"></div>
 
       <!-- Profile Chip -->
-      <div class="hidden items-center gap-2.5 rounded-xl border border-gp-border bg-gp-surface-alt py-1 pl-1.5 pr-3 sm:flex">
-        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-gp-primary-700 to-gp-primary-500 font-display text-xs font-bold text-white">
-          GP
+      <div
+        class="hidden items-center gap-2.5 rounded-xl border border-gp-border bg-gp-surface-alt py-1 pl-1.5 pr-3 sm:flex"
+        [title]="userEmail() ? userName() + ' (' + userEmail() + ')' : userName()"
+      >
+        <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-gp-primary-700 to-gp-primary-500 font-display text-xs font-bold text-white">
+          {{ userInitials() }}
         </div>
-        <div class="text-left">
-          <div class="text-xs font-semibold leading-tight text-gp-ink">Panchayat Office</div>
-          <div class="text-[10px] font-medium text-gp-primary-700 dark:text-gp-primary-400">
-            Admin Portal
+        <div class="max-w-44 text-left">
+          <div class="truncate text-xs font-semibold leading-tight text-gp-ink">
+            {{ userName() }}
+          </div>
+          <div class="truncate text-[10px] font-medium text-gp-primary-700 dark:text-gp-primary-400">
+            {{ userRole() }}
+            @if (userEmail()) {
+              <span class="text-gp-ink-muted">· {{ userEmail() }}</span>
+            }
           </div>
         </div>
       </div>

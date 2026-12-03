@@ -1,0 +1,429 @@
+@if (isModalMode()) {
+  <!-- ngx-bootstrap Modal View -->
+  <div class="gp-card w-full shadow-gp-elevated">
+    <div class="gp-card-header">
+      <div>
+        <h2 class="gp-section-title">
+          {{ isEditMode() ? 'Edit SPOC' : 'Create SPOC' }}
+        </h2>
+        <p class="text-xs text-gp-ink-muted">
+          {{
+            isEditMode()
+              ? 'Update SPOC credentials and assigned village(s)'
+              : 'Assign a Single or Multiple Village SPOC'
+          }}
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="closeOrNavigateBack()"
+        [disabled]="isSubmitting()"
+        aria-label="Close modal"
+        class="gp-btn gp-btn-ghost gp-btn-sm"
+      >
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+
+    <div class="max-h-[75vh] overflow-y-auto pr-1">
+      <ng-container *ngTemplateOutlet="spocFormTpl" />
+    </div>
+  </div>
+} @else {
+  <!-- Standalone Routed Page View -->
+  <div class="gp-page-container">
+    <div class="gp-page-header">
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+          <span>Master</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <a routerLink="/user/master/spoc/list" class="hover:text-gp-ink">SPOC Master</a>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <span class="text-gp-primary-700 dark:text-gp-primary-300">
+            {{ isEditMode() ? 'Edit SPOC' : 'Create SPOC' }}
+          </span>
+        </div>
+        <h1 class="gp-page-title">{{ isEditMode() ? 'Edit SPOC' : 'Create SPOC' }}</h1>
+        <p class="gp-page-subtitle">
+          {{
+            isEditMode()
+              ? 'Update SPOC account and village assignment'
+              : 'Register a new Single or Multiple Village SPOC'
+          }}
+        </p>
+      </div>
+
+      <a routerLink="/user/master/spoc/list" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+        <span>Back to List</span>
+      </a>
+    </div>
+
+    <section class="gp-card max-w-4xl">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">SPOC Details</h2>
+          <p class="text-xs text-gp-ink-muted">Account information and assigned villages</p>
+        </div>
+      </div>
+
+      <ng-container *ngTemplateOutlet="spocFormTpl" />
+    </section>
+  </div>
+}
+
+<ng-template #spocFormTpl>
+  @if (isLoadingRecord()) {
+    <div class="space-y-4 py-2">
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+    </div>
+  } @else {
+    <form (submit)="onSubmit($event)" class="space-y-5">
+      <!-- Account Information -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="spoc-full-name">Full Name</label>
+          <input
+            id="spoc-full-name"
+            type="text"
+            class="gp-input"
+            placeholder="Enter Your Name"
+            [value]="fullName()"
+            (input)="fullName.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-username">Username</label>
+          <input
+            id="spoc-username"
+            type="text"
+            class="gp-input"
+            placeholder="Enter Username"
+            [value]="username()"
+            (input)="username.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-email">Email</label>
+          <input
+            id="spoc-email"
+            type="email"
+            class="gp-input"
+            placeholder="Enter Your Email"
+            [value]="email()"
+            (input)="email.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-phone">Phone Number</label>
+          <input
+            id="spoc-phone"
+            type="tel"
+            maxlength="10"
+            class="gp-input"
+            placeholder="10-digit mobile number"
+            [value]="phoneNumber()"
+            (input)="phoneNumber.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+      </div>
+
+      <!-- Password Section -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="spoc-password">
+            Password
+            @if (isEditMode()) {
+              <span class="text-[11px] font-normal text-gp-ink-muted">(Leave blank to keep existing)</span>
+            }
+          </label>
+          <div class="relative">
+            <input
+              id="spoc-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              class="gp-input pr-10"
+              placeholder="Minimum 8 characters"
+              [value]="password()"
+              (input)="password.set($any($event.target).value); formError.set(null)"
+              [required]="!isEditMode()"
+            />
+            <button
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              aria-label="Toggle password visibility"
+              class="absolute inset-y-0 right-2.5 flex items-center text-xs text-gp-ink-muted hover:text-gp-ink"
+            >
+              <i class="fa-solid" [class.fa-eye]="!showPassword()" [class.fa-eye-slash]="showPassword()"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-confirm-password">Confirm Password</label>
+          <input
+            id="spoc-confirm-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            class="gp-input"
+            placeholder="Re-enter password"
+            [value]="confirmPassword()"
+            (input)="confirmPassword.set($any($event.target).value); formError.set(null)"
+            [required]="!isEditMode() || !!password()"
+          />
+        </div>
+      </div>
+
+      <!-- SPOC Type -->
+      <div>
+        <span class="gp-label">SPOC Assignment Type</span>
+        <div class="grid grid-cols-2 gap-3">
+          <label
+            class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm transition"
+            [class.border-gp-primary-500]="spocType() === 'SINGLE'"
+            [class.bg-gp-primary-50]="spocType() === 'SINGLE'"
+            [class.dark:bg-gp-primary-950/30]="spocType() === 'SINGLE'"
+            [class.border-gp-border]="spocType() !== 'SINGLE'"
+          >
+            <input
+              type="radio"
+              name="spocType"
+              value="SINGLE"
+              [checked]="spocType() === 'SINGLE'"
+              (change)="onSpocTypeChange('SINGLE')"
+              class="accent-gp-primary-600"
+            />
+            <div>
+              <p class="font-semibold text-gp-ink">Single Village</p>
+              <p class="text-xs text-gp-ink-muted">Assigned to 1 village</p>
+            </div>
+          </label>
+
+          <label
+            class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm transition"
+            [class.border-gp-primary-500]="spocType() === 'MULTIPLE'"
+            [class.bg-gp-primary-50]="spocType() === 'MULTIPLE'"
+            [class.dark:bg-gp-primary-950/30]="spocType() === 'MULTIPLE'"
+            [class.border-gp-border]="spocType() !== 'MULTIPLE'"
+          >
+            <input
+              type="radio"
+              name="spocType"
+              value="MULTIPLE"
+              [checked]="spocType() === 'MULTIPLE'"
+              (change)="onSpocTypeChange('MULTIPLE')"
+              class="accent-gp-primary-600"
+            />
+            <div>
+              <p class="font-semibold text-gp-ink">Multiple Villages</p>
+              <p class="text-xs text-gp-ink-muted">Assigned to 1 or more villages</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Location Hierarchy -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="spoc-state">State</label>
+          <select
+            id="spoc-state"
+            [value]="stateId()"
+            (change)="onStateChange($any($event.target).value)"
+            class="gp-select"
+          >
+            <option value="" [selected]="stateId() === ''">Select State</option>
+            @for (state of statesDdl(); track getOptionId(state)) {
+              <option [value]="getOptionId(state)" [selected]="getOptionId(state) === stateId()">
+                {{ getStateLabel(state) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-district">District</label>
+          <select
+            id="spoc-district"
+            [value]="districtId()"
+            (change)="onDistrictChange($any($event.target).value)"
+            [disabled]="!stateId() || isLoadingDistricts()"
+            class="gp-select"
+          >
+            <option value="" [selected]="districtId() === ''">
+              {{ isLoadingDistricts() ? 'Loading districts...' : 'Select District' }}
+            </option>
+            @for (district of districtsDdl(); track getOptionId(district)) {
+              <option
+                [value]="getOptionId(district)"
+                [selected]="getOptionId(district) === districtId()"
+              >
+                {{ getDistrictLabel(district) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-block">Block</label>
+          <select
+            id="spoc-block"
+            [value]="blockId()"
+            (change)="onBlockChange($any($event.target).value)"
+            [disabled]="!districtId() || isLoadingBlocks()"
+            class="gp-select"
+          >
+            <option value="" [selected]="blockId() === ''">
+              {{ isLoadingBlocks() ? 'Loading blocks...' : 'Select Block' }}
+            </option>
+            @for (block of blocksDdl(); track getOptionId(block)) {
+              <option [value]="getOptionId(block)" [selected]="getOptionId(block) === blockId()">
+                {{ getBlockLabel(block) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-gp">Gram Panchayat</label>
+          <select
+            id="spoc-gp"
+            [value]="gramPanchayatId()"
+            (change)="onGramPanchayatChange($any($event.target).value)"
+            [disabled]="!blockId() || isLoadingGramPanchayats()"
+            class="gp-select"
+          >
+            <option value="" [selected]="gramPanchayatId() === ''">
+              {{ isLoadingGramPanchayats() ? 'Loading GPs...' : 'Select Gram Panchayat' }}
+            </option>
+            @for (gp of gramPanchayatsDdl(); track getOptionId(gp)) {
+              <option
+                [value]="getOptionId(gp)"
+                [selected]="getOptionId(gp) === gramPanchayatId()"
+              >
+                {{ getGpLabel(gp) }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Village Assignment (depends on spocType) -->
+      <div>
+        <label class="gp-label" for="spoc-village">
+          {{ spocType() === 'SINGLE' ? 'Assigned Village' : 'Assigned Villages' }}
+        </label>
+
+        @if (spocType() === 'SINGLE') {
+          <select
+            id="spoc-village"
+            [value]="villageIds()[0] || ''"
+            (change)="onSingleVillageChange($any($event.target).value)"
+            [disabled]="!gramPanchayatId() || isLoadingVillages()"
+            class="gp-select"
+          >
+            <option value="" [selected]="villageIds().length === 0">
+              {{ isLoadingVillages() ? 'Loading villages...' : 'Select Village' }}
+            </option>
+            @for (village of villagesDdl(); track getOptionId(village)) {
+              <option
+                [value]="getOptionId(village)"
+                [selected]="villageIds()[0] === getOptionId(village)"
+              >
+                {{ getVillageLabel(village) }}
+              </option>
+            }
+          </select>
+        } @else {
+          <div class="rounded-xl border border-gp-border bg-gp-surface-muted/40 p-3">
+            @if (!gramPanchayatId()) {
+              <p class="text-xs text-gp-ink-muted">
+                Select a Gram Panchayat first to choose one or more villages.
+              </p>
+            } @else if (isLoadingVillages()) {
+              <p class="text-xs text-gp-ink-muted">Loading villages...</p>
+            } @else if (villagesDdl().length === 0) {
+              <p class="text-xs text-gp-ink-muted">
+                No villages found under this Gram Panchayat.
+              </p>
+            } @else {
+              <div class="grid max-h-40 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+                @for (village of villagesDdl(); track getOptionId(village)) {
+                  <label
+                    class="flex cursor-pointer items-center gap-2 rounded-lg border border-gp-border bg-gp-surface px-3 py-2 text-xs font-medium text-gp-ink hover:border-gp-primary-400"
+                  >
+                    <input
+                      type="checkbox"
+                      [checked]="isVillageSelected(getOptionId(village))"
+                      (change)="toggleMultiVillage(getOptionId(village), $any($event.target).checked)"
+                      class="h-4 w-4 rounded accent-gp-primary-600"
+                    />
+                    <span class="truncate">{{ getVillageLabel(village) }}</span>
+                  </label>
+                }
+              </div>
+              <p class="mt-2 text-xs text-gp-ink-muted">
+                Selected: <strong class="text-gp-ink">{{ villageIds().length }}</strong> village(s)
+              </p>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Status -->
+      <div class="flex items-center gap-3 pt-1">
+        <input
+          id="spoc-status"
+          type="checkbox"
+          class="h-4 w-4 rounded border-gp-border accent-gp-primary-600"
+          [checked]="status()"
+          (change)="status.set($any($event.target).checked)"
+        />
+        <label for="spoc-status" class="text-sm font-medium text-gp-ink">
+          Active SPOC Account
+        </label>
+      </div>
+
+      @if (formError()) {
+        <div
+          role="alert"
+          class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {{ formError() }}
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-gp-border pt-4">
+        <button
+          type="button"
+          (click)="closeOrNavigateBack()"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-primary gp-btn-sm min-w-28"
+        >
+          @if (isSubmitting()) {
+            <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+            <span>{{ isEditMode() ? 'Updating...' : 'Saving...' }}</span>
+          } @else {
+            <i class="fa-solid fa-check text-xs"></i>
+            <span>{{ isEditMode() ? 'Update SPOC' : 'Create SPOC' }}</span>
+          }
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

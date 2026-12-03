@@ -1,4 +1,4 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
@@ -9,7 +9,7 @@ import { CreateState } from '../create-state/create-state';
 
 @Component({
   selector: 'app-state-list',
-  imports: [CommonModule, DatePipe, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation],
   templateUrl: './state-list.html',
   styleUrl: './state-list.scss',
 })

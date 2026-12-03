@@ -27,4 +27,17 @@ export const routes: Routes = [
     path: 'village',
     loadChildren: () => import('./village-master/village.routes').then((m) => m.routes),
   },
+  {
+    path: 'spoc',
+    loadChildren: () => import('./spoc-master/spoc.routes').then((m) => m.routes),
+  },
+  {
+    path: 'stakeholder',
+    loadChildren: () =>
+      import('./stakeholder-master/stakeholder.routes').then((m) => m.routes),
+  },
+  {
+    path: 'villager',
+    loadChildren: () => import('./villager-master/villager.routes').then((m) => m.routes),
+  },
 ];
