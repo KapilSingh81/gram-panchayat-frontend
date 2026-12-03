@@ -60,71 +60,49 @@
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
           <!-- State DDL Filter -->
           <div class="w-full lg:w-44">
-            <select
-              aria-label="Filter by state"
+            <app-searchable-select
+              ariaLabel="Filter by state"
+              placeholder="Select State"
+              searchPlaceholder="Search state..."
+              [options]="statesDdl()"
               [value]="selectedStateId()"
-              (change)="onStateChange($any($event.target).value)"
-              [disabled]="isLoadingStates()"
-              class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-            >
-              <option value="" [selected]="selectedStateId() === ''">
-                {{ isLoadingStates() ? 'Loading states...' : 'Select State' }}
-              </option>
-              @for (state of statesDdl(); track getStateId(state)) {
-                <option
-                  [value]="getStateId(state)"
-                  [selected]="getStateId(state) === selectedStateId()"
-                >
-                  {{ getStateName(state) }}
-                </option>
-              }
-            </select>
+              [loading]="isLoadingStates()"
+              loadingText="Loading states..."
+              triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+              (valueChange)="onStateChange($event)"
+            />
           </div>
 
           <!-- District DDL Filter -->
           <div class="w-full lg:w-44">
-            <select
-              aria-label="Filter by district"
+            <app-searchable-select
+              ariaLabel="Filter by district"
+              placeholder="Select District"
+              searchPlaceholder="Search district..."
+              [options]="districtsDdl()"
               [value]="selectedDistrictId()"
-              (change)="onDistrictChange($any($event.target).value)"
-              [disabled]="!selectedStateId() || isLoadingDistricts()"
-              class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-            >
-              <option value="" [selected]="selectedDistrictId() === ''">
-                {{ isLoadingDistricts() ? 'Loading districts...' : 'Select District' }}
-              </option>
-              @for (district of districtsDdl(); track getDistrictId(district)) {
-                <option
-                  [value]="getDistrictId(district)"
-                  [selected]="getDistrictId(district) === selectedDistrictId()"
-                >
-                  {{ getDistrictName(district) }}
-                </option>
-              }
-            </select>
+              [disabled]="!selectedStateId()"
+              [loading]="isLoadingDistricts()"
+              loadingText="Loading districts..."
+              triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+              (valueChange)="onDistrictChange($event)"
+            />
           </div>
 
           <!-- Block DDL Filter -->
           <div class="w-full lg:w-44">
-            <select
-              aria-label="Filter by block"
+            <app-searchable-select
+              ariaLabel="Filter by block"
+              placeholder="Select Block"
+              searchPlaceholder="Search block..."
+              [options]="blocksDdl()"
               [value]="selectedBlockId()"
-              (change)="onBlockChange($any($event.target).value)"
-              [disabled]="!selectedDistrictId() || isLoadingBlocks()"
-              class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-            >
-              <option value="" [selected]="selectedBlockId() === ''">
-                {{ isLoadingBlocks() ? 'Loading blocks...' : 'Select Block' }}
-              </option>
-              @for (block of blocksDdl(); track getBlockId(block)) {
-                <option
-                  [value]="getBlockId(block)"
-                  [selected]="getBlockId(block) === selectedBlockId()"
-                >
-                  {{ getBlockName(block) }}
-                </option>
-              }
-            </select>
+              [disabled]="!selectedDistrictId()"
+              [loading]="isLoadingBlocks()"
+              loadingText="Loading blocks..."
+              triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+              (valueChange)="onBlockChange($event)"
+            />
           </div>
 
           <!-- Search Box -->

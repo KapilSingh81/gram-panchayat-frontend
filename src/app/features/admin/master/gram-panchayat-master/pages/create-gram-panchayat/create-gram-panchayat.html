@@ -84,69 +84,45 @@
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label class="gp-label" for="gp-state">State</label>
-          <select
+          <app-searchable-select
             id="gp-state"
+            placeholder="Select State"
+            searchPlaceholder="Search state..."
+            [options]="statesDdl()"
             [value]="stateId()"
-            (change)="onStateChange($any($event.target).value)"
-            class="gp-select"
-          >
-            <option value="" [selected]="stateId() === ''">Select State</option>
-            @for (state of statesDdl(); track getStateOptionId(state)) {
-              <option
-                [value]="getStateOptionId(state)"
-                [selected]="getStateOptionId(state) === stateId()"
-              >
-                {{ getStateOptionLabel(state) }}
-              </option>
-            }
-          </select>
+            (valueChange)="onStateChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="gp-district">District</label>
-          <select
+          <app-searchable-select
             id="gp-district"
+            placeholder="Select District"
+            searchPlaceholder="Search district..."
+            [options]="districtsDdl()"
             [value]="districtId()"
-            (change)="onDistrictChange($any($event.target).value)"
-            [disabled]="!stateId() || isLoadingDistricts()"
-            class="gp-select"
-          >
-            <option value="" [selected]="districtId() === ''">
-              {{ isLoadingDistricts() ? 'Loading districts...' : 'Select District' }}
-            </option>
-            @for (district of districtsDdl(); track getDistrictOptionId(district)) {
-              <option
-                [value]="getDistrictOptionId(district)"
-                [selected]="getDistrictOptionId(district) === districtId()"
-              >
-                {{ getDistrictOptionLabel(district) }}
-              </option>
-            }
-          </select>
+            [disabled]="!stateId()"
+            [loading]="isLoadingDistricts()"
+            loadingText="Loading districts..."
+            (valueChange)="onDistrictChange($event)"
+          />
         </div>
       </div>
 
       <div>
         <label class="gp-label" for="gp-block">Block</label>
-        <select
+        <app-searchable-select
           id="gp-block"
+          placeholder="Select Block"
+          searchPlaceholder="Search block..."
+          [options]="blocksDdl()"
           [value]="blockId()"
-          (change)="blockId.set($any($event.target).value); formError.set(null)"
-          [disabled]="!districtId() || isLoadingBlocks()"
-          class="gp-select"
-        >
-          <option value="" [selected]="blockId() === ''">
-            {{ isLoadingBlocks() ? 'Loading blocks...' : 'Select Block' }}
-          </option>
-          @for (block of blocksDdl(); track getBlockOptionId(block)) {
-            <option
-              [value]="getBlockOptionId(block)"
-              [selected]="getBlockOptionId(block) === blockId()"
-            >
-              {{ getBlockOptionLabel(block) }}
-            </option>
-          }
-        </select>
+          [disabled]="!districtId()"
+          [loading]="isLoadingBlocks()"
+          loadingText="Loading blocks..."
+          (valueChange)="blockId.set($event); formError.set(null)"
+        />
       </div>
 
       <div>

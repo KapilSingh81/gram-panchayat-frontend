@@ -1,0 +1,110 @@
+<div class="relative w-full">
+  <button
+    #triggerBtn
+    type="button"
+    [id]="id() || null"
+    [value]="value()"
+    [attr.aria-label]="ariaLabel() || placeholder()"
+    [attr.aria-expanded]="isOpen()"
+    aria-haspopup="listbox"
+    [disabled]="disabled() || loading()"
+    (click)="toggle()"
+    (keydown)="onTriggerKeydown($event)"
+    [class]="computedTriggerClass()"
+  >
+    <span
+      class="min-w-0 flex-1 truncate"
+      [class.text-gp-ink-muted]="!hasValue() || loading()"
+    >
+      {{ displayText() }}
+    </span>
+
+    <span class="flex shrink-0 items-center gap-1.5 text-gp-ink-muted">
+      @if (allowEmpty() && hasValue() && !disabled() && !loading()) {
+        <span
+          role="button"
+          tabindex="-1"
+          aria-label="Clear selection"
+          (click)="clearSelection($event)"
+          class="inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] transition-colors hover:bg-slate-200 hover:text-gp-ink dark:hover:bg-slate-700"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </span>
+      }
+
+      @if (loading()) {
+        <i class="fa-solid fa-circle-notch animate-spin text-xs text-gp-primary-600"></i>
+      } @else {
+        <i
+          class="fa-solid fa-chevron-down text-[10px] transition-transform duration-150"
+          [class.rotate-180]="isOpen()"
+        ></i>
+      }
+    </span>
+  </button>
+
+  @if (isOpen()) {
+    <div
+      [style]="panelStyles()"
+      (keydown)="onPanelKeydown($event)"
+      class="fixed z-[1100] overflow-hidden rounded-xl border border-gp-border bg-gp-surface shadow-gp-elevated"
+    >
+      @if (searchable()) {
+        <div class="border-b border-gp-border bg-gp-surface-alt/60 p-2">
+          <div class="relative">
+            <i
+              class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[11px] text-gp-ink-muted"
+            ></i>
+            <input
+              #searchInput
+              type="text"
+              [value]="searchTerm()"
+              (input)="onSearchInput($any($event.target).value)"
+              [placeholder]="searchPlaceholder()"
+              autocomplete="off"
+              class="w-full rounded-lg border border-gp-border bg-gp-surface py-1.5 pr-7 pl-8 text-xs text-gp-ink placeholder:text-gp-navy-400 focus:border-gp-primary-600 focus:outline-none focus:ring-2 focus:ring-gp-primary-500/15"
+            />
+            @if (searchTerm()) {
+              <button
+                type="button"
+                aria-label="Clear search"
+                (click)="onSearchInput(''); searchInput.focus()"
+                class="absolute top-1/2 right-2 -translate-y-1/2 text-[11px] text-gp-ink-muted hover:text-gp-ink"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <ul
+        #optionsList
+        role="listbox"
+        class="m-0 list-none overflow-y-auto p-1"
+        style="max-height: var(--gp-dropdown-max-h, 240px)"
+      >
+        @if (visibleItems().length === 0) {
+          <li class="px-3 py-4 text-center text-xs text-gp-ink-muted">
+            {{ noResultsText() }}
+          </li>
+        } @else {
+          @for (item of visibleItems(); track item.value + '::' + $index) {
+            <li
+              role="option"
+              [attr.aria-selected]="item.value === value()"
+              (click)="selectOption(item)"
+              (mouseenter)="highlightedIndex.set($index)"
+              [class]="getOptionRowClasses(item, $index)"
+            >
+              <span class="truncate">{{ item.label }}</span>
+              @if (item.value === value() && item.value !== '') {
+                <i class="fa-solid fa-check shrink-0 text-[11px] text-gp-primary-600 dark:text-gp-primary-400"></i>
+              }
+            </li>
+          }
+        }
+      </ul>
+    </div>
+  }
+</div>

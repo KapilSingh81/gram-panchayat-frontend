@@ -219,44 +219,31 @@
           <label class="gp-label" for="stakeholder-state">
             State <span class="text-[11px] font-normal text-gp-ink-muted">(Optional)</span>
           </label>
-          <select
+          <app-searchable-select
             id="stakeholder-state"
+            placeholder="Select State"
+            searchPlaceholder="Search state..."
+            [options]="statesDdl()"
             [value]="stateId()"
-            (change)="onStateChange($any($event.target).value)"
-            class="gp-select"
-          >
-            <option value="" [selected]="stateId() === ''">Select State</option>
-            @for (state of statesDdl(); track getOptionId(state)) {
-              <option [value]="getOptionId(state)" [selected]="getOptionId(state) === stateId()">
-                {{ getStateLabel(state) }}
-              </option>
-            }
-          </select>
+            (valueChange)="onStateChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="stakeholder-district">
             District <span class="text-[11px] font-normal text-gp-ink-muted">(Optional)</span>
           </label>
-          <select
+          <app-searchable-select
             id="stakeholder-district"
+            placeholder="Select District"
+            searchPlaceholder="Search district..."
+            [options]="districtsDdl()"
             [value]="districtId()"
-            (change)="onDistrictChange($any($event.target).value)"
-            [disabled]="!stateId() || isLoadingDistricts()"
-            class="gp-select"
-          >
-            <option value="" [selected]="districtId() === ''">
-              {{ isLoadingDistricts() ? 'Loading districts...' : 'Select District' }}
-            </option>
-            @for (district of districtsDdl(); track getOptionId(district)) {
-              <option
-                [value]="getOptionId(district)"
-                [selected]="getOptionId(district) === districtId()"
-              >
-                {{ getDistrictLabel(district) }}
-              </option>
-            }
-          </select>
+            [disabled]="!stateId()"
+            [loading]="isLoadingDistricts()"
+            loadingText="Loading districts..."
+            (valueChange)="onDistrictChange($event)"
+          />
         </div>
       </div>
 

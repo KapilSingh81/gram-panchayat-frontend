@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, OnInit, Output, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import {
   CommonService,
   DistrictDdlItem,
@@ -16,7 +17,7 @@ import {
 
 @Component({
   selector: 'app-create-block',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SearchableSelect],
   templateUrl: './create-block.html',
   styleUrl: './create-block.scss',
 })

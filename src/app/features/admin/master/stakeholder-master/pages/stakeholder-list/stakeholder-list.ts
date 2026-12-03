@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { DeleteConfirmation } from '../../../../../shared/components/delete-confirmation/delete-confirmation';
+import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import {
   CommonService,
   DistrictDdlItem,
@@ -16,7 +17,7 @@ import { CreateStakeholder } from '../create-stakeholder/create-stakeholder';
 
 @Component({
   selector: 'app-stakeholder-list',
-  imports: [CommonModule, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation, SearchableSelect],
   templateUrl: './stakeholder-list.html',
   styleUrl: './stakeholder-list.scss',
 })

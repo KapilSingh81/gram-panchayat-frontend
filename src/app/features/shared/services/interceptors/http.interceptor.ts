@@ -29,11 +29,14 @@ export const HttpInterceptorService: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       const isAuthError = error.status === 401 || error.status === 403;
-      const isInvalidToken = error.error?.errors?.some((e: any) =>
-        e.type === 'InvalidTokenError' ||
-        e.type === 'UnauthorizedError' ||
-        e.type === 'TokenExpiredError'
-      );
+      const isInvalidToken =
+        Array.isArray(error.error?.errors) &&
+        error.error.errors.some(
+          (e: any) =>
+            e?.type === 'InvalidTokenError' ||
+            e?.type === 'UnauthorizedError' ||
+            e?.type === 'TokenExpiredError',
+        );
 
       if ((isAuthError || isInvalidToken) && !isAuthEndpoint) {
         if (!isRedirecting) {

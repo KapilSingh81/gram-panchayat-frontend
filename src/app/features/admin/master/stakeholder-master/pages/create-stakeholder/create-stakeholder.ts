@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, OnInit, Output, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import {
   CommonService,
   DistrictDdlItem,
@@ -20,7 +21,7 @@ const PHONE_REGEX = /^[0-9]{10}$/;
 
 @Component({
   selector: 'app-create-stakeholder',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SearchableSelect],
   templateUrl: './create-stakeholder.html',
   styleUrl: './create-stakeholder.scss',
 })

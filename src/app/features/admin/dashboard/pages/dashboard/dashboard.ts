@@ -1,12 +1,19 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
+import { SearchableSelect } from '../../../../shared/components/searchable-select/searchable-select';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [],
+  imports: [SearchableSelect],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
+  protected readonly wardOptions = [
+    'Ward 01 — Ramnagar',
+    'Ward 02 — Shantinagar',
+    'Ward 03 — Vikaspuram',
+  ];
+  protected readonly selectedWard = signal<string>('Ward 01 — Ramnagar');
   protected readonly statCards = [
     {
       label: 'Registered Households',

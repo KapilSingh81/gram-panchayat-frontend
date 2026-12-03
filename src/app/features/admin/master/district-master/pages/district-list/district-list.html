@@ -59,25 +59,17 @@
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
         <!-- State DDL Filter -->
         <div class="w-full sm:w-56">
-          <select
-            aria-label="Filter by state"
+          <app-searchable-select
+            ariaLabel="Filter by state"
+            placeholder="Select State"
+            searchPlaceholder="Search state..."
+            [options]="statesDdl()"
             [value]="selectedStateId()"
-            (change)="onStateChange($any($event.target).value)"
-            [disabled]="isLoadingStates()"
-            class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-          >
-            <option value="" [selected]="selectedStateId() === ''">
-              {{ isLoadingStates() ? 'Loading states...' : 'Select State' }}
-            </option>
-            @for (state of statesDdl(); track getStateId(state)) {
-              <option
-                [value]="getStateId(state)"
-                [selected]="getStateId(state) === selectedStateId()"
-              >
-                {{ getStateName(state) }}
-              </option>
-            }
-          </select>
+            [loading]="isLoadingStates()"
+            loadingText="Loading states..."
+            triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+            (valueChange)="onStateChange($event)"
+          />
         </div>
 
         <!-- Search Box -->

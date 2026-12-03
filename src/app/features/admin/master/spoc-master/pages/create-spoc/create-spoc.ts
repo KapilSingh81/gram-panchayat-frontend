@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, OnInit, Output, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import {
   BlockDdlItem,
   CommonService,
@@ -24,7 +25,7 @@ const PHONE_REGEX = /^[0-9]{10}$/;
 
 @Component({
   selector: 'app-create-spoc',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SearchableSelect],
   templateUrl: './create-spoc.html',
   styleUrl: './create-spoc.scss',
 })
@@ -83,6 +84,13 @@ export class CreateSpoc implements OnInit {
 
   protected readonly isModalMode = computed(() => this.bsModalRef !== null);
   protected readonly isEditMode = computed(() => this.editingSpocId() !== null);
+  protected readonly villageSearchQuery = signal<string>('');
+  protected readonly filteredVillagesDdl = computed(() => {
+    const term = this.villageSearchQuery().trim().toLowerCase();
+    const list = this.villagesDdl();
+    if (!term) return list;
+    return list.filter((v) => this.getVillageLabel(v).toLowerCase().includes(term));
+  });
 
   ngOnInit(): void {
     const existingRecord =
@@ -327,6 +335,7 @@ export class CreateSpoc implements OnInit {
   onGramPanchayatChange(value: string): void {
     this.gramPanchayatId.set(value);
     this.villageIds.set([]);
+    this.villageSearchQuery.set('');
     this.formError.set(null);
     this.loadVillagesDropdown(value);
   }

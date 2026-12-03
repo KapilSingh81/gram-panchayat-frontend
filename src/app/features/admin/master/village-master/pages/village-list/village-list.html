@@ -58,92 +58,59 @@
     <div class="space-y-3 border-b border-gp-border bg-gp-surface px-5 py-4">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <!-- State DDL Filter -->
-        <select
-          aria-label="Filter by state"
+        <app-searchable-select
+          ariaLabel="Filter by state"
+          placeholder="Select State"
+          searchPlaceholder="Search state..."
+          [options]="statesDdl()"
           [value]="selectedStateId()"
-          (change)="onStateChange($any($event.target).value)"
-          [disabled]="isLoadingStates()"
-          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-        >
-          <option value="" [selected]="selectedStateId() === ''">
-            {{ isLoadingStates() ? 'Loading states...' : 'Select State' }}
-          </option>
-          @for (state of statesDdl(); track getStateId(state)) {
-            <option
-              [value]="getStateId(state)"
-              [selected]="getStateId(state) === selectedStateId()"
-            >
-              {{ getStateName(state) }}
-            </option>
-          }
-        </select>
+          [loading]="isLoadingStates()"
+          loadingText="Loading states..."
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onStateChange($event)"
+        />
 
         <!-- District DDL Filter -->
-        <select
-          aria-label="Filter by district"
+        <app-searchable-select
+          ariaLabel="Filter by district"
+          placeholder="Select District"
+          searchPlaceholder="Search district..."
+          [options]="districtsDdl()"
           [value]="selectedDistrictId()"
-          (change)="onDistrictChange($any($event.target).value)"
-          [disabled]="!selectedStateId() || isLoadingDistricts()"
-          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-        >
-          <option value="" [selected]="selectedDistrictId() === ''">
-            {{ isLoadingDistricts() ? 'Loading districts...' : 'Select District' }}
-          </option>
-          @for (district of districtsDdl(); track getDistrictId(district)) {
-            <option
-              [value]="getDistrictId(district)"
-              [selected]="getDistrictId(district) === selectedDistrictId()"
-            >
-              {{ getDistrictName(district) }}
-            </option>
-          }
-        </select>
+          [disabled]="!selectedStateId()"
+          [loading]="isLoadingDistricts()"
+          loadingText="Loading districts..."
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onDistrictChange($event)"
+        />
 
         <!-- Block DDL Filter -->
-        <select
-          aria-label="Filter by block"
+        <app-searchable-select
+          ariaLabel="Filter by block"
+          placeholder="Select Block"
+          searchPlaceholder="Search block..."
+          [options]="blocksDdl()"
           [value]="selectedBlockId()"
-          (change)="onBlockChange($any($event.target).value)"
-          [disabled]="!selectedDistrictId() || isLoadingBlocks()"
-          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-        >
-          <option value="" [selected]="selectedBlockId() === ''">
-            {{ isLoadingBlocks() ? 'Loading blocks...' : 'Select Block' }}
-          </option>
-          @for (block of blocksDdl(); track getBlockId(block)) {
-            <option
-              [value]="getBlockId(block)"
-              [selected]="getBlockId(block) === selectedBlockId()"
-            >
-              {{ getBlockName(block) }}
-            </option>
-          }
-        </select>
+          [disabled]="!selectedDistrictId()"
+          [loading]="isLoadingBlocks()"
+          loadingText="Loading blocks..."
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onBlockChange($event)"
+        />
 
         <!-- Gram Panchayat DDL Filter -->
-        <select
-          aria-label="Filter by Gram Panchayat"
+        <app-searchable-select
+          ariaLabel="Filter by Gram Panchayat"
+          placeholder="Select Gram Panchayat"
+          searchPlaceholder="Search Gram Panchayat..."
+          [options]="gramPanchayatsDdl()"
           [value]="selectedGramPanchayatId()"
-          (change)="onGramPanchayatChange($any($event.target).value)"
-          [disabled]="!selectedBlockId() || isLoadingGramPanchayats()"
-          class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-        >
-          <option value="" [selected]="selectedGramPanchayatId() === ''">
-            {{
-              isLoadingGramPanchayats()
-                ? 'Loading Gram Panchayats...'
-                : 'Select Gram Panchayat'
-            }}
-          </option>
-          @for (gp of gramPanchayatsDdl(); track getGramPanchayatId(gp)) {
-            <option
-              [value]="getGramPanchayatId(gp)"
-              [selected]="getGramPanchayatId(gp) === selectedGramPanchayatId()"
-            >
-              {{ getGramPanchayatName(gp) }}
-            </option>
-          }
-        </select>
+          [disabled]="!selectedBlockId()"
+          [loading]="isLoadingGramPanchayats()"
+          loadingText="Loading Gram Panchayats..."
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onGramPanchayatChange($event)"
+        />
       </div>
 
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

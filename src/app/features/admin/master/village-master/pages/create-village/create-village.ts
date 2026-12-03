@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, OnInit, Output, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import {
   BlockDdlItem,
   CommonService,
@@ -18,7 +19,7 @@ import {
 
 @Component({
   selector: 'app-create-village',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SearchableSelect],
   templateUrl: './create-village.html',
   styleUrl: './create-village.scss',
 })

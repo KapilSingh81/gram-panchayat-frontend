@@ -73,22 +73,14 @@
     <form (submit)="onSubmit($event)" class="space-y-4">
       <div>
         <label class="gp-label" for="district-state">State</label>
-        <select
+        <app-searchable-select
           id="district-state"
+          placeholder="Select State"
+          searchPlaceholder="Search state..."
+          [options]="statesDdl()"
           [value]="stateId()"
-          (change)="stateId.set($any($event.target).value); formError.set(null)"
-          class="gp-select"
-        >
-          <option value="" [selected]="stateId() === ''">Select State</option>
-          @for (state of statesDdl(); track getStateOptionId(state)) {
-            <option
-              [value]="getStateOptionId(state)"
-              [selected]="getStateOptionId(state) === stateId()"
-            >
-              {{ getStateOptionLabel(state) }}
-            </option>
-          }
-        </select>
+          (valueChange)="stateId.set($event); formError.set(null)"
+        />
       </div>
 
       <div>

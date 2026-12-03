@@ -87,15 +87,15 @@
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div>
           <label class="gp-label" for="villager-id-format">Villager ID Mode</label>
-          <select
+          <app-searchable-select
             id="villager-id-format"
+            placeholder="Select ID Mode"
+            searchPlaceholder="Search ID mode..."
+            [allowEmpty]="false"
+            [options]="villagerIdFormatOptions"
             [value]="villagerIdFormat()"
-            (change)="villagerIdFormat.set($any($event.target).value); formError.set(null)"
-            class="gp-select"
-          >
-            <option value="AUTO" [selected]="villagerIdFormat() === 'AUTO'">Auto Generate ID</option>
-            <option value="MANUAL" [selected]="villagerIdFormat() === 'MANUAL'">Manual Villager Code</option>
-          </select>
+            (valueChange)="onVillagerIdFormatChange($event)"
+          />
         </div>
 
         @if (villagerIdFormat() === 'MANUAL') {
@@ -157,18 +157,14 @@
 
         <div>
           <label class="gp-label" for="villager-gender">Gender</label>
-          <select
+          <app-searchable-select
             id="villager-gender"
+            placeholder="Select Gender"
+            searchPlaceholder="Search gender..."
+            [options]="genderOptions"
             [value]="gender()"
-            (change)="gender.set($any($event.target).value); formError.set(null)"
-            class="gp-select"
-            required
-          >
-            <option value="" [selected]="gender() === ''">Select Gender</option>
-            <option value="MALE" [selected]="gender() === 'MALE'">Male</option>
-            <option value="FEMALE" [selected]="gender() === 'FEMALE'">Female</option>
-            <option value="OTHER" [selected]="gender() === 'OTHER'">Other</option>
-          </select>
+            (valueChange)="onGenderChange($event)"
+          />
         </div>
 
         <div>
@@ -202,18 +198,14 @@
 
         <div>
           <label class="gp-label" for="villager-category">Category</label>
-          <select
+          <app-searchable-select
             id="villager-category"
+            placeholder="Select Category"
+            searchPlaceholder="Search category..."
+            [options]="categoryOptions"
             [value]="category()"
-            (change)="category.set($any($event.target).value); formError.set(null)"
-            class="gp-select"
-            required
-          >
-            <option value="" [selected]="category() === ''">Select Category</option>
-            @for (cat of categoryOptions; track cat) {
-              <option [value]="cat" [selected]="category() === cat">{{ cat }}</option>
-            }
-          </select>
+            (valueChange)="category.set($event); formError.set(null)"
+          />
         </div>
 
         <div>
@@ -339,108 +331,74 @@
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <label class="gp-label" for="villager-state">State</label>
-          <select
+          <app-searchable-select
             id="villager-state"
+            placeholder="Select State"
+            searchPlaceholder="Search state..."
+            [options]="statesDdl()"
             [value]="stateId()"
-            (change)="onStateChange($any($event.target).value)"
-            class="gp-select"
-          >
-            <option value="" [selected]="stateId() === ''">Select State</option>
-            @for (state of statesDdl(); track getOptionId(state)) {
-              <option [value]="getOptionId(state)" [selected]="getOptionId(state) === stateId()">
-                {{ getStateLabel(state) }}
-              </option>
-            }
-          </select>
+            (valueChange)="onStateChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="villager-district">District</label>
-          <select
+          <app-searchable-select
             id="villager-district"
+            placeholder="Select District"
+            searchPlaceholder="Search district..."
+            [options]="districtsDdl()"
             [value]="districtId()"
-            (change)="onDistrictChange($any($event.target).value)"
-            [disabled]="!stateId() || isLoadingDistricts()"
-            class="gp-select"
-          >
-            <option value="" [selected]="districtId() === ''">
-              {{ isLoadingDistricts() ? 'Loading...' : 'Select District' }}
-            </option>
-            @for (district of districtsDdl(); track getOptionId(district)) {
-              <option
-                [value]="getOptionId(district)"
-                [selected]="getOptionId(district) === districtId()"
-              >
-                {{ getDistrictLabel(district) }}
-              </option>
-            }
-          </select>
+            [disabled]="!stateId()"
+            [loading]="isLoadingDistricts()"
+            loadingText="Loading..."
+            (valueChange)="onDistrictChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="villager-block">Block</label>
-          <select
+          <app-searchable-select
             id="villager-block"
+            placeholder="Select Block"
+            searchPlaceholder="Search block..."
+            [options]="blocksDdl()"
             [value]="blockId()"
-            (change)="onBlockChange($any($event.target).value)"
-            [disabled]="!districtId() || isLoadingBlocks()"
-            class="gp-select"
-          >
-            <option value="" [selected]="blockId() === ''">
-              {{ isLoadingBlocks() ? 'Loading...' : 'Select Block' }}
-            </option>
-            @for (block of blocksDdl(); track getOptionId(block)) {
-              <option [value]="getOptionId(block)" [selected]="getOptionId(block) === blockId()">
-                {{ getBlockLabel(block) }}
-              </option>
-            }
-          </select>
+            [disabled]="!districtId()"
+            [loading]="isLoadingBlocks()"
+            loadingText="Loading..."
+            (valueChange)="onBlockChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="villager-gp">Gram Panchayat</label>
-          <select
+          <app-searchable-select
             id="villager-gp"
+            placeholder="Select GP"
+            searchPlaceholder="Search GP..."
+            [options]="gramPanchayatsDdl()"
             [value]="gramPanchayatId()"
-            (change)="onGramPanchayatChange($any($event.target).value)"
-            [disabled]="!blockId() || isLoadingGramPanchayats()"
-            class="gp-select"
-          >
-            <option value="" [selected]="gramPanchayatId() === ''">
-              {{ isLoadingGramPanchayats() ? 'Loading...' : 'Select GP' }}
-            </option>
-            @for (gp of gramPanchayatsDdl(); track getOptionId(gp)) {
-              <option
-                [value]="getOptionId(gp)"
-                [selected]="getOptionId(gp) === gramPanchayatId()"
-              >
-                {{ getGpLabel(gp) }}
-              </option>
-            }
-          </select>
+            [disabled]="!blockId()"
+            [loading]="isLoadingGramPanchayats()"
+            loadingText="Loading..."
+            (valueChange)="onGramPanchayatChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="villager-village">Village</label>
-          <select
+          <app-searchable-select
             id="villager-village"
+            placeholder="Select Village"
+            searchPlaceholder="Search village..."
+            [options]="villagesDdl()"
             [value]="villageId()"
-            (change)="villageId.set($any($event.target).value); formError.set(null)"
-            [disabled]="!gramPanchayatId() || isLoadingVillages()"
-            class="gp-select"
-          >
-            <option value="" [selected]="villageId() === ''">
-              {{ isLoadingVillages() ? 'Loading...' : 'Select Village' }}
-            </option>
-            @for (village of villagesDdl(); track getOptionId(village)) {
-              <option
-                [value]="getOptionId(village)"
-                [selected]="getOptionId(village) === villageId()"
-              >
-                {{ getVillageLabel(village) }}
-              </option>
-            }
-          </select>
+            [disabled]="!gramPanchayatId()"
+            [loading]="isLoadingVillages()"
+            loadingText="Loading..."
+            (valueChange)="villageId.set($event); formError.set(null)"
+          />
         </div>
       </div>
 
@@ -479,17 +437,14 @@
 
         <div>
           <label class="gp-label" for="villager-doc-type">Document Type</label>
-          <select
+          <app-searchable-select
             id="villager-doc-type"
+            placeholder="Select Document Type"
+            searchPlaceholder="Search document type..."
+            [options]="documentTypeOptions"
             [value]="documentType()"
-            (change)="documentType.set($any($event.target).value); formError.set(null)"
-            class="gp-select"
-          >
-            <option value="" [selected]="documentType() === ''">Select Document Type</option>
-            @for (doc of documentTypeOptions; track doc) {
-              <option [value]="doc" [selected]="documentType() === doc">{{ doc }}</option>
-            }
-          </select>
+            (valueChange)="documentType.set($event); formError.set(null)"
+          />
         </div>
 
         <div>

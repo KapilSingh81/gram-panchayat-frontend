@@ -136,11 +136,14 @@
         <form class="space-y-4">
           <div>
             <label class="gp-label" for="gp-ward-select">Select Ward / Gram Sabha</label>
-            <select id="gp-ward-select" class="gp-select">
-              <option>Ward 01 — Ramnagar</option>
-              <option>Ward 02 — Shantinagar</option>
-              <option>Ward 03 — Vikaspuram</option>
-            </select>
+            <app-searchable-select
+              id="gp-ward-select"
+              placeholder="Select Ward / Gram Sabha"
+              searchPlaceholder="Search ward..."
+              [options]="wardOptions"
+              [value]="selectedWard()"
+              (valueChange)="selectedWard.set($event)"
+            />
           </div>
 
           <div>

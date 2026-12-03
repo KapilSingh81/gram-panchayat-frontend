@@ -3,6 +3,7 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { DeleteConfirmation } from '../../../../../shared/components/delete-confirmation/delete-confirmation';
+import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import {
   CommonService,
   DistrictDdlItem,
@@ -14,7 +15,7 @@ import { CreateBlock } from '../create-block/create-block';
 
 @Component({
   selector: 'app-block-list',
-  imports: [CommonModule, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation, SearchableSelect],
   templateUrl: './block-list.html',
   styleUrl: './block-list.scss',
 })

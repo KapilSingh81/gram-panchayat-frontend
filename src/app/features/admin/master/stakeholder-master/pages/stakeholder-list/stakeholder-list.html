@@ -55,44 +55,32 @@
     >
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
         <div class="w-full lg:w-48">
-          <select
-            aria-label="Filter by state"
+          <app-searchable-select
+            ariaLabel="Filter by state"
+            placeholder="All States"
+            searchPlaceholder="Search state..."
+            [options]="statesDdl()"
             [value]="selectedStateId()"
-            (change)="onStateChange($any($event.target).value)"
-            [disabled]="isLoadingStates()"
-            class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-          >
-            <option value="" [selected]="selectedStateId() === ''">
-              {{ isLoadingStates() ? 'Loading states...' : 'All States' }}
-            </option>
-            @for (state of statesDdl(); track getOptionId(state)) {
-              <option [value]="getOptionId(state)" [selected]="getOptionId(state) === selectedStateId()">
-                {{ getStateName(state) }}
-              </option>
-            }
-          </select>
+            [loading]="isLoadingStates()"
+            loadingText="Loading states..."
+            triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+            (valueChange)="onStateChange($event)"
+          />
         </div>
 
         <div class="w-full lg:w-48">
-          <select
-            aria-label="Filter by district"
+          <app-searchable-select
+            ariaLabel="Filter by district"
+            placeholder="All Districts"
+            searchPlaceholder="Search district..."
+            [options]="districtsDdl()"
             [value]="selectedDistrictId()"
-            (change)="onDistrictChange($any($event.target).value)"
-            [disabled]="!selectedStateId() || isLoadingDistricts()"
-            class="gp-select h-10 py-1.5 text-xs sm:text-sm"
-          >
-            <option value="" [selected]="selectedDistrictId() === ''">
-              {{ isLoadingDistricts() ? 'Loading districts...' : 'All Districts' }}
-            </option>
-            @for (district of districtsDdl(); track getOptionId(district)) {
-              <option
-                [value]="getOptionId(district)"
-                [selected]="getOptionId(district) === selectedDistrictId()"
-              >
-                {{ getDistrictName(district) }}
-              </option>
-            }
-          </select>
+            [disabled]="!selectedStateId()"
+            [loading]="isLoadingDistricts()"
+            loadingText="Loading districts..."
+            triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+            (valueChange)="onDistrictChange($event)"
+          />
         </div>
 
         <div class="relative w-full lg:w-64">

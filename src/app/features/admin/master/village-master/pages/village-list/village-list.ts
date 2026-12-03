@@ -3,6 +3,7 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { DeleteConfirmation } from '../../../../../shared/components/delete-confirmation/delete-confirmation';
+import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import {
   BlockDdlItem,
   CommonService,
@@ -16,7 +17,7 @@ import { CreateVillage } from '../create-village/create-village';
 
 @Component({
   selector: 'app-village-list',
-  imports: [CommonModule, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation, SearchableSelect],
   templateUrl: './village-list.html',
   styleUrl: './village-list.scss',
 })

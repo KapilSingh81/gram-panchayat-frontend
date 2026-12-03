@@ -233,85 +233,59 @@
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div>
           <label class="gp-label" for="spoc-state">State</label>
-          <select
+          <app-searchable-select
             id="spoc-state"
+            placeholder="Select State"
+            searchPlaceholder="Search state..."
+            [options]="statesDdl()"
             [value]="stateId()"
-            (change)="onStateChange($any($event.target).value)"
-            class="gp-select"
-          >
-            <option value="" [selected]="stateId() === ''">Select State</option>
-            @for (state of statesDdl(); track getOptionId(state)) {
-              <option [value]="getOptionId(state)" [selected]="getOptionId(state) === stateId()">
-                {{ getStateLabel(state) }}
-              </option>
-            }
-          </select>
+            (valueChange)="onStateChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="spoc-district">District</label>
-          <select
+          <app-searchable-select
             id="spoc-district"
+            placeholder="Select District"
+            searchPlaceholder="Search district..."
+            [options]="districtsDdl()"
             [value]="districtId()"
-            (change)="onDistrictChange($any($event.target).value)"
-            [disabled]="!stateId() || isLoadingDistricts()"
-            class="gp-select"
-          >
-            <option value="" [selected]="districtId() === ''">
-              {{ isLoadingDistricts() ? 'Loading districts...' : 'Select District' }}
-            </option>
-            @for (district of districtsDdl(); track getOptionId(district)) {
-              <option
-                [value]="getOptionId(district)"
-                [selected]="getOptionId(district) === districtId()"
-              >
-                {{ getDistrictLabel(district) }}
-              </option>
-            }
-          </select>
+            [disabled]="!stateId()"
+            [loading]="isLoadingDistricts()"
+            loadingText="Loading districts..."
+            (valueChange)="onDistrictChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="spoc-block">Block</label>
-          <select
+          <app-searchable-select
             id="spoc-block"
+            placeholder="Select Block"
+            searchPlaceholder="Search block..."
+            [options]="blocksDdl()"
             [value]="blockId()"
-            (change)="onBlockChange($any($event.target).value)"
-            [disabled]="!districtId() || isLoadingBlocks()"
-            class="gp-select"
-          >
-            <option value="" [selected]="blockId() === ''">
-              {{ isLoadingBlocks() ? 'Loading blocks...' : 'Select Block' }}
-            </option>
-            @for (block of blocksDdl(); track getOptionId(block)) {
-              <option [value]="getOptionId(block)" [selected]="getOptionId(block) === blockId()">
-                {{ getBlockLabel(block) }}
-              </option>
-            }
-          </select>
+            [disabled]="!districtId()"
+            [loading]="isLoadingBlocks()"
+            loadingText="Loading blocks..."
+            (valueChange)="onBlockChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="spoc-gp">Gram Panchayat</label>
-          <select
+          <app-searchable-select
             id="spoc-gp"
+            placeholder="Select Gram Panchayat"
+            searchPlaceholder="Search Gram Panchayat..."
+            [options]="gramPanchayatsDdl()"
             [value]="gramPanchayatId()"
-            (change)="onGramPanchayatChange($any($event.target).value)"
-            [disabled]="!blockId() || isLoadingGramPanchayats()"
-            class="gp-select"
-          >
-            <option value="" [selected]="gramPanchayatId() === ''">
-              {{ isLoadingGramPanchayats() ? 'Loading GPs...' : 'Select Gram Panchayat' }}
-            </option>
-            @for (gp of gramPanchayatsDdl(); track getOptionId(gp)) {
-              <option
-                [value]="getOptionId(gp)"
-                [selected]="getOptionId(gp) === gramPanchayatId()"
-              >
-                {{ getGpLabel(gp) }}
-              </option>
-            }
-          </select>
+            [disabled]="!blockId()"
+            [loading]="isLoadingGramPanchayats()"
+            loadingText="Loading GPs..."
+            (valueChange)="onGramPanchayatChange($event)"
+          />
         </div>
       </div>
 
@@ -322,25 +296,17 @@
         </label>
 
         @if (spocType() === 'SINGLE') {
-          <select
+          <app-searchable-select
             id="spoc-village"
+            placeholder="Select Village"
+            searchPlaceholder="Search village..."
+            [options]="villagesDdl()"
             [value]="villageIds()[0] || ''"
-            (change)="onSingleVillageChange($any($event.target).value)"
-            [disabled]="!gramPanchayatId() || isLoadingVillages()"
-            class="gp-select"
-          >
-            <option value="" [selected]="villageIds().length === 0">
-              {{ isLoadingVillages() ? 'Loading villages...' : 'Select Village' }}
-            </option>
-            @for (village of villagesDdl(); track getOptionId(village)) {
-              <option
-                [value]="getOptionId(village)"
-                [selected]="villageIds()[0] === getOptionId(village)"
-              >
-                {{ getVillageLabel(village) }}
-              </option>
-            }
-          </select>
+            [disabled]="!gramPanchayatId()"
+            [loading]="isLoadingVillages()"
+            loadingText="Loading villages..."
+            (valueChange)="onSingleVillageChange($event)"
+          />
         } @else {
           <div class="rounded-xl border border-gp-border bg-gp-surface-muted/40 p-3">
             @if (!gramPanchayatId()) {
@@ -354,21 +320,39 @@
                 No villages found under this Gram Panchayat.
               </p>
             } @else {
-              <div class="grid max-h-40 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
-                @for (village of villagesDdl(); track getOptionId(village)) {
-                  <label
-                    class="flex cursor-pointer items-center gap-2 rounded-lg border border-gp-border bg-gp-surface px-3 py-2 text-xs font-medium text-gp-ink hover:border-gp-primary-400"
-                  >
-                    <input
-                      type="checkbox"
-                      [checked]="isVillageSelected(getOptionId(village))"
-                      (change)="toggleMultiVillage(getOptionId(village), $any($event.target).checked)"
-                      class="h-4 w-4 rounded accent-gp-primary-600"
-                    />
-                    <span class="truncate">{{ getVillageLabel(village) }}</span>
-                  </label>
-                }
+              <div class="relative mb-2.5">
+                <i
+                  class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-gp-ink-muted"
+                ></i>
+                <input
+                  type="search"
+                  [value]="villageSearchQuery()"
+                  (input)="villageSearchQuery.set($any($event.target).value)"
+                  placeholder="Search village..."
+                  class="gp-input h-9 pl-8 pr-3 text-xs"
+                />
               </div>
+              @if (filteredVillagesDdl().length === 0) {
+                <p class="py-3 text-center text-xs text-gp-ink-muted">
+                  No villages matched "{{ villageSearchQuery() }}".
+                </p>
+              } @else {
+                <div class="grid max-h-40 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+                  @for (village of filteredVillagesDdl(); track getOptionId(village)) {
+                    <label
+                      class="flex cursor-pointer items-center gap-2 rounded-lg border border-gp-border bg-gp-surface px-3 py-2 text-xs font-medium text-gp-ink hover:border-gp-primary-400"
+                    >
+                      <input
+                        type="checkbox"
+                        [checked]="isVillageSelected(getOptionId(village))"
+                        (change)="toggleMultiVillage(getOptionId(village), $any($event.target).checked)"
+                        class="h-4 w-4 rounded accent-gp-primary-600"
+                      />
+                      <span class="truncate">{{ getVillageLabel(village) }}</span>
+                    </label>
+                  }
+                </div>
+              }
               <p class="mt-2 text-xs text-gp-ink-muted">
                 Selected: <strong class="text-gp-ink">{{ villageIds().length }}</strong> village(s)
               </p>

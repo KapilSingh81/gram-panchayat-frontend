@@ -81,91 +81,59 @@
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label class="gp-label" for="village-state">State</label>
-          <select
+          <app-searchable-select
             id="village-state"
+            placeholder="Select State"
+            searchPlaceholder="Search state..."
+            [options]="statesDdl()"
             [value]="stateId()"
-            (change)="onStateChange($any($event.target).value)"
-            class="gp-select"
-          >
-            <option value="" [selected]="stateId() === ''">Select State</option>
-            @for (state of statesDdl(); track getStateOptionId(state)) {
-              <option
-                [value]="getStateOptionId(state)"
-                [selected]="getStateOptionId(state) === stateId()"
-              >
-                {{ getStateOptionLabel(state) }}
-              </option>
-            }
-          </select>
+            (valueChange)="onStateChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="village-district">District</label>
-          <select
+          <app-searchable-select
             id="village-district"
+            placeholder="Select District"
+            searchPlaceholder="Search district..."
+            [options]="districtsDdl()"
             [value]="districtId()"
-            (change)="onDistrictChange($any($event.target).value)"
-            [disabled]="!stateId() || isLoadingDistricts()"
-            class="gp-select"
-          >
-            <option value="" [selected]="districtId() === ''">
-              {{ isLoadingDistricts() ? 'Loading...' : 'Select District' }}
-            </option>
-            @for (district of districtsDdl(); track getDistrictOptionId(district)) {
-              <option
-                [value]="getDistrictOptionId(district)"
-                [selected]="getDistrictOptionId(district) === districtId()"
-              >
-                {{ getDistrictOptionLabel(district) }}
-              </option>
-            }
-          </select>
+            [disabled]="!stateId()"
+            [loading]="isLoadingDistricts()"
+            loadingText="Loading..."
+            (valueChange)="onDistrictChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="village-block">Block</label>
-          <select
+          <app-searchable-select
             id="village-block"
+            placeholder="Select Block"
+            searchPlaceholder="Search block..."
+            [options]="blocksDdl()"
             [value]="blockId()"
-            (change)="onBlockChange($any($event.target).value)"
-            [disabled]="!districtId() || isLoadingBlocks()"
-            class="gp-select"
-          >
-            <option value="" [selected]="blockId() === ''">
-              {{ isLoadingBlocks() ? 'Loading...' : 'Select Block' }}
-            </option>
-            @for (block of blocksDdl(); track getBlockOptionId(block)) {
-              <option
-                [value]="getBlockOptionId(block)"
-                [selected]="getBlockOptionId(block) === blockId()"
-              >
-                {{ getBlockOptionLabel(block) }}
-              </option>
-            }
-          </select>
+            [disabled]="!districtId()"
+            [loading]="isLoadingBlocks()"
+            loadingText="Loading..."
+            (valueChange)="onBlockChange($event)"
+          />
         </div>
 
         <div>
           <label class="gp-label" for="village-gp">Gram Panchayat</label>
-          <select
+          <app-searchable-select
             id="village-gp"
+            placeholder="Select Gram Panchayat"
+            searchPlaceholder="Search Gram Panchayat..."
+            [options]="gramPanchayatsDdl()"
             [value]="gramPanchayatId()"
-            (change)="gramPanchayatId.set($any($event.target).value); formError.set(null)"
-            [disabled]="!blockId() || isLoadingGramPanchayats()"
-            class="gp-select"
-          >
-            <option value="" [selected]="gramPanchayatId() === ''">
-              {{ isLoadingGramPanchayats() ? 'Loading...' : 'Select Gram Panchayat' }}
-            </option>
-            @for (gp of gramPanchayatsDdl(); track getGramPanchayatOptionId(gp)) {
-              <option
-                [value]="getGramPanchayatOptionId(gp)"
-                [selected]="getGramPanchayatOptionId(gp) === gramPanchayatId()"
-              >
-                {{ getGramPanchayatOptionLabel(gp) }}
-              </option>
-            }
-          </select>
+            [disabled]="!blockId()"
+            [loading]="isLoadingGramPanchayats()"
+            loadingText="Loading..."
+            (valueChange)="gramPanchayatId.set($event); formError.set(null)"
+          />
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, OnInit, Output, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import {
   BlockDdlItem,
   CommonService,
@@ -24,7 +25,7 @@ const AADHAR_REGEX = /^[0-9]{12}$/;
 
 @Component({
   selector: 'app-create-villager',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SearchableSelect],
   templateUrl: './create-villager.html',
   styleUrl: './create-villager.scss',
 })
@@ -51,6 +52,15 @@ export class CreateVillager implements OnInit {
   @Output() mapdata = new EventEmitter<boolean>();
 
   protected readonly defaultCountryId = '44fc35db-1a9c-4687-ab6d-f1bcc34b8e54';
+  protected readonly villagerIdFormatOptions = [
+    { value: 'AUTO', label: 'Auto Generate ID' },
+    { value: 'MANUAL', label: 'Manual Villager Code' },
+  ];
+  protected readonly genderOptions = [
+    { value: 'MALE', label: 'Male' },
+    { value: 'FEMALE', label: 'Female' },
+    { value: 'OTHER', label: 'Other' },
+  ];
   protected readonly categoryOptions = ['General', 'OBC', 'SC', 'ST', 'EWS'];
   protected readonly documentTypeOptions = [
     'Aadhar Card',
@@ -369,6 +379,18 @@ export class CreateVillager implements OnInit {
     this.villageId.set('');
     this.formError.set(null);
     this.loadVillagesDropdown(value);
+  }
+
+  onVillagerIdFormatChange(value: string): void {
+    this.villagerIdFormat.set(value === 'MANUAL' ? 'MANUAL' : 'AUTO');
+    this.formError.set(null);
+  }
+
+  onGenderChange(value: string): void {
+    this.gender.set(
+      value === 'MALE' || value === 'FEMALE' || value === 'OTHER' ? value : '',
+    );
+    this.formError.set(null);
   }
 
   onPhotographSelected(event: Event): void {
