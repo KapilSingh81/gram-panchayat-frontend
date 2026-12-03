@@ -6,6 +6,7 @@ export const API_CONSTANT = {
   districtDdl: 'common/district-ddl',
   blockDdl: 'common/block-ddl',
   gramPanchayatDdl: 'common/gram-panchayat-ddl',
+  villageDdl: 'common/village-ddl',
   stateList: 'state/list',
   stateCreate: 'state/create',
   stateUpdate: 'state/update',
@@ -39,4 +40,6 @@ export const API_CONSTANT = {
   villagerUpdate: 'user/villager/update',
   villagerGet: 'user/villager/get',
   villagerDelete: 'user/villager/delete',
+  dashboardOverview: 'dashboard/overview',
+  dashboardMap: 'dashboard/map',
 } as const;

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideToastr } from 'ngx-toastr';
 
+import { VillageMasterService } from '../../service/village-master.service';
 import { CreateVillage } from './create-village';
 
 describe('CreateVillage', () => {
@@ -70,5 +71,28 @@ describe('CreateVillage', () => {
     expect(blockSelect.value).toBe('block-1');
     expect(gpSelect.value).toBe('gp-2');
     expect(statusSelect.value).toBe('false');
+  });
+
+  it('should allow creating a village with only blockId selected (without gramPanchayatId)', () => {
+    const createFixture = TestBed.createComponent(CreateVillage);
+    const createComp = createFixture.componentInstance;
+    createComp['blockId'].set('block-1');
+    createComp['villageName'].set('Direct Block Village');
+    createFixture.detectChanges();
+
+    const villageService = TestBed.inject(VillageMasterService);
+    const createSpy = vi
+      .spyOn(villageService, 'createVillage')
+      .mockReturnValue({ subscribe: () => {} } as any);
+
+    createComp.onSubmit(new Event('submit'));
+
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        blockId: 'block-1',
+        name: 'Direct Block Village',
+      }),
+    );
+    expect(createSpy.mock.calls[0][0].gramPanchayatId).toBeUndefined();
   });
 });

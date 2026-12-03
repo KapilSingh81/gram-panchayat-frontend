@@ -16,6 +16,7 @@ export interface BlockRecord {
   districtId: string;
   status: boolean;
   is_deleted: boolean;
+  geojson?: unknown;
   createdAt: string;
   updatedAt: string;
   district?: BlockDistrictSummary;

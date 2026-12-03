@@ -274,7 +274,9 @@
         </div>
 
         <div>
-          <label class="gp-label" for="spoc-gp">Gram Panchayat</label>
+          <label class="gp-label" for="spoc-gp">
+            Gram Panchayat <span class="text-[11px] font-normal text-gp-ink-muted">(Optional)</span>
+          </label>
           <app-searchable-select
             id="spoc-gp"
             placeholder="Select Gram Panchayat"
@@ -302,16 +304,16 @@
             searchPlaceholder="Search village..."
             [options]="villagesDdl()"
             [value]="villageIds()[0] || ''"
-            [disabled]="!gramPanchayatId()"
+            [disabled]="!blockId() && !gramPanchayatId()"
             [loading]="isLoadingVillages()"
             loadingText="Loading villages..."
             (valueChange)="onSingleVillageChange($event)"
           />
         } @else {
           <div class="rounded-xl border border-gp-border bg-gp-surface-muted/40 p-3">
-            @if (!gramPanchayatId()) {
+            @if (!blockId() && !gramPanchayatId()) {
               <p class="text-xs text-gp-ink-muted">
-                Select a Gram Panchayat first to choose one or more villages.
+                Select a Block or Gram Panchayat first to choose one or more villages.
               </p>
             } @else if (isLoadingVillages()) {
               <p class="text-xs text-gp-ink-muted">Loading villages...</p>

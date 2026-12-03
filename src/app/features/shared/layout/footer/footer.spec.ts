@@ -19,4 +19,13 @@ describe('Footer', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should render Designed and developed by SSIPL link', () => {
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      'a[href="https://www.skylabstech.com/"]',
+    );
+    expect(link).toBeTruthy();
+    expect(link.textContent?.trim()).toBe('SSIPL');
+    expect(fixture.nativeElement.textContent).toContain('Designed and developed by');
+  });
 });

@@ -101,4 +101,15 @@ describe('CreateVillager', () => {
     expect(editComp['gramPanchayatId']()).toBe('gp-1');
     expect(editComp['villageId']()).toBe('v-1');
   });
+
+  it('should load villages when block is selected even before gram panchayat is chosen', () => {
+    const commonService = TestBed.inject(CommonService);
+    const villageDdlSpy = vi.spyOn(commonService, 'getVillageDropdown');
+
+    component.onBlockChange('b-1');
+    expect(villageDdlSpy).toHaveBeenCalledWith({ blockId: 'b-1' });
+
+    component.onGramPanchayatChange('gp-1');
+    expect(villageDdlSpy).toHaveBeenCalledWith({ blockId: 'b-1', gramPanchayatId: 'gp-1' });
+  });
 });

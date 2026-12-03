@@ -46,6 +46,12 @@ export interface VillageDdlItem {
   name?: string;
   villageName?: string;
   label?: string;
+  blockId?: string;
+  gramPanchayatId?: string;
+}
+
+export interface VillageDropdownFilters {
+  blockId?: string;
   gramPanchayatId?: string;
 }
 
@@ -84,9 +90,16 @@ export class CommonService {
   }
 
   getVillageDropdown(
-    gramPanchayatId: string,
+    filters: VillageDropdownFilters | string,
   ): Observable<HttpResponse<{ success: boolean; data: VillageDdlItem[] }> | any> {
-    const params = new HttpParams().set('gramPanchayatId', gramPanchayatId);
-    return this.apiService.get(API_CONSTANT.villageList, { params });
+    const resolved = typeof filters === 'string' ? { gramPanchayatId: filters } : filters;
+    let params = new HttpParams();
+    if (resolved?.blockId) {
+      params = params.set('blockId', resolved.blockId);
+    }
+    if (resolved?.gramPanchayatId) {
+      params = params.set('gramPanchayatId', resolved.gramPanchayatId);
+    }
+    return this.apiService.get(API_CONSTANT.villageDdl, { params });
   }
 }

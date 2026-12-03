@@ -190,13 +190,13 @@ export class SpocList implements OnInit, OnDestroy {
     });
   }
 
-  private loadVillageDropdown(gpId: string): void {
-    if (!gpId) {
+  private loadVillageDropdown(filters: { blockId?: string; gramPanchayatId?: string }): void {
+    if (!filters.blockId && !filters.gramPanchayatId) {
       this.villagesDdl.set([]);
       return;
     }
     this.isLoadingVillages.set(true);
-    this.commonService.getVillageDropdown(gpId).subscribe({
+    this.commonService.getVillageDropdown(filters).subscribe({
       next: (res: any) => {
         this.isLoadingVillages.set(false);
         const list = res?.body?.data;
@@ -291,6 +291,7 @@ export class SpocList implements OnInit, OnDestroy {
     this.villagesDdl.set([]);
     this.currentPage.set(1);
     this.loadGramPanchayatDropdown(blockId);
+    this.loadVillageDropdown({ blockId: blockId || undefined });
     this.loadSpocs();
   }
 
@@ -299,7 +300,10 @@ export class SpocList implements OnInit, OnDestroy {
     this.selectedVillageId.set('');
     this.villagesDdl.set([]);
     this.currentPage.set(1);
-    this.loadVillageDropdown(gpId);
+    this.loadVillageDropdown({
+      blockId: this.selectedBlockId() || undefined,
+      gramPanchayatId: gpId || undefined,
+    });
     this.loadSpocs();
   }
 

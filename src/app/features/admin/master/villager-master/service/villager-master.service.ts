@@ -30,7 +30,7 @@ export interface VillagerRecord {
   stateId: string;
   districtId: string;
   blockId: string;
-  gramPanchayatId: string;
+  gramPanchayatId?: string;
   villageId: string;
   photograph?: string | null;
   documentType?: string | null;
@@ -67,7 +67,7 @@ export interface VillagerFormPayload {
   stateId: string;
   districtId: string;
   blockId: string;
-  gramPanchayatId: string;
+  gramPanchayatId?: string;
   villageId: string;
   documentType?: string;
   photograph?: File | null;

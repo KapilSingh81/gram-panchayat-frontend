@@ -16,6 +16,7 @@ export interface DistrictRecord {
   name: string;
   status: boolean;
   is_deleted: boolean;
+  geojson?: unknown;
   createdAt: string;
   updatedAt: string;
   state?: DistrictStateSummary;

@@ -3,13 +3,15 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { DeleteConfirmation } from '../../../../../shared/components/delete-confirmation/delete-confirmation';
+import { GeoJsonMapModal } from '../../../../../shared/components/geojson-map-modal/geojson-map-modal';
+import { extractGeometriesFromAnyGeoJson } from '../../../../../shared/utils/geojson.utils';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
 import { StateMasterService, StateRecord } from '../../service/state-master.service';
 import { CreateState } from '../create-state/create-state';
 
 @Component({
   selector: 'app-state-list',
-  imports: [CommonModule, DeleteConfirmation],
+  imports: [CommonModule, DeleteConfirmation, GeoJsonMapModal],
   templateUrl: './state-list.html',
   styleUrl: './state-list.scss',
 })
@@ -35,6 +37,7 @@ export class StateList implements OnInit, OnDestroy {
   // Shared DeleteConfirmation state
   protected readonly stateToDelete = signal<StateRecord | null>(null);
   protected readonly isDeleting = signal<boolean>(false);
+  protected readonly mapPreviewState = signal<StateRecord | null>(null);
 
   protected readonly countryLabel = computed(() => {
     const withCountry = this.states().find((item) => item.country);
@@ -161,6 +164,19 @@ export class StateList implements OnInit, OnDestroy {
 
   onEditState(item: StateRecord): void {
     this.openCreateModal(item);
+  }
+
+  hasGeojson(item: StateRecord): boolean {
+    return extractGeometriesFromAnyGeoJson(item.geojson).length > 0;
+  }
+
+  openMapModal(item: StateRecord): void {
+    if (!this.hasGeojson(item)) return;
+    this.mapPreviewState.set(item);
+  }
+
+  closeMapModal(): void {
+    this.mapPreviewState.set(null);
   }
 
   openDeleteConfirm(item: StateRecord): void {

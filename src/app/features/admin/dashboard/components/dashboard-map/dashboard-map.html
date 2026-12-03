@@ -1,0 +1,192 @@
+<div class="gp-card flex h-full flex-col">
+  <div class="gp-card-header flex-wrap">
+    <div>
+      <div class="flex items-center gap-2">
+        <h2 class="gp-section-title">Interactive GeoJSON Map</h2>
+        <span class="gp-badge gp-badge-success capitalize">
+          {{ selectedLevelOverride() === 'auto' ? activeLevel() : selectedLevelOverride() }} Layer
+        </span>
+      </div>
+      <p class="mt-0.5 text-xs text-gp-ink-muted">
+        Click any region to drill down • Drag to pan • Scroll or use controls to zoom
+      </p>
+    </div>
+
+    <!-- <div class="flex flex-wrap items-center gap-1.5">
+      @for (tab of levelTabs; track tab.value) {
+        <button
+          type="button"
+          (click)="onLayerSelect(tab.value)"
+          class="rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors"
+          [class]="
+            selectedLevelOverride() === tab.value
+              ? 'bg-gp-primary-700 text-white dark:bg-gp-primary-600'
+              : 'border border-gp-border bg-gp-surface-alt text-gp-ink-muted hover:text-gp-ink'
+          "
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div> -->
+  </div>
+
+  <!-- Map Stage -->
+  <div
+    class="gp-map-stage relative min-h-[340px] flex-1 overflow-hidden rounded-xl border border-gp-border bg-slate-50/80 select-none dark:bg-slate-950/50"
+    (wheel)="onWheel($event)"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp()"
+    (pointerleave)="onPointerUp(); onFeatureLeave()"
+  >
+    @if (isLoading()) {
+      <div class="flex h-full min-h-[340px] flex-col items-center justify-center gap-2 text-xs text-gp-ink-muted">
+        <i class="fa-solid fa-circle-notch animate-spin text-xl text-gp-primary-600"></i>
+        <span>Loading map boundaries...</span>
+      </div>
+    } @else if (!hasFeatures() && !projectedData().boundaryPath) {
+      <div class="flex h-full min-h-[340px] flex-col items-center justify-center px-6 text-center">
+        <i class="fa-solid fa-map-location-dot mb-2 text-3xl text-gp-primary-600/70 dark:text-gp-primary-400/70"></i>
+        <h3 class="font-display text-sm font-semibold text-gp-ink">
+          No GeoJSON boundaries available for this selection
+        </h3>
+        <p class="mt-1 max-w-md text-xs text-gp-ink-muted">
+          @if (geoCoverageLabel()) {
+            {{ geoCoverageLabel() }}.
+          }
+          Upload GeoJSON polygons or choose a region with boundary data to view the interactive map.
+        </p>
+      </div>
+    } @else {
+      <svg
+        viewBox="0 0 800 480"
+        preserveAspectRatio="xMidYMid meet"
+        class="h-full w-full cursor-grab active:cursor-grabbing"
+        [style.transform]="mapTransform()"
+        style="transform-origin: center center; transition: transform 80ms ease-out;"
+      >
+        <!-- Selected parent boundary outline -->
+        @if (projectedData().boundaryPath) {
+          <path
+            [attr.d]="projectedData().boundaryPath"
+            fill="none"
+            stroke="#f97316"
+            stroke-width="2.5"
+            stroke-dasharray="6 4"
+            class="pointer-events-none opacity-85"
+          />
+        }
+
+        <!-- Feature polygons / lines / points -->
+        @for (item of projectedData().items; track item.id) {
+          @if (item.pathData) {
+            <path
+              [attr.d]="item.pathData"
+              [attr.fill]="item.isLineOnly ? 'none' : item.fillColor"
+              [attr.fill-rule]="'evenodd'"
+              [attr.stroke]="hoveredFeature()?.id === item.id ? '#f97316' : '#0f5132'"
+              [attr.stroke-width]="hoveredFeature()?.id === item.id ? 2.2 : 1.1"
+              class="cursor-pointer transition-opacity duration-150"
+              [style.opacity]="hoveredFeature() && hoveredFeature()?.id !== item.id ? 0.78 : 0.95"
+              (mouseenter)="onFeatureEnter(item.feature, $event)"
+              (mouseleave)="onFeatureLeave()"
+              (click)="onFeatureClick(item.feature)"
+            />
+          }
+
+          @for (pt of item.points; track $index) {
+            <circle
+              [attr.cx]="pt.x"
+              [attr.cy]="pt.y"
+              [attr.r]="hoveredFeature()?.id === item.id ? 7 : 5"
+              [attr.fill]="hoveredFeature()?.id === item.id ? '#f97316' : '#15803d'"
+              stroke="#ffffff"
+              stroke-width="1.5"
+              class="cursor-pointer transition-all"
+              (mouseenter)="onFeatureEnter(item.feature, $event)"
+              (mouseleave)="onFeatureLeave()"
+              (click)="onFeatureClick(item.feature)"
+            />
+          }
+        }
+      </svg>
+
+      <!-- Zoom Controls -->
+      <div class="absolute top-3 right-3 flex flex-col gap-1 rounded-xl border border-gp-border bg-gp-surface/95 p-1 shadow-gp-card backdrop-blur-xs">
+        <button
+          type="button"
+          aria-label="Zoom in"
+          (click)="zoomIn(); $event.stopPropagation()"
+          class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+        >
+          <i class="fa-solid fa-plus"></i>
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          (click)="zoomOut(); $event.stopPropagation()"
+          class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+        >
+          <i class="fa-solid fa-minus"></i>
+        </button>
+        <button
+          type="button"
+          aria-label="Reset map view"
+          (click)="resetView(); $event.stopPropagation()"
+          class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+        >
+          <i class="fa-solid fa-crosshairs"></i>
+        </button>
+      </div>
+
+      <!-- Legend -->
+      <div class="absolute bottom-3 left-3 flex items-center gap-2 rounded-xl border border-gp-border bg-gp-surface/90 px-3 py-1.5 text-[11px] text-gp-ink-muted backdrop-blur-xs">
+        <span>Low</span>
+        <div class="flex items-center gap-0.5">
+          <span class="h-2.5 w-3 rounded-xs bg-[#a7f3d0]"></span>
+          <span class="h-2.5 w-3 rounded-xs bg-[#6ee7b7]"></span>
+          <span class="h-2.5 w-3 rounded-xs bg-[#34d399]"></span>
+          <span class="h-2.5 w-3 rounded-xs bg-[#10b981]"></span>
+          <span class="h-2.5 w-3 rounded-xs bg-[#15803d]"></span>
+        </div>
+        <span>High Pop.</span>
+      </div>
+
+      <!-- Hover Tooltip -->
+      @if (hoveredFeature(); as hovered) {
+        <div
+          class="pointer-events-none absolute z-20 min-w-44 max-w-60 rounded-xl border border-gp-border bg-gp-surface/95 p-2.5 text-xs shadow-gp-elevated backdrop-blur-xs"
+          [style.left.px]="tooltipPos().x"
+          [style.top.px]="tooltipPos().y"
+        >
+          <div class="font-display font-bold text-gp-ink">
+            {{ hovered.properties.name }}
+          </div>
+          <div class="mt-0.5 text-[11px] capitalize text-gp-primary-700 dark:text-gp-primary-300">
+            {{ hovered.properties.level }}
+          </div>
+          <div class="mt-1.5 space-y-0.5 border-t border-gp-border/70 pt-1.5 text-[11px] text-gp-ink-muted">
+            @if (hovered.properties.districtCount !== undefined) {
+              <div>Districts: <strong class="text-gp-ink">{{ hovered.properties.districtCount | number }}</strong></div>
+            }
+            @if (hovered.properties.blockCount !== undefined) {
+              <div>Blocks: <strong class="text-gp-ink">{{ hovered.properties.blockCount | number }}</strong></div>
+            }
+            @if (hovered.properties.gramPanchayatCount !== undefined) {
+              <div>GPs: <strong class="text-gp-ink">{{ hovered.properties.gramPanchayatCount | number }}</strong></div>
+            }
+            @if (hovered.properties.villageCount !== undefined) {
+              <div>Villages: <strong class="text-gp-ink">{{ hovered.properties.villageCount | number }}</strong></div>
+            }
+            @if (hovered.properties.totalPopulation !== undefined) {
+              <div>Population: <strong class="text-gp-ink">{{ hovered.properties.totalPopulation | number }}</strong></div>
+            }
+            @if (hovered.properties.totalSchool !== undefined) {
+              <div>Schools: <strong class="text-gp-ink">{{ hovered.properties.totalSchool | number }}</strong> • Hospitals: <strong class="text-gp-ink">{{ hovered.properties.totalHospital ?? 0 | number }}</strong></div>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

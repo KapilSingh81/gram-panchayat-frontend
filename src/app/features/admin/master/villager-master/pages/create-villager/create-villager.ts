@@ -165,11 +165,14 @@ export class CreateVillager implements OnInit {
     }
     if (this.initialGramPanchayatId) {
       this.gramPanchayatId.set(this.initialGramPanchayatId);
-      if (this.villageOptions && this.villageOptions.length > 0) {
-        this.villagesDdl.set(this.villageOptions);
-      } else {
-        this.loadVillagesDropdown(this.initialGramPanchayatId);
-      }
+    }
+    if (this.villageOptions && this.villageOptions.length > 0) {
+      this.villagesDdl.set(this.villageOptions);
+    } else if (this.initialBlockId || this.initialGramPanchayatId) {
+      this.loadVillagesDropdown({
+        blockId: this.initialBlockId || undefined,
+        gramPanchayatId: this.initialGramPanchayatId || undefined,
+      });
     }
     if (this.initialVillageId) {
       this.villageId.set(this.initialVillageId);
@@ -256,13 +259,13 @@ export class CreateVillager implements OnInit {
     });
   }
 
-  private loadVillagesDropdown(gpId: string): void {
-    if (!gpId) {
+  private loadVillagesDropdown(filters: { blockId?: string; gramPanchayatId?: string }): void {
+    if (!filters.blockId && !filters.gramPanchayatId) {
       this.villagesDdl.set([]);
       return;
     }
     this.isLoadingVillages.set(true);
-    this.commonService.getVillageDropdown(gpId).subscribe({
+    this.commonService.getVillageDropdown(filters).subscribe({
       next: (res: any) => {
         this.isLoadingVillages.set(false);
         const list = res?.body?.data;
@@ -338,7 +341,12 @@ export class CreateVillager implements OnInit {
     if (resolvedStateId) this.loadDistrictsDropdown(resolvedStateId);
     if (resolvedDistrictId) this.loadBlocksDropdown(resolvedDistrictId);
     if (resolvedBlockId) this.loadGramPanchayatsDropdown(resolvedBlockId);
-    if (resolvedGpId) this.loadVillagesDropdown(resolvedGpId);
+    if (resolvedBlockId || resolvedGpId) {
+      this.loadVillagesDropdown({
+        blockId: resolvedBlockId || undefined,
+        gramPanchayatId: resolvedGpId || undefined,
+      });
+    }
   }
 
   onStateChange(value: string): void {
@@ -372,13 +380,17 @@ export class CreateVillager implements OnInit {
     this.villagesDdl.set([]);
     this.formError.set(null);
     this.loadGramPanchayatsDropdown(value);
+    this.loadVillagesDropdown({ blockId: value || undefined });
   }
 
   onGramPanchayatChange(value: string): void {
     this.gramPanchayatId.set(value);
     this.villageId.set('');
     this.formError.set(null);
-    this.loadVillagesDropdown(value);
+    this.loadVillagesDropdown({
+      blockId: this.blockId() || undefined,
+      gramPanchayatId: value || undefined,
+    });
   }
 
   onVillagerIdFormatChange(value: string): void {
@@ -466,8 +478,9 @@ export class CreateVillager implements OnInit {
 
     if (!this.stateId()) return 'Please select a state.';
     if (!this.districtId()) return 'Please select a district.';
-    if (!this.blockId()) return 'Please select a block.';
-    if (!this.gramPanchayatId()) return 'Please select a Gram Panchayat.';
+    if (!this.blockId() && !this.gramPanchayatId()) {
+      return 'Please select a Block or Gram Panchayat.';
+    }
     if (!this.villageId()) return 'Please select a village.';
 
     if (this.documentFile() && !this.documentType().trim()) {
@@ -510,7 +523,9 @@ export class CreateVillager implements OnInit {
     fd.append('stateId', this.stateId());
     fd.append('districtId', this.districtId());
     fd.append('blockId', this.blockId());
-    fd.append('gramPanchayatId', this.gramPanchayatId());
+    if (this.gramPanchayatId()) {
+      fd.append('gramPanchayatId', this.gramPanchayatId());
+    }
     fd.append('villageId', this.villageId());
 
     if (this.documentType().trim()) {

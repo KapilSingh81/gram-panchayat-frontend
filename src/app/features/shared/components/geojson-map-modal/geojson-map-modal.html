@@ -1,0 +1,146 @@
+@if (isOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="geojson-modal-title"
+    (click)="onClose()"
+  >
+    <div
+      class="gp-card flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden shadow-gp-elevated"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Header -->
+      <div class="gp-card-header">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gp-primary-50 text-gp-primary-700 dark:bg-gp-primary-950/70 dark:text-gp-primary-300">
+            <i class="fa-solid fa-map-location-dot text-base"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="geojson-modal-title" class="font-display text-lg font-bold text-gp-ink">
+                {{ title() }}
+              </h2>
+              @if (entityType()) {
+                <span class="gp-badge gp-badge-info capitalize">{{ entityType() }}</span>
+              }
+              @if (rendered().geometryTypes) {
+                <span class="gp-badge gp-badge-success">{{ rendered().geometryTypes }}</span>
+              }
+            </div>
+            @if (subtitle()) {
+              <p class="mt-0.5 text-xs text-gp-ink-muted">{{ subtitle() }}</p>
+            }
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-label="Close map modal"
+          (click)="onClose()"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:text-gp-ink"
+        >
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Map Canvas -->
+      <div
+        class="relative min-h-[340px] flex-1 overflow-hidden rounded-xl border border-gp-border bg-slate-50/80 select-none dark:bg-slate-950/50"
+        (wheel)="onWheel($event)"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp()"
+        (pointerleave)="onPointerUp()"
+      >
+        @if (!hasGeometry()) {
+          <div class="flex h-full min-h-[340px] flex-col items-center justify-center px-6 text-center">
+            <i class="fa-solid fa-map-location-dot mb-2 text-3xl text-gp-ink-muted/60"></i>
+            <p class="font-display text-sm font-semibold text-gp-ink">
+              No valid GeoJSON boundary available
+            </p>
+            <p class="mt-1 text-xs text-gp-ink-muted">
+              This record does not contain renderable GeoJSON coordinates.
+            </p>
+          </div>
+        } @else {
+          <svg
+            viewBox="0 0 800 460"
+            preserveAspectRatio="xMidYMid meet"
+            class="h-full max-h-[58vh] w-full cursor-grab active:cursor-grabbing"
+            [style.transform]="mapTransform()"
+            style="transform-origin: center center; transition: transform 80ms ease-out;"
+          >
+            @for (shape of rendered().shapes; track $index) {
+              @if (shape.pathData) {
+                <path
+                  [attr.d]="shape.pathData"
+                  [attr.fill]="shape.isLineOnly ? 'none' : '#34d399'"
+                  fill-opacity="0.55"
+                  fill-rule="evenodd"
+                  stroke="#0f5132"
+                  stroke-width="1.6"
+                />
+              }
+              @for (pt of shape.points; track $index) {
+                <circle
+                  [attr.cx]="pt.x"
+                  [attr.cy]="pt.y"
+                  r="6"
+                  fill="#15803d"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                />
+              }
+            }
+          </svg>
+
+          <!-- Zoom Controls -->
+          <div class="absolute top-3 right-3 flex flex-col gap-1 rounded-xl border border-gp-border bg-gp-surface/95 p-1 shadow-gp-card backdrop-blur-xs">
+            <button
+              type="button"
+              aria-label="Zoom in"
+              (click)="zoomIn(); $event.stopPropagation()"
+              class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+            >
+              <i class="fa-solid fa-plus"></i>
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom out"
+              (click)="zoomOut(); $event.stopPropagation()"
+              class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+            >
+              <i class="fa-solid fa-minus"></i>
+            </button>
+            <button
+              type="button"
+              aria-label="Reset map view"
+              (click)="resetView(); $event.stopPropagation()"
+              class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+            >
+              <i class="fa-solid fa-crosshairs"></i>
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gp-border pt-3 text-xs text-gp-ink-muted">
+        <div>
+          @if (rendered().bounds; as b) {
+            <span class="font-mono text-[11px]">
+              Bounds: [{{ b.minX | number: '1.2-4' }}, {{ b.minY | number: '1.2-4' }}] –
+              [{{ b.maxX | number: '1.2-4' }}, {{ b.maxY | number: '1.2-4' }}]
+            </span>
+          } @else {
+            <span>Drag to pan • Scroll to zoom</span>
+          }
+        </div>
+        <button type="button" (click)="onClose()" class="gp-btn gp-btn-secondary gp-btn-sm">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+}

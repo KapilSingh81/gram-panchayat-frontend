@@ -22,7 +22,7 @@ export interface SpocRecord {
   stateId: string;
   districtId: string;
   blockId: string;
-  gramPanchayatId: string;
+  gramPanchayatId?: string;
   spocType: SpocType;
   villageIds: string[];
   villages?: SpocVillageRef[];
@@ -47,7 +47,7 @@ export interface SpocCreatePayload {
   stateId: string;
   districtId: string;
   blockId: string;
-  gramPanchayatId: string;
+  gramPanchayatId?: string;
   villageIds: string[];
   status: boolean;
 }
@@ -63,7 +63,7 @@ export interface SpocUpdatePayload {
   stateId: string;
   districtId: string;
   blockId: string;
-  gramPanchayatId: string;
+  gramPanchayatId?: string;
   villageIds: string[];
   status: boolean;
 }

@@ -1,194 +1,701 @@
 <div class="gp-page-container">
-  <!-- Hero Civic Banner -->
-  <!-- <section class="gp-hero-banner">
-    <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-      <div class="max-w-2xl space-y-2.5">
-        <h1 class="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          Digital Gram Panchayat Command Center
-        </h1>
-        <p class="text-sm leading-relaxed text-emerald-100/90">
-          Unified civic design language for citizen services, Gram Sabha notices, rural works
-          tracking, and transparent Panchayat administration.
-        </p>
-      </div>
+  <!-- Header & Actions -->
+  <header class="gp-page-header">
+    <div>
+      <h1 class="gp-page-title">Governance &amp; Rural Analytics Dashboard</h1>
+      <p class="gp-page-subtitle">
+        Live administrative hierarchy, demographics, infrastructure &amp; GeoJSON drill-down map
+      </p>
+    </div>
 
-      <div class="flex flex-wrap items-center gap-3">
+    <div class="flex flex-wrap items-center gap-2.5">
+      @if (hasAnyFilter()) {
         <button
           type="button"
-          class="gp-btn border border-white/25 bg-white/10 text-white backdrop-blur-xs hover:bg-white/20"
+          (click)="clearAllFilters()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
         >
-          <i class="fa-solid fa-download text-xs"></i>
-          Export Report
+          <i class="fa-solid fa-rotate-left text-xs"></i>
+          Reset Filters
         </button>
-      </div>
+      }
+      <button
+        type="button"
+        (click)="loadOverview()"
+        [disabled]="isLoadingOverview()"
+        class="gp-btn gp-btn-primary gp-btn-sm"
+      >
+        <i
+          class="fa-solid fa-arrows-rotate text-xs"
+          [class.animate-spin]="isLoadingOverview()"
+        ></i>
+        Refresh
+      </button>
     </div>
-  </section> -->
+  </header>
 
-  <!-- KPI Summary Strip -->
-  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    @for (card of statCards; track card.label) {
-      <article class="gp-stat-card">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <p class="gp-stat-label">{{ card.label }}</p>
-            <p class="gp-stat-value mt-2">{{ card.value }}</p>
-          </div>
-          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ card.accentClass }}">
-            <i class="{{ card.icon }} text-base"></i>
-          </div>
-        </div>
-        <div class="mt-4 flex items-center justify-between border-t border-gp-border/70 pt-3">
-          <span class="gp-badge {{ card.badgeClass }}">{{ card.meta }}</span>
-          <span class="text-xs font-medium text-gp-ink-muted">FY 2026-27</span>
-        </div>
-      </article>
+  <!-- Cascading Geographic Filters + Breadcrumb -->
+  <section class="gp-card space-y-3.5">
+    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+      <app-searchable-select
+        ariaLabel="Filter by state"
+        placeholder="All States"
+        searchPlaceholder="Search state..."
+        [options]="statesDdl()"
+        [value]="selectedStateId()"
+        [loading]="isLoadingStates()"
+        loadingText="Loading states..."
+        triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+        (valueChange)="onStateChange($event)"
+      />
+
+      <app-searchable-select
+        ariaLabel="Filter by district"
+        placeholder="All Districts"
+        searchPlaceholder="Search district..."
+        [options]="districtsDdl()"
+        [value]="selectedDistrictId()"
+        [disabled]="!selectedStateId()"
+        [loading]="isLoadingDistricts()"
+        loadingText="Loading districts..."
+        triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+        (valueChange)="onDistrictChange($event)"
+      />
+
+      <app-searchable-select
+        ariaLabel="Filter by block"
+        placeholder="All Blocks"
+        searchPlaceholder="Search block..."
+        [options]="blocksDdl()"
+        [value]="selectedBlockId()"
+        [disabled]="!selectedDistrictId()"
+        [loading]="isLoadingBlocks()"
+        loadingText="Loading blocks..."
+        triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+        (valueChange)="onBlockChange($event)"
+      />
+
+      <app-searchable-select
+        ariaLabel="Filter by Gram Panchayat"
+        placeholder="All Gram Panchayats"
+        searchPlaceholder="Search Gram Panchayat..."
+        [options]="gramPanchayatsDdl()"
+        [value]="selectedGramPanchayatId()"
+        [disabled]="!selectedBlockId()"
+        [loading]="isLoadingGramPanchayats()"
+        loadingText="Loading GPs..."
+        triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+        (valueChange)="onGramPanchayatChange($event)"
+      />
+
+      <app-searchable-select
+        ariaLabel="Filter by village"
+        placeholder="All Villages"
+        searchPlaceholder="Search village..."
+        [options]="villagesDdl()"
+        [value]="selectedVillageId()"
+        [disabled]="!selectedBlockId() && !selectedGramPanchayatId()"
+        [loading]="isLoadingVillages()"
+        loadingText="Loading villages..."
+        triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+        (valueChange)="onVillageChange($event)"
+      />
+    </div>
+
+    <!-- Interactive Drill-Down Breadcrumb -->
+    @if (overview()?.filters?.breadcrumb; as bc) {
+      <nav aria-label="Geographic drill-down breadcrumb" class="flex flex-wrap items-center gap-1.5 border-t border-gp-border/70 pt-3 text-xs">
+        <button
+          type="button"
+          (click)="drillToBreadcrumb('root')"
+          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold transition-colors"
+          [class]="
+            !hasAnyFilter()
+              ? 'bg-gp-primary-50 text-gp-primary-700 dark:bg-gp-primary-950/60 dark:text-gp-primary-300'
+              : 'text-gp-ink-muted hover:bg-gp-surface-alt hover:text-gp-ink'
+          "
+        >
+          <i class="fa-solid fa-earth-asia text-[11px]"></i>
+          All Regions
+        </button>
+
+        @if (bc.state) {
+          <i class="fa-solid fa-chevron-right text-[10px] text-gp-ink-muted"></i>
+          <button
+            type="button"
+            (click)="drillToBreadcrumb('state')"
+            class="rounded-lg px-2 py-1 font-semibold transition-colors"
+            [class]="
+              !bc.district && !bc.block && !bc.gramPanchayat && !bc.village
+                ? 'bg-gp-primary-50 text-gp-primary-700 dark:bg-gp-primary-950/60 dark:text-gp-primary-300'
+                : 'text-gp-ink-muted hover:bg-gp-surface-alt hover:text-gp-ink'
+            "
+          >
+            {{ bc.state.stateName }}
+          </button>
+        }
+
+        @if (bc.district) {
+          <i class="fa-solid fa-chevron-right text-[10px] text-gp-ink-muted"></i>
+          <button
+            type="button"
+            (click)="drillToBreadcrumb('district')"
+            class="rounded-lg px-2 py-1 font-semibold transition-colors"
+            [class]="
+              !bc.block && !bc.gramPanchayat && !bc.village
+                ? 'bg-gp-primary-50 text-gp-primary-700 dark:bg-gp-primary-950/60 dark:text-gp-primary-300'
+                : 'text-gp-ink-muted hover:bg-gp-surface-alt hover:text-gp-ink'
+            "
+          >
+            {{ bc.district.name }}
+          </button>
+        }
+
+        @if (bc.block) {
+          <i class="fa-solid fa-chevron-right text-[10px] text-gp-ink-muted"></i>
+          <button
+            type="button"
+            (click)="drillToBreadcrumb('block')"
+            class="rounded-lg px-2 py-1 font-semibold transition-colors"
+            [class]="
+              !bc.gramPanchayat && !bc.village
+                ? 'bg-gp-primary-50 text-gp-primary-700 dark:bg-gp-primary-950/60 dark:text-gp-primary-300'
+                : 'text-gp-ink-muted hover:bg-gp-surface-alt hover:text-gp-ink'
+            "
+          >
+            {{ bc.block.name }}
+          </button>
+        }
+
+        @if (bc.gramPanchayat) {
+          <i class="fa-solid fa-chevron-right text-[10px] text-gp-ink-muted"></i>
+          <button
+            type="button"
+            (click)="drillToBreadcrumb('gramPanchayat')"
+            class="rounded-lg px-2 py-1 font-semibold transition-colors"
+            [class]="
+              !bc.village
+                ? 'bg-gp-primary-50 text-gp-primary-700 dark:bg-gp-primary-950/60 dark:text-gp-primary-300'
+                : 'text-gp-ink-muted hover:bg-gp-surface-alt hover:text-gp-ink'
+            "
+          >
+            {{ bc.gramPanchayat.name }}
+          </button>
+        }
+
+        @if (bc.village) {
+          <i class="fa-solid fa-chevron-right text-[10px] text-gp-ink-muted"></i>
+          <span class="rounded-lg bg-gp-primary-50 px-2 py-1 font-semibold text-gp-primary-700 dark:bg-gp-primary-950/60 dark:text-gp-primary-300">
+            {{ bc.village.name }}
+          </span>
+        }
+      </nav>
     }
   </section>
 
-  <!-- Citizen Services + Theme Controls Showcase -->
-  <section class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-    <!-- Left 2 Columns: Citizen Services & Applications Table -->
-    <div class="space-y-6 xl:col-span-2">
-      <!-- Quick Citizen Service Tiles -->
-      <div class="gp-card">
-        <div class="gp-card-header">
+  <!-- Error Banner -->
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      class="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 sm:text-sm dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+    >
+      <div class="flex items-center gap-2.5">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>{{ errorMessage() }}</span>
+      </div>
+      <button type="button" (click)="loadOverview()" class="gp-btn gp-btn-danger gp-btn-sm">
+        Retry
+      </button>
+    </div>
+  }
+
+  @if (isLoadingOverview() && !overview()) {
+    <!-- Initial Loading Skeleton -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      @for (_ of [1, 2, 3, 4, 5, 6]; track $index) {
+        <div class="gp-stat-card space-y-3">
+          <div class="gp-skeleton h-4 w-24"></div>
+          <div class="gp-skeleton h-8 w-16"></div>
+          <div class="gp-skeleton h-3 w-28"></div>
+        </div>
+      }
+    </section>
+  } @else if (overview(); as data) {
+    <!-- Top Administrative & User KPI Strip -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="gp-section-title">Citizen e-Services</h2>
-            <p class="text-xs text-gp-ink-muted">Reusable `.gp-service-tile` card styling</p>
+            <p class="gp-stat-label">States</p>
+            <p class="gp-stat-value mt-1.5">{{ data.summary.states | number }}</p>
           </div>
-          <span class="gp-badge gp-badge-info">4 Core Modules</span>
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+            <i class="fa-solid fa-flag text-sm"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          {{ data.summary.geoCoverage.statesWithGeojson }} with GeoJSON
+        </p>
+      </article>
+
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="gp-stat-label">Districts</p>
+            <p class="gp-stat-value mt-1.5">{{ data.summary.districts | number }}</p>
+          </div>
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+            <i class="fa-solid fa-city text-sm"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          {{ data.summary.geoCoverage.districtsWithGeojson }} with GeoJSON
+        </p>
+      </article>
+
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="gp-stat-label">Blocks</p>
+            <p class="gp-stat-value mt-1.5">{{ data.summary.blocks | number }}</p>
+          </div>
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+            <i class="fa-solid fa-cubes text-sm"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          {{ data.summary.geoCoverage.blocksWithGeojson }} with GeoJSON
+        </p>
+      </article>
+
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="gp-stat-label">Gram Panchayats</p>
+            <p class="gp-stat-value mt-1.5">{{ data.summary.gramPanchayats | number }}</p>
+          </div>
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gp-saffron-50 text-gp-saffron-600 dark:bg-gp-saffron-900/30 dark:text-gp-saffron-300">
+            <i class="fa-solid fa-landmark text-sm"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          Active local bodies
+        </p>
+      </article>
+
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="gp-stat-label">Villages</p>
+            <p class="gp-stat-value mt-1.5">{{ data.summary.villages | number }}</p>
+          </div>
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gp-primary-50 text-gp-primary-700 dark:bg-gp-primary-950/70 dark:text-gp-primary-300">
+            <i class="fa-solid fa-house-chimney text-sm"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          {{ data.summary.geoCoverage.villagesWithGeojson }} with GeoJSON
+        </p>
+      </article>
+
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="gp-stat-label">Portal Users</p>
+            <p class="gp-stat-value mt-1.5">{{ data.users.total | number }}</p>
+          </div>
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+            <i class="fa-solid fa-users text-sm"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ data.users.active }}</span> active •
+          <span>{{ data.users.inactive }}</span> inactive
+        </p>
+      </article>
+    </section>
+
+    <!-- Village Population & Area Highlight Strip -->
+    <section class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div class="gp-card py-4">
+        <p class="gp-stat-label">Total Population</p>
+        <p class="mt-1 font-display text-xl font-bold text-gp-ink tabular-nums">
+          {{ data.villageStats.totalPopulation | number }}
+        </p>
+        <p class="mt-1 text-[11px] text-gp-ink-muted">
+          M: {{ data.villageStats.totalMalePopulation | number }} • F: {{ data.villageStats.totalFemalePopulation | number }}
+        </p>
+      </div>
+
+      <div class="gp-card py-4">
+        <p class="gp-stat-label">Total Area</p>
+        <p class="mt-1 font-display text-xl font-bold text-gp-ink tabular-nums">
+          {{ data.villageStats.totalArea | number }}
+        </p>
+        <p class="mt-1 text-[11px] text-gp-ink-muted">sq. km</p>
+      </div>
+
+      <div class="gp-card py-4">
+        <p class="gp-stat-label">Hospitals</p>
+        <p class="mt-1 font-display text-xl font-bold text-gp-ink tabular-nums">
+          {{ data.villageStats.totalHospital | number }}
+        </p>
+        <p class="mt-1 text-[11px] text-gp-ink-muted">Health facilities</p>
+      </div>
+
+      <div class="gp-card py-4">
+        <p class="gp-stat-label">Schools</p>
+        <p class="mt-1 font-display text-xl font-bold text-gp-ink tabular-nums">
+          {{ data.villageStats.totalSchool | number }}
+        </p>
+        <p class="mt-1 text-[11px] text-gp-ink-muted">
+          {{ data.villageStats.primarySchool }} Primary • {{ data.villageStats.secondarySchool }} Secondary
+        </p>
+      </div>
+
+      <div class="gp-card py-4">
+        <p class="gp-stat-label">Roads</p>
+        <p class="mt-1 font-display text-xl font-bold text-gp-ink tabular-nums">
+          {{ data.villageStats.totalRoads | number }}
+        </p>
+        <p class="mt-1 text-[11px] text-gp-ink-muted">Connectivity units</p>
+      </div>
+
+      <div class="gp-card py-4">
+        <p class="gp-stat-label">Shops</p>
+        <p class="mt-1 font-display text-xl font-bold text-gp-ink tabular-nums">
+          {{ data.villageStats.totalShops | number }}
+        </p>
+        <p class="mt-1 text-[11px] text-gp-ink-muted">Local commerce</p>
+      </div>
+    </section>
+
+    <!-- Map + Breakdown Split -->
+    <section class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <!-- Interactive GeoJSON Map -->
+      <div class="xl:col-span-7">
+        <app-dashboard-map
+          [featureCollection]="displayedMapCollection()"
+          [selectedBoundary]="selectedBoundary()"
+          [activeLevel]="activeLevel()"
+          [selectedLevelOverride]="mapLevelOverride()"
+          [isLoading]="isLoadingOverview() || isLoadingMapLayer()"
+          [geoCoverageLabel]="geoCoverageLabel()"
+          (featureSelect)="onMapFeatureSelect($event)"
+          (levelChange)="onMapLevelChange($event)"
+        />
+      </div>
+
+      <!-- Regional Breakdown List -->
+      <div class="gp-table-wrapper flex flex-col xl:col-span-5">
+        <div class="flex flex-col gap-3 border-b border-gp-border bg-gp-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="gp-section-title capitalize">{{ activeLevel() }} Breakdown</h2>
+            <p class="text-xs text-gp-ink-muted">
+              Click a row to drill down ({{ filteredBreakdown().length }} shown)
+            </p>
+          </div>
+          <div class="relative w-full sm:w-44">
+            <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] text-gp-ink-muted"></i>
+            <input
+              type="search"
+              [value]="breakdownSearch()"
+              (input)="breakdownSearch.set($any($event.target).value)"
+              placeholder="Filter list..."
+              class="gp-input h-9 pl-8 pr-3 text-xs"
+            />
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          @for (service of citizenServices; track service.title) {
-            <button type="button" class="gp-service-tile group">
-              <div class="flex w-full items-center justify-between">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ service.tone }}">
-                  <i class="{{ service.icon }} text-sm"></i>
-                </span>
-                <i class="fa-solid fa-arrow-right text-xs text-gp-ink-muted transition-transform group-hover:translate-x-1 group-hover:text-gp-primary-700 dark:group-hover:text-gp-primary-300"></i>
-              </div>
-              <div>
-                <h3 class="font-display text-sm font-semibold text-gp-ink">{{ service.title }}</h3>
-                <p class="mt-0.5 text-xs text-gp-ink-muted">{{ service.desc }}</p>
-              </div>
-            </button>
+        <div class="max-h-[420px] flex-1 overflow-y-auto">
+          @if (filteredBreakdown().length === 0) {
+            <div class="p-6 text-center text-xs text-gp-ink-muted">
+              No breakdown records available for the selected scope.
+            </div>
+          } @else {
+            <table class="gp-table">
+              <thead class="sticky top-0 z-10">
+                <tr>
+                  <th>Name</th>
+                  @if (activeLevel() === 'state') {
+                    <th class="text-right">Districts</th>
+                    <th class="text-right">Villages</th>
+                  } @else if (activeLevel() === 'district') {
+                    <th class="text-right">Blocks</th>
+                    <th class="text-right">Villages</th>
+                  } @else if (activeLevel() === 'block') {
+                    <th class="text-right">GPs</th>
+                    <th class="text-right">Villages</th>
+                  } @else {
+                    <th>GP</th>
+                    <th class="text-right">Infra</th>
+                  }
+                  <th class="text-right">Population</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of filteredBreakdown(); track item.id) {
+                  <tr
+                    (click)="onBreakdownSelect(item)"
+                    class="cursor-pointer"
+                  >
+                    <td>
+                      <div class="flex items-center gap-2">
+                        <span class="font-medium text-gp-ink">{{ item.name }}</span>
+                        @if (item.hasGeojson) {
+                          <i
+                            title="GeoJSON boundary available"
+                            class="fa-solid fa-draw-polygon text-[10px] text-emerald-600 dark:text-emerald-400"
+                          ></i>
+                        }
+                      </div>
+                    </td>
+
+                    @if (activeLevel() === 'state') {
+                      <td class="text-right tabular-nums">{{ item.districtCount ?? 0 | number }}</td>
+                      <td class="text-right tabular-nums">{{ item.villageCount ?? 0 | number }}</td>
+                    } @else if (activeLevel() === 'district') {
+                      <td class="text-right tabular-nums">{{ item.blockCount ?? 0 | number }}</td>
+                      <td class="text-right tabular-nums">{{ item.villageCount ?? 0 | number }}</td>
+                    } @else if (activeLevel() === 'block') {
+                      <td class="text-right tabular-nums">{{ item.gramPanchayatCount ?? 0 | number }}</td>
+                      <td class="text-right tabular-nums">{{ item.villageCount ?? 0 | number }}</td>
+                    } @else {
+                      <td class="text-xs text-gp-ink-muted">{{ item.gramPanchayatName || '—' }}</td>
+                      <td class="text-right text-xs tabular-nums">
+                        {{ (item.totalSchool ?? 0) + (item.totalHospital ?? 0) }}
+                      </td>
+                    }
+
+                    <td class="text-right font-semibold tabular-nums">
+                      {{ item.totalPopulation ?? 0 | number }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           }
         </div>
       </div>
+    </section>
 
-      <!-- Recent Applications Table -->
-      <div class="gp-table-wrapper">
-        <div class="flex flex-col gap-2 border-b border-gp-border bg-gp-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <!-- Charts Row -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <!-- Users by Role -->
+      <div class="gp-card flex flex-col">
+        <div class="gp-card-header">
           <div>
-            <h2 class="gp-section-title">Recent Citizen Applications</h2>
-            <p class="text-xs text-gp-ink-muted">Styled with `.gp-table-wrapper`, `.gp-table`, and `.gp-badge-*`</p>
+            <h2 class="gp-section-title">Users by Role</h2>
+            <p class="text-xs text-gp-ink-muted">
+              SPOC Single: {{ data.users.spocByType.SINGLE }} • Multiple: {{ data.users.spocByType.MULTIPLE }}
+            </p>
           </div>
-          <button type="button" class="gp-btn gp-btn-outline gp-btn-sm">
-            View All Records
-          </button>
+          <span class="gp-badge gp-badge-info">{{ data.users.total }} Total</span>
         </div>
+        <div class="relative h-60 flex-1">
+          <canvas #roleChartCanvas aria-label="Users by role chart"></canvas>
+        </div>
+      </div>
 
+      <!-- Villager Gender Distribution -->
+      <div class="gp-card flex flex-col">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">Villagers by Gender</h2>
+            <p class="text-xs text-gp-ink-muted">Registered villager demographic split</p>
+          </div>
+          <span class="gp-badge gp-badge-success">{{ data.users.byRole.villager }} Villagers</span>
+        </div>
+        <div class="relative h-60 flex-1">
+          <canvas #genderChartCanvas aria-label="Villagers by gender chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Village Infrastructure -->
+      <div class="gp-card flex flex-col">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">Village Infrastructure</h2>
+            <p class="text-xs text-gp-ink-muted">Hospitals, schools, roads &amp; local shops</p>
+          </div>
+          <span class="gp-badge gp-badge-warning">{{ data.summary.villages }} Villages</span>
+        </div>
+        <div class="relative h-60 flex-1">
+          <canvas #infraChartCanvas aria-label="Village infrastructure chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Breakdown + Top Crops + Top Diseases -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <!-- Villagers by Category -->
+      <div class="gp-card">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">Villagers by Category</h2>
+            <p class="text-xs text-gp-ink-muted">Top social category distribution</p>
+          </div>
+        </div>
+        @if (data.users.villagersByCategory.length === 0) {
+          <p class="py-6 text-center text-xs text-gp-ink-muted">No category data available.</p>
+        } @else {
+          <div class="space-y-3">
+            @for (cat of data.users.villagersByCategory; track cat.category) {
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <span class="font-medium text-gp-ink">{{ cat.category }}</span>
+                  <span class="font-semibold text-gp-ink-muted tabular-nums">{{ cat.count | number }}</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    class="h-full rounded-full bg-gp-primary-600 transition-all"
+                    [style.width.%]="(cat.count / maxCategoryCount()) * 100"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Top Crops -->
+      <div class="gp-card">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">Top Crops</h2>
+            <p class="text-xs text-gp-ink-muted">Most reported crops across villages</p>
+          </div>
+          <i class="fa-solid fa-seedling text-emerald-600 dark:text-emerald-400"></i>
+        </div>
+        @if (data.villageStats.topCrops.length === 0) {
+          <p class="py-6 text-center text-xs text-gp-ink-muted">No crop data recorded.</p>
+        } @else {
+          <div class="space-y-3">
+            @for (crop of data.villageStats.topCrops; track crop.name) {
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <span class="font-medium text-gp-ink">{{ crop.name }}</span>
+                  <span class="gp-badge gp-badge-success">{{ crop.villageCount }} villages</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    class="h-full rounded-full bg-emerald-500 transition-all"
+                    [style.width.%]="(crop.villageCount / maxCropCount()) * 100"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Top Diseases -->
+      <div class="gp-card">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">Top Health / Disease Alerts</h2>
+            <p class="text-xs text-gp-ink-muted">Most reported health concerns across villages</p>
+          </div>
+          <i class="fa-solid fa-heart-pulse text-amber-600 dark:text-amber-400"></i>
+        </div>
+        @if (data.villageStats.topDiseases.length === 0) {
+          <p class="py-6 text-center text-xs text-gp-ink-muted">No disease records reported.</p>
+        } @else {
+          <div class="space-y-3">
+            @for (disease of data.villageStats.topDiseases; track disease.name) {
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <span class="font-medium text-gp-ink">{{ disease.name }}</span>
+                  <span class="gp-badge gp-badge-warning">{{ disease.villageCount }} villages</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    class="h-full rounded-full bg-amber-500 transition-all"
+                    [style.width.%]="(disease.villageCount / maxDiseaseCount()) * 100"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Recent Users Table -->
+    <section class="gp-table-wrapper">
+      <div class="flex flex-col gap-2 border-b border-gp-border bg-gp-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="gp-section-title">Recent Portal Users</h2>
+          <p class="text-xs text-gp-ink-muted">Latest 5 onboarded users in the selected scope</p>
+        </div>
+        <span class="gp-badge gp-badge-neutral">{{ data.recentUsers.length }} Recent</span>
+      </div>
+
+      @if (data.recentUsers.length === 0) {
+        <div class="p-6 text-center text-xs text-gp-ink-muted">
+          No users found for the selected location filters.
+        </div>
+      } @else {
         <div class="overflow-x-auto">
           <table class="gp-table">
             <thead>
               <tr>
-                <th>Reference ID</th>
-                <th>Applicant</th>
-                <th>Ward</th>
-                <th>Service</th>
-                <th>Submitted</th>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Location</th>
+                <th>Contact</th>
                 <th>Status</th>
+                <th>Joined</th>
               </tr>
             </thead>
             <tbody>
-              @for (row of recentRequests; track row.id) {
+              @for (user of data.recentUsers; track user.id) {
                 <tr>
-                  <td class="font-display font-semibold text-gp-primary-700 dark:text-gp-primary-300">
-                    {{ row.id }}
-                  </td>
-                  <td class="font-medium">{{ row.applicant }}</td>
-                  <td>{{ row.ward }}</td>
-                  <td>{{ row.service }}</td>
-                  <td class="text-gp-ink-muted">{{ row.date }}</td>
                   <td>
-                    <span class="gp-badge {{ row.badgeClass }}">{{ row.status }}</span>
+                    <div class="font-display font-semibold text-gp-ink">
+                      {{ user.fullName || user.username || '—' }}
+                    </div>
+                    @if (user.username) {
+                      <div class="text-[11px] text-gp-ink-muted">&#64;{{ user.username }}</div>
+                    }
+                  </td>
+                  <td>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="gp-badge {{ getRoleBadgeClass(user.role?.name) }} capitalize">
+                        {{ user.role?.name || 'User' }}
+                      </span>
+                      @if (user.spocType) {
+                        <span class="gp-badge gp-badge-neutral text-[10px]">
+                          {{ user.spocType }}
+                        </span>
+                      }
+                    </div>
+                  </td>
+                  <td class="max-w-xs truncate text-xs text-gp-ink-muted">
+                    {{ getUserLocationLabel(user) }}
+                  </td>
+                  <td class="text-xs">
+                    <div>{{ user.phoneNumber || '—' }}</div>
+                    @if (user.email) {
+                      <div class="text-[11px] text-gp-ink-muted">{{ user.email }}</div>
+                    }
+                  </td>
+                  <td>
+                    @if (user.status) {
+                      <span class="gp-badge gp-badge-success">Active</span>
+                    } @else {
+                      <span class="gp-badge gp-badge-danger">Inactive</span>
+                    }
+                  </td>
+                  <td class="whitespace-nowrap text-xs text-gp-ink-muted">
+                    {{ user.createdAt ? (user.createdAt | date: 'dd MMM yyyy') : '—' }}
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
-
-    <!-- Right Column: UI Theme Kit (Forms, Buttons, Badges, Notice) -->
-    <div class="space-y-6">
-      <!-- Form Elements Preview -->
-      <div class="gp-card">
-        <div class="gp-card-header">
-          <div>
-            <h2 class="gp-section-title">Theme Form &amp; Button Kit</h2>
-            <p class="text-xs text-gp-ink-muted">Ready for your page templates</p>
-          </div>
-        </div>
-
-        <form class="space-y-4">
-          <div>
-            <label class="gp-label" for="gp-ward-select">Select Ward / Gram Sabha</label>
-            <app-searchable-select
-              id="gp-ward-select"
-              placeholder="Select Ward / Gram Sabha"
-              searchPlaceholder="Search ward..."
-              [options]="wardOptions"
-              [value]="selectedWard()"
-              (valueChange)="selectedWard.set($event)"
-            />
-          </div>
-
-          <div>
-            <label class="gp-label" for="gp-citizen-input">Beneficiary Name</label>
-            <input
-              id="gp-citizen-input"
-              type="text"
-              placeholder="Enter full name as per Aadhaar"
-              class="gp-input"
-            />
-            <p class="gp-help-text">Styled with `.gp-label`, `.gp-input`, `.gp-help-text`</p>
-          </div>
-
-          <div class="flex flex-wrap gap-2 pt-1">
-            <button type="button" class="gp-btn gp-btn-primary gp-btn-sm">Primary</button>
-            <button type="button" class="gp-btn gp-btn-saffron gp-btn-sm">Saffron</button>
-            <button type="button" class="gp-btn gp-btn-secondary gp-btn-sm">Secondary</button>
-            <button type="button" class="gp-btn gp-btn-outline gp-btn-sm">Outline</button>
-            <button type="button" class="gp-btn gp-btn-danger gp-btn-sm">Danger</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Gram Sabha Notice Card -->
-      <div class="gp-card border-l-4 border-l-gp-saffron-500">
-        <div class="flex items-start gap-3">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gp-saffron-50 text-gp-saffron-600 dark:bg-gp-saffron-900/30 dark:text-gp-saffron-300">
-            <i class="fa-solid fa-scroll text-sm"></i>
-          </div>
-          <div class="space-y-1.5">
-            <div class="flex items-center gap-2">
-              <h3 class="font-display text-sm font-semibold text-gp-ink">Next Gram Sabha Meeting</h3>
-              <span class="gp-badge gp-badge-warning">Notice</span>
-            </div>
-            <p class="text-xs leading-relaxed text-gp-ink-muted">
-              Quarterly Gram Sabha review scheduled at Panchayat Bhawan for Annual Development Plan
-              &amp; Jal Jeevan Mission audit.
-            </p>
-            <div class="pt-1 text-[11px] font-semibold text-gp-primary-700 dark:text-gp-primary-300">
-              <i class="fa-regular fa-calendar mr-1"></i>
-              15 Dec 2026 • 10:30 AM
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+      }
+    </section>
+  }
 </div>

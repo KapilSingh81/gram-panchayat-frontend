@@ -3,7 +3,9 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { DeleteConfirmation } from '../../../../../shared/components/delete-confirmation/delete-confirmation';
+import { GeoJsonMapModal } from '../../../../../shared/components/geojson-map-modal/geojson-map-modal';
 import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
+import { extractGeometriesFromAnyGeoJson } from '../../../../../shared/utils/geojson.utils';
 import {
   BlockDdlItem,
   CommonService,
@@ -17,7 +19,7 @@ import { CreateVillage } from '../create-village/create-village';
 
 @Component({
   selector: 'app-village-list',
-  imports: [CommonModule, DeleteConfirmation, SearchableSelect],
+  imports: [CommonModule, DeleteConfirmation, GeoJsonMapModal, SearchableSelect],
   templateUrl: './village-list.html',
   styleUrl: './village-list.scss',
 })
@@ -59,6 +61,7 @@ export class VillageList implements OnInit, OnDestroy {
   // Shared DeleteConfirmation state
   protected readonly villageToDelete = signal<VillageRecord | null>(null);
   protected readonly isDeleting = signal<boolean>(false);
+  protected readonly mapPreviewVillage = signal<VillageRecord | null>(null);
 
   protected readonly selectedBlockName = computed(() => {
     const match = this.blocksDdl().find((b) => this.getBlockId(b) === this.selectedBlockId());
@@ -82,6 +85,7 @@ export class VillageList implements OnInit, OnDestroy {
       (item) =>
         item.name.toLowerCase().includes(query) ||
         item.gramPanchayat?.name?.toLowerCase().includes(query) ||
+        item.block?.name?.toLowerCase().includes(query) ||
         item.crops?.some((crop) => crop.toLowerCase().includes(query)) ||
         item.diseases?.some((disease) => disease.toLowerCase().includes(query)),
     );
@@ -194,6 +198,9 @@ export class VillageList implements OnInit, OnDestroy {
         this.blocksDdl.set(Array.isArray(list) ? list : []);
         if (this.selectedBlockId()) {
           this.loadGramPanchayatDropdown(this.selectedBlockId());
+          if (!this.selectedGramPanchayatId()) {
+            this.loadVillages();
+          }
         }
       },
       error: () => {
@@ -229,8 +236,9 @@ export class VillageList implements OnInit, OnDestroy {
   }
 
   loadVillages(): void {
+    const blockId = this.selectedBlockId();
     const gpId = this.selectedGramPanchayatId();
-    if (!gpId) {
+    if (!blockId && !gpId) {
       this.villages.set([]);
       return;
     }
@@ -238,7 +246,12 @@ export class VillageList implements OnInit, OnDestroy {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.villageService.getVillageList(gpId).subscribe({
+    this.villageService
+      .getVillageList({
+        blockId: blockId || undefined,
+        gramPanchayatId: gpId || undefined,
+      })
+      .subscribe({
       next: (res: any) => {
         this.isLoading.set(false);
         const body = res?.body;
@@ -296,6 +309,7 @@ export class VillageList implements OnInit, OnDestroy {
     this.errorMessage.set(null);
     this.currentPage.set(1);
     this.loadGramPanchayatDropdown(blockId);
+    this.loadVillages();
   }
 
   onGramPanchayatChange(gpId: string): void {
@@ -327,8 +341,11 @@ export class VillageList implements OnInit, OnDestroy {
         editData: value ? value : '',
         initialStateId: this.selectedStateId(),
         initialDistrictId: this.selectedDistrictId(),
-        initialBlockId: value?.gramPanchayat?.blockId || this.selectedBlockId(),
-        initialGramPanchayatId: value?.gramPanchayatId || this.selectedGramPanchayatId(),
+        initialBlockId:
+          value?.blockId || value?.gramPanchayat?.blockId || value?.block?.id || this.selectedBlockId(),
+        initialGramPanchayatId: value
+          ? (value.gramPanchayatId ?? '')
+          : this.selectedGramPanchayatId(),
         stateOptions: this.statesDdl(),
         districtOptions: this.districtsDdl(),
         blockOptions: this.blocksDdl(),
@@ -345,7 +362,7 @@ export class VillageList implements OnInit, OnDestroy {
       }),
     );
     this.modalRef?.content?.mapdata.subscribe(() => {
-      if (this.selectedGramPanchayatId()) {
+      if (this.selectedBlockId() || this.selectedGramPanchayatId()) {
         this.loadVillages();
       }
     });
@@ -353,6 +370,19 @@ export class VillageList implements OnInit, OnDestroy {
 
   onEditVillage(item: VillageRecord): void {
     this.openCreateModal(item);
+  }
+
+  hasGeojson(item: VillageRecord): boolean {
+    return extractGeometriesFromAnyGeoJson(item.geojson).length > 0;
+  }
+
+  openMapModal(item: VillageRecord): void {
+    if (!this.hasGeojson(item)) return;
+    this.mapPreviewVillage.set(item);
+  }
+
+  closeMapModal(): void {
+    this.mapPreviewVillage.set(null);
   }
 
   openDeleteConfirm(item: VillageRecord): void {

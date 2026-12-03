@@ -4,6 +4,12 @@ import { Observable } from 'rxjs';
 import { API_CONSTANT } from '../../../../shared/constant/api.constant';
 import { HttpService } from '../../../../shared/services/http.services.ts/http.services';
 
+export interface VillageBlockSummary {
+  id: string;
+  name: string;
+  districtId?: string;
+}
+
 export interface VillageGramPanchayatSummary {
   id: string;
   name: string;
@@ -13,7 +19,8 @@ export interface VillageGramPanchayatSummary {
 export interface VillageRecord {
   id: string;
   name: string;
-  gramPanchayatId: string;
+  blockId?: string;
+  gramPanchayatId?: string;
   malePopulation: number;
   femalePopulation: number;
   area: number;
@@ -27,8 +34,10 @@ export interface VillageRecord {
   diseases: string[];
   status: boolean;
   is_deleted: boolean;
+  geojson?: unknown;
   createdAt: string;
   updatedAt: string;
+  block?: VillageBlockSummary;
   gramPanchayat?: VillageGramPanchayatSummary;
 }
 
@@ -38,8 +47,14 @@ export interface VillageListResponse {
   data: VillageRecord[];
 }
 
+export interface VillageListFilters {
+  blockId?: string;
+  gramPanchayatId?: string;
+}
+
 export interface VillagePayload {
-  gramPanchayatId: string;
+  blockId?: string;
+  gramPanchayatId?: string;
   name: string;
   malePopulation: number;
   femalePopulation: number;
@@ -61,8 +76,17 @@ export interface VillagePayload {
 export class VillageMasterService {
   private readonly apiService = inject(HttpService);
 
-  getVillageList(gramPanchayatId: string): Observable<HttpResponse<VillageListResponse> | any> {
-    const params = new HttpParams().set('gramPanchayatId', gramPanchayatId);
+  getVillageList(
+    filters: VillageListFilters | string,
+  ): Observable<HttpResponse<VillageListResponse> | any> {
+    const resolved = typeof filters === 'string' ? { gramPanchayatId: filters } : filters;
+    let params = new HttpParams();
+    if (resolved?.blockId) {
+      params = params.set('blockId', resolved.blockId);
+    }
+    if (resolved?.gramPanchayatId) {
+      params = params.set('gramPanchayatId', resolved.gramPanchayatId);
+    }
     return this.apiService.get(API_CONSTANT.villageList, { params });
   }
 

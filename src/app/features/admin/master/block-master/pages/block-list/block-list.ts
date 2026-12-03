@@ -3,7 +3,9 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { DeleteConfirmation } from '../../../../../shared/components/delete-confirmation/delete-confirmation';
+import { GeoJsonMapModal } from '../../../../../shared/components/geojson-map-modal/geojson-map-modal';
 import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
+import { extractGeometriesFromAnyGeoJson } from '../../../../../shared/utils/geojson.utils';
 import {
   CommonService,
   DistrictDdlItem,
@@ -15,7 +17,7 @@ import { CreateBlock } from '../create-block/create-block';
 
 @Component({
   selector: 'app-block-list',
-  imports: [CommonModule, DeleteConfirmation, SearchableSelect],
+  imports: [CommonModule, DeleteConfirmation, GeoJsonMapModal, SearchableSelect],
   templateUrl: './block-list.html',
   styleUrl: './block-list.scss',
 })
@@ -49,6 +51,7 @@ export class BlockList implements OnInit, OnDestroy {
   // Shared DeleteConfirmation state
   protected readonly blockToDelete = signal<BlockRecord | null>(null);
   protected readonly isDeleting = signal<boolean>(false);
+  protected readonly mapPreviewBlock = signal<BlockRecord | null>(null);
 
   protected readonly selectedStateName = computed(() => {
     const match = this.statesDdl().find((s) => this.getStateId(s) === this.selectedStateId());
@@ -311,6 +314,19 @@ export class BlockList implements OnInit, OnDestroy {
 
   getDistrictName(item: DistrictDdlItem): string {
     return item.name || item.districtName || item.label || '';
+  }
+
+  hasGeojson(item: BlockRecord): boolean {
+    return extractGeometriesFromAnyGeoJson(item.geojson).length > 0;
+  }
+
+  openMapModal(item: BlockRecord): void {
+    if (!this.hasGeojson(item)) return;
+    this.mapPreviewBlock.set(item);
+  }
+
+  closeMapModal(): void {
+    this.mapPreviewBlock.set(null);
   }
 
   normalizeTimestamp(value?: string): string {

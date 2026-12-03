@@ -143,7 +143,7 @@
     </div>
 
     <!-- Table Body -->
-    @if (!selectedStateId() || !selectedDistrictId() || !selectedBlockId() || !selectedGramPanchayatId()) {
+    @if (!selectedBlockId() && !selectedGramPanchayatId()) {
       <div class="p-6">
         <div class="gp-empty-state">
           <i class="fa-solid fa-filter mb-2 text-2xl text-gp-primary-600 dark:text-gp-primary-400"></i>
@@ -153,13 +153,11 @@
                 ? 'Select a State'
                 : !selectedDistrictId()
                   ? 'Select a District'
-                  : !selectedBlockId()
-                    ? 'Select a Block'
-                    : 'Select a Gram Panchayat'
+                  : 'Select a Block'
             }}
           </h3>
           <p class="mt-1 text-xs text-gp-ink-muted">
-            Choose State, District, Block, and Gram Panchayat from the dropdowns above to load villages.
+            Choose State, District, and Block (and optionally Gram Panchayat) from the dropdowns above to load villages.
           </p>
         </div>
       </div>
@@ -186,7 +184,7 @@
             @if (searchQuery()) {
               No village matched "{{ searchQuery() }}".
             } @else {
-              Click "Create Village" to add one under {{ selectedGramPanchayatName() }}.
+              Click "Create Village" to add one under {{ selectedGramPanchayatName() || selectedBlockName() }}.
             }
           </p>
         </div>
@@ -202,7 +200,7 @@
               <th>Infrastructure</th>
               <th>Crops &amp; Diseases</th>
               <th>Status</th>
-              <th class="w-24 text-right">Actions</th>
+              <th class="w-32 text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -214,7 +212,7 @@
                 <td>
                   <div class="font-display font-semibold text-gp-ink">{{ item.name }}</div>
                   <div class="text-[11px] text-gp-ink-muted">
-                    {{ item.gramPanchayat?.name || selectedGramPanchayatName() }}
+                    {{ item.gramPanchayat?.name || item.block?.name || selectedGramPanchayatName() || selectedBlockName() }}
                   </div>
                 </td>
                 <td class="whitespace-nowrap text-xs">
@@ -255,6 +253,16 @@
                 </td>
                 <td class="text-right">
                   <div class="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="openMapModal(item)"
+                      [disabled]="!hasGeojson(item)"
+                      aria-label="View village on map"
+                      [title]="hasGeojson(item) ? 'View on Map' : 'No GeoJSON boundary available'"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+                    >
+                      <i class="fa-solid fa-map-location-dot text-xs"></i>
+                    </button>
                     <button
                       type="button"
                       (click)="onEditVillage(item)"
@@ -336,5 +344,14 @@
     [isLoading]="isDeleting()"
     (confirmed)="confirmDeleteVillage()"
     (cancelled)="closeDeleteConfirm()"
+  />
+
+  <app-geojson-map-modal
+    [isOpen]="mapPreviewVillage() !== null"
+    [title]="mapPreviewVillage()?.name || 'Village Map'"
+    [subtitle]="mapPreviewVillage()?.gramPanchayat?.name || mapPreviewVillage()?.block?.name || selectedGramPanchayatName() || selectedBlockName()"
+    entityType="village"
+    [geojson]="mapPreviewVillage()?.geojson"
+    (closed)="closeMapModal()"
   />
 </div>

@@ -91,8 +91,10 @@ export class CreateVillage implements OnInit {
     if (this.initialDistrictId) this.districtId.set(this.initialDistrictId);
     if (this.initialBlockId) {
       this.blockId.set(this.initialBlockId);
-    } else if (existingRecord?.gramPanchayat?.blockId) {
-      this.blockId.set(existingRecord.gramPanchayat.blockId);
+    } else if (existingRecord?.blockId || existingRecord?.gramPanchayat?.blockId || existingRecord?.block?.id) {
+      this.blockId.set(
+        existingRecord.blockId || existingRecord.gramPanchayat?.blockId || existingRecord.block?.id || '',
+      );
     }
     if (this.initialGramPanchayatId) {
       this.gramPanchayatId.set(this.initialGramPanchayatId);
@@ -129,6 +131,10 @@ export class CreateVillage implements OnInit {
     }
 
     const id = this.route.snapshot.paramMap.get('id');
+    const queryBlockId = this.route.snapshot.queryParamMap.get('blockId');
+    if (queryBlockId) {
+      this.blockId.set(queryBlockId);
+    }
     const queryGpId = this.route.snapshot.queryParamMap.get('gramPanchayatId');
     if (queryGpId) {
       this.gramPanchayatId.set(queryGpId);
@@ -254,13 +260,15 @@ export class CreateVillage implements OnInit {
   }
 
   private populateForm(record: VillageRecord): void {
-    if (record.gramPanchayat?.blockId) {
-      this.blockId.set(record.gramPanchayat.blockId);
+    const resolvedBlockId =
+      record.blockId || record.gramPanchayat?.blockId || record.block?.id || this.initialBlockId || '';
+    if (resolvedBlockId) {
+      this.blockId.set(resolvedBlockId);
       if (this.gramPanchayatsDdl().length === 0) {
-        this.loadGramPanchayatsDropdown(record.gramPanchayat.blockId);
+        this.loadGramPanchayatsDropdown(resolvedBlockId);
       }
     }
-    this.gramPanchayatId.set(record.gramPanchayatId || this.initialGramPanchayatId || '');
+    this.gramPanchayatId.set(record.gramPanchayatId || '');
     this.villageName.set(record.name);
     this.malePopulation.set(record.malePopulation ?? 0);
     this.femalePopulation.set(record.femalePopulation ?? 0);
@@ -277,9 +285,14 @@ export class CreateVillage implements OnInit {
   }
 
   private fetchVillageForEdit(id: string): void {
-    if (!this.gramPanchayatId()) return;
+    if (!this.blockId() && !this.gramPanchayatId()) return;
     this.isLoadingRecord.set(true);
-    this.villageService.getVillageList(this.gramPanchayatId()).subscribe({
+    this.villageService
+      .getVillageList({
+        blockId: this.blockId() || undefined,
+        gramPanchayatId: this.gramPanchayatId() || undefined,
+      })
+      .subscribe({
       next: (res: any) => {
         this.isLoadingRecord.set(false);
         const list: VillageRecord[] = res?.body?.data || [];
@@ -353,11 +366,12 @@ export class CreateVillage implements OnInit {
 
   onSubmit(event: Event): void {
     event.preventDefault();
+    const selectedBlockId = this.blockId().trim();
     const selectedGpId = this.gramPanchayatId().trim();
     const trimmedName = this.villageName().trim();
 
-    if (!selectedGpId) {
-      this.formError.set('Please select a Gram Panchayat.');
+    if (!selectedBlockId && !selectedGpId) {
+      this.formError.set('Please select a Block or Gram Panchayat.');
       return;
     }
     if (!trimmedName) {
@@ -369,7 +383,8 @@ export class CreateVillage implements OnInit {
     this.isSubmitting.set(true);
 
     const payload: VillagePayload = {
-      gramPanchayatId: selectedGpId,
+      ...(selectedBlockId ? { blockId: selectedBlockId } : {}),
+      ...(selectedGpId ? { gramPanchayatId: selectedGpId } : {}),
       name: trimmedName,
       malePopulation: this.toNumber(this.malePopulation()),
       femalePopulation: this.toNumber(this.femalePopulation()),

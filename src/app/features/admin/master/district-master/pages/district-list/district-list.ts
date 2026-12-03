@@ -3,7 +3,9 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { DeleteConfirmation } from '../../../../../shared/components/delete-confirmation/delete-confirmation';
+import { GeoJsonMapModal } from '../../../../../shared/components/geojson-map-modal/geojson-map-modal';
 import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
+import { extractGeometriesFromAnyGeoJson } from '../../../../../shared/utils/geojson.utils';
 import {
   CommonService,
   StateDdlItem,
@@ -17,7 +19,7 @@ import { CreateDistrict } from '../create-district/create-district';
 
 @Component({
   selector: 'app-district-list',
-  imports: [CommonModule, DeleteConfirmation, SearchableSelect],
+  imports: [CommonModule, DeleteConfirmation, GeoJsonMapModal, SearchableSelect],
   templateUrl: './district-list.html',
   styleUrl: './district-list.scss',
 })
@@ -47,6 +49,7 @@ export class DistrictList implements OnInit, OnDestroy {
   // Shared DeleteConfirmation state
   protected readonly districtToDelete = signal<DistrictRecord | null>(null);
   protected readonly isDeleting = signal<boolean>(false);
+  protected readonly mapPreviewDistrict = signal<DistrictRecord | null>(null);
 
   protected readonly selectedStateName = computed(() => {
     const match = this.statesDdl().find((s) => this.getStateId(s) === this.selectedStateId());
@@ -250,6 +253,19 @@ export class DistrictList implements OnInit, OnDestroy {
 
   getStateName(item: StateDdlItem): string {
     return item.stateName || item.name || item.label || '';
+  }
+
+  hasGeojson(item: DistrictRecord): boolean {
+    return extractGeometriesFromAnyGeoJson(item.geojson).length > 0;
+  }
+
+  openMapModal(item: DistrictRecord): void {
+    if (!this.hasGeojson(item)) return;
+    this.mapPreviewDistrict.set(item);
+  }
+
+  closeMapModal(): void {
+    this.mapPreviewDistrict.set(null);
   }
 
   normalizeTimestamp(value?: string): string {

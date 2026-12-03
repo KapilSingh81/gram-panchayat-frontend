@@ -109,7 +109,7 @@
           searchPlaceholder="Search village..."
           [options]="villagesDdl()"
           [value]="selectedVillageId()"
-          [disabled]="!selectedGramPanchayatId()"
+          [disabled]="!selectedBlockId() && !selectedGramPanchayatId()"
           [loading]="isLoadingVillages()"
           loadingText="Loading villages..."
           triggerClass="h-10 py-1.5 text-xs sm:text-sm"

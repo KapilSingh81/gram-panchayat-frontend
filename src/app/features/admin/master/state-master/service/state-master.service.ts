@@ -16,6 +16,7 @@ export interface StateRecord {
   stateName: string;
   status: boolean;
   is_deleted: boolean;
+  geojson?: unknown;
   createdAt: string;
   updatedAt: string;
   country?: CountrySummary;

@@ -148,7 +148,7 @@
               <th>District Name</th>
               <th>State</th>
               <th>Status</th>
-              <th class="w-28 text-right">Actions</th>
+              <th class="w-36 text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -172,6 +172,16 @@
                 </td>
                 <td class="text-right">
                   <div class="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="openMapModal(item)"
+                      [disabled]="!hasGeojson(item)"
+                      aria-label="View district on map"
+                      [title]="hasGeojson(item) ? 'View on Map' : 'No GeoJSON boundary available'"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gp-border bg-gp-surface-alt text-gp-ink-muted transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+                    >
+                      <i class="fa-solid fa-map-location-dot text-xs"></i>
+                    </button>
                     <button
                       type="button"
                       (click)="onEditDistrict(item)"
@@ -253,5 +263,14 @@
     [isLoading]="isDeleting()"
     (confirmed)="confirmDeleteDistrict()"
     (cancelled)="closeDeleteConfirm()"
+  />
+
+  <app-geojson-map-modal
+    [isOpen]="mapPreviewDistrict() !== null"
+    [title]="mapPreviewDistrict()?.name || 'District Map'"
+    [subtitle]="mapPreviewDistrict()?.state?.stateName || selectedStateName()"
+    entityType="district"
+    [geojson]="mapPreviewDistrict()?.geojson"
+    (closed)="closeMapModal()"
   />
 </div>

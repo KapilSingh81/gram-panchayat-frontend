@@ -372,7 +372,9 @@
         </div>
 
         <div>
-          <label class="gp-label" for="villager-gp">Gram Panchayat</label>
+          <label class="gp-label" for="villager-gp">
+            Gram Panchayat <span class="text-[11px] font-normal text-gp-ink-muted">(Optional)</span>
+          </label>
           <app-searchable-select
             id="villager-gp"
             placeholder="Select GP"
@@ -394,7 +396,7 @@
             searchPlaceholder="Search village..."
             [options]="villagesDdl()"
             [value]="villageId()"
-            [disabled]="!gramPanchayatId()"
+            [disabled]="!blockId() && !gramPanchayatId()"
             [loading]="isLoadingVillages()"
             loadingText="Loading..."
             (valueChange)="villageId.set($event); formError.set(null)"
