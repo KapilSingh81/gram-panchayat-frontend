@@ -21,6 +21,7 @@ describe('VillageList', () => {
     const commonServiceStub = {
       getStateDropdown: () => of({ body: { success: true, data: [] } }),
       getDistrictDropdown: () => of({ body: { success: true, data: [] } }),
+      getSubDistrictDropdown: () => of({ body: { success: true, data: [] } }),
       getBlockDropdown: () => of({ body: { success: true, data: [] } }),
       getGramPanchayatDropdown: () => of({ body: { success: true, data: [] } }),
     };

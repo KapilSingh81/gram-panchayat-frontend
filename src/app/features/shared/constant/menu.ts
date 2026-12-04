@@ -34,6 +34,10 @@ export const ADMIN_MENU: AdminMenuItem[] = [
         path: '/user/master/district/list',
       },
       {
+        name: 'Sub-District Master',
+        path: '/user/master/sub-district/list',
+      },
+      {
         name: 'Block Master',
         path: '/user/master/block/list',
       },

@@ -14,6 +14,9 @@ export interface DistrictRecord {
   id: string;
   stateId: string;
   name: string;
+  district_code?: string | null;
+  districtCode?: string | null;
+  code?: string | null;
   status: boolean;
   is_deleted: boolean;
   geojson?: unknown;
@@ -31,6 +34,7 @@ export interface DistrictListResponse {
 export interface DistrictPayload {
   stateId: string;
   name: string;
+  district_code?: string;
   status: boolean;
 }
 

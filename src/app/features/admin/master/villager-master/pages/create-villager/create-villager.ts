@@ -9,6 +9,7 @@ import {
   DistrictDdlItem,
   GramPanchayatDdlItem,
   StateDdlItem,
+  SubDistrictDdlItem,
   VillageDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
@@ -41,11 +42,13 @@ export class CreateVillager implements OnInit {
   editData?: VillagerRecord | string;
   initialStateId?: string;
   initialDistrictId?: string;
+  initialSubDistrictId?: string;
   initialBlockId?: string;
   initialGramPanchayatId?: string;
   initialVillageId?: string;
   stateOptions?: StateDdlItem[];
   districtOptions?: DistrictDdlItem[];
+  subDistrictOptions?: SubDistrictDdlItem[];
   blockOptions?: BlockDdlItem[];
   gramPanchayatOptions?: GramPanchayatDdlItem[];
   villageOptions?: VillageDdlItem[];
@@ -74,6 +77,7 @@ export class CreateVillager implements OnInit {
   protected readonly editingVillagerId = signal<string | null>(null);
   protected readonly statesDdl = signal<StateDdlItem[]>([]);
   protected readonly districtsDdl = signal<DistrictDdlItem[]>([]);
+  protected readonly subDistrictsDdl = signal<SubDistrictDdlItem[]>([]);
   protected readonly blocksDdl = signal<BlockDdlItem[]>([]);
   protected readonly gramPanchayatsDdl = signal<GramPanchayatDdlItem[]>([]);
   protected readonly villagesDdl = signal<VillageDdlItem[]>([]);
@@ -99,6 +103,7 @@ export class CreateVillager implements OnInit {
 
   protected readonly stateId = signal<string>('');
   protected readonly districtId = signal<string>('');
+  protected readonly subDistrictId = signal<string>('');
   protected readonly blockId = signal<string>('');
   protected readonly gramPanchayatId = signal<string>('');
   protected readonly villageId = signal<string>('');
@@ -114,6 +119,7 @@ export class CreateVillager implements OnInit {
 
   protected readonly formError = signal<string | null>(null);
   protected readonly isLoadingDistricts = signal<boolean>(false);
+  protected readonly isLoadingSubDistricts = signal<boolean>(false);
   protected readonly isLoadingBlocks = signal<boolean>(false);
   protected readonly isLoadingGramPanchayats = signal<boolean>(false);
   protected readonly isLoadingVillages = signal<boolean>(false);
@@ -149,14 +155,25 @@ export class CreateVillager implements OnInit {
     }
     if (this.initialDistrictId) {
       this.districtId.set(this.initialDistrictId);
+      if (this.subDistrictOptions && this.subDistrictOptions.length > 0) {
+        this.subDistrictsDdl.set(this.subDistrictOptions);
+      } else {
+        this.loadSubDistrictsDropdown(this.initialDistrictId);
+      }
+    }
+    if (this.initialSubDistrictId) {
+      this.subDistrictId.set(this.initialSubDistrictId);
       if (this.blockOptions && this.blockOptions.length > 0) {
         this.blocksDdl.set(this.blockOptions);
       } else {
-        this.loadBlocksDropdown(this.initialDistrictId);
+        this.loadBlocksDropdown(this.initialSubDistrictId);
       }
     }
     if (this.initialBlockId) {
       this.blockId.set(this.initialBlockId);
+      if (this.blockOptions && this.blockOptions.length > 0 && this.blocksDdl().length === 0) {
+        this.blocksDdl.set(this.blockOptions);
+      }
       if (this.gramPanchayatOptions && this.gramPanchayatOptions.length > 0) {
         this.gramPanchayatsDdl.set(this.gramPanchayatOptions);
       } else {
@@ -221,13 +238,32 @@ export class CreateVillager implements OnInit {
     });
   }
 
-  private loadBlocksDropdown(districtId: string): void {
+  private loadSubDistrictsDropdown(districtId: string): void {
     if (!districtId) {
+      this.subDistrictsDdl.set([]);
+      return;
+    }
+    this.isLoadingSubDistricts.set(true);
+    this.commonService.getSubDistrictDropdown(districtId).subscribe({
+      next: (res: any) => {
+        this.isLoadingSubDistricts.set(false);
+        const list = res?.body?.data;
+        this.subDistrictsDdl.set(Array.isArray(list) ? list : []);
+      },
+      error: () => {
+        this.isLoadingSubDistricts.set(false);
+        this.subDistrictsDdl.set([]);
+      },
+    });
+  }
+
+  private loadBlocksDropdown(subDistrictId: string): void {
+    if (!subDistrictId) {
       this.blocksDdl.set([]);
       return;
     }
     this.isLoadingBlocks.set(true);
-    this.commonService.getBlockDropdown(districtId).subscribe({
+    this.commonService.getBlockDropdown(subDistrictId).subscribe({
       next: (res: any) => {
         this.isLoadingBlocks.set(false);
         const list = res?.body?.data;
@@ -302,6 +338,7 @@ export class CreateVillager implements OnInit {
   private populateForm(record: VillagerRecord): void {
     const resolvedStateId = record.stateId || record.state?.id || '';
     const resolvedDistrictId = record.districtId || record.district?.id || '';
+    const resolvedSubDistrictId = record.subDistrictId || record.subDistrict?.id || '';
     const resolvedBlockId = record.blockId || record.block?.id || '';
     const resolvedGpId = record.gramPanchayatId || record.gramPanchayat?.id || '';
     const resolvedVillageId = record.villageId || record.village?.id || '';
@@ -326,6 +363,7 @@ export class CreateVillager implements OnInit {
 
     this.stateId.set(resolvedStateId);
     this.districtId.set(resolvedDistrictId);
+    this.subDistrictId.set(resolvedSubDistrictId);
     this.blockId.set(resolvedBlockId);
     this.gramPanchayatId.set(resolvedGpId);
     this.villageId.set(resolvedVillageId);
@@ -339,7 +377,8 @@ export class CreateVillager implements OnInit {
     this.status.set(record.status ?? true);
 
     if (resolvedStateId) this.loadDistrictsDropdown(resolvedStateId);
-    if (resolvedDistrictId) this.loadBlocksDropdown(resolvedDistrictId);
+    if (resolvedDistrictId) this.loadSubDistrictsDropdown(resolvedDistrictId);
+    if (resolvedSubDistrictId) this.loadBlocksDropdown(resolvedSubDistrictId);
     if (resolvedBlockId) this.loadGramPanchayatsDropdown(resolvedBlockId);
     if (resolvedBlockId || resolvedGpId) {
       this.loadVillagesDropdown({
@@ -352,9 +391,11 @@ export class CreateVillager implements OnInit {
   onStateChange(value: string): void {
     this.stateId.set(value);
     this.districtId.set('');
+    this.subDistrictId.set('');
     this.blockId.set('');
     this.gramPanchayatId.set('');
     this.villageId.set('');
+    this.subDistrictsDdl.set([]);
     this.blocksDdl.set([]);
     this.gramPanchayatsDdl.set([]);
     this.villagesDdl.set([]);
@@ -364,6 +405,19 @@ export class CreateVillager implements OnInit {
 
   onDistrictChange(value: string): void {
     this.districtId.set(value);
+    this.subDistrictId.set('');
+    this.blockId.set('');
+    this.gramPanchayatId.set('');
+    this.villageId.set('');
+    this.blocksDdl.set([]);
+    this.gramPanchayatsDdl.set([]);
+    this.villagesDdl.set([]);
+    this.formError.set(null);
+    this.loadSubDistrictsDropdown(value);
+  }
+
+  onSubDistrictChange(value: string): void {
+    this.subDistrictId.set(value);
     this.blockId.set('');
     this.gramPanchayatId.set('');
     this.villageId.set('');
@@ -478,6 +532,7 @@ export class CreateVillager implements OnInit {
 
     if (!this.stateId()) return 'Please select a state.';
     if (!this.districtId()) return 'Please select a district.';
+    if (!this.subDistrictId() && !this.blockId()) return 'Please select a sub-district.';
     if (!this.blockId() && !this.gramPanchayatId()) {
       return 'Please select a Block or Gram Panchayat.';
     }
@@ -522,6 +577,9 @@ export class CreateVillager implements OnInit {
 
     fd.append('stateId', this.stateId());
     fd.append('districtId', this.districtId());
+    if (this.subDistrictId()) {
+      fd.append('subDistrictId', this.subDistrictId());
+    }
     fd.append('blockId', this.blockId());
     if (this.gramPanchayatId()) {
       fd.append('gramPanchayatId', this.gramPanchayatId());

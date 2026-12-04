@@ -36,6 +36,7 @@ export class CreateState implements OnInit {
   protected readonly countryId = signal<string>(this.defaultCountryId);
   protected readonly countryLabel = signal<string>('India (IN)');
   protected readonly stateName = signal<string>('');
+  protected readonly stateCode = signal<string>('');
   protected readonly status = signal<boolean>(true);
   protected readonly formError = signal<string | null>(null);
   protected readonly isLoadingRecord = signal<boolean>(false);
@@ -84,6 +85,7 @@ export class CreateState implements OnInit {
       this.countryLabel.set(`${record.country.name} (${record.country.countryCode})`);
     }
     this.stateName.set(record.stateName);
+    this.stateCode.set(record.state_code ?? record.stateCode ?? record.code ?? '');
     this.status.set(record.status);
   }
 
@@ -120,6 +122,7 @@ export class CreateState implements OnInit {
   onSubmit(event: Event): void {
     event.preventDefault();
     const trimmedName = this.stateName().trim();
+    const trimmedCode = this.stateCode().trim();
     if (!trimmedName) {
       this.formError.set('State name is required.');
       return;
@@ -131,6 +134,7 @@ export class CreateState implements OnInit {
     const payload: StatePayload = {
       countryId: this.countryId(),
       stateName: trimmedName,
+      ...(trimmedCode ? { state_code: trimmedCode } : {}),
       status: this.status(),
     };
 

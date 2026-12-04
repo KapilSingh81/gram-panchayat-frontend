@@ -11,6 +11,7 @@ const MOCK_OVERVIEW: DashboardOverviewData = {
     countryId: null,
     stateId: null,
     districtId: null,
+    subDistrictId: null,
     blockId: null,
     gramPanchayatId: null,
     villageId: null,
@@ -18,6 +19,7 @@ const MOCK_OVERVIEW: DashboardOverviewData = {
     breadcrumb: {
       state: null,
       district: null,
+      subDistrict: null,
       block: null,
       gramPanchayat: null,
       village: null,
@@ -27,12 +29,14 @@ const MOCK_OVERVIEW: DashboardOverviewData = {
     countries: 1,
     states: 2,
     districts: 10,
+    subDistricts: 20,
     blocks: 35,
     gramPanchayats: 120,
     villages: 450,
     geoCoverage: {
       statesWithGeojson: 2,
       districtsWithGeojson: 8,
+      subDistrictsWithGeojson: 15,
       blocksWithGeojson: 20,
       villagesWithGeojson: 100,
     },
@@ -64,7 +68,9 @@ const MOCK_OVERVIEW: DashboardOverviewData = {
     {
       id: 'st-1',
       name: 'Uttarakhand',
+      state_code: '05',
       districtCount: 5,
+      subDistrictCount: 12,
       blockCount: 20,
       villageCount: 250,
       totalPopulation: 18000,
@@ -144,6 +150,7 @@ describe('Dashboard', () => {
       getStateDropdown: () =>
         of({ body: { success: true, data: [{ id: 'st-1', stateName: 'Uttarakhand' }] } }),
       getDistrictDropdown: () => of({ body: { success: true, data: [] } }),
+      getSubDistrictDropdown: () => of({ body: { success: true, data: [] } }),
       getBlockDropdown: () => of({ body: { success: true, data: [] } }),
       getGramPanchayatDropdown: () => of({ body: { success: true, data: [] } }),
       getVillageDropdown: () => of({ body: { success: true, data: [] } }),
@@ -171,19 +178,25 @@ describe('Dashboard', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Uttarakhand');
+    expect(text).toContain('05');
     expect(text).toContain('450');
     expect(text).toContain('Ramesh Negi');
   });
 
-  it('should reload overview when drilling down into a state and load map layer when switched', () => {
+  it('should reload overview when drilling down into state/sub-district and load map layer when switched', () => {
     component.onStateChange('st-1');
     expect(dashboardServiceSpy.getOverview).toHaveBeenCalledWith(
       expect.objectContaining({ stateId: 'st-1', includeMap: true }),
     );
 
+    component.onSubDistrictChange('sd-1');
+    expect(dashboardServiceSpy.getOverview).toHaveBeenCalledWith(
+      expect.objectContaining({ subDistrictId: 'sd-1', includeMap: true }),
+    );
+
     component.onMapLevelChange('district');
     expect(dashboardServiceSpy.getMap).toHaveBeenCalledWith(
-      expect.objectContaining({ level: 'district', stateId: 'st-1' }),
+      expect.objectContaining({ level: 'district', stateId: 'st-1', subDistrictId: 'sd-1' }),
     );
   });
 });

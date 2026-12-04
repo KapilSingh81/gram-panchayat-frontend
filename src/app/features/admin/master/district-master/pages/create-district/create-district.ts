@@ -40,6 +40,7 @@ export class CreateDistrict implements OnInit {
   protected readonly statesDdl = signal<StateDdlItem[]>([]);
   protected readonly stateId = signal<string>('');
   protected readonly districtName = signal<string>('');
+  protected readonly districtCode = signal<string>('');
   protected readonly status = signal<boolean>(true);
   protected readonly formError = signal<string | null>(null);
   protected readonly isLoadingRecord = signal<boolean>(false);
@@ -99,6 +100,7 @@ export class CreateDistrict implements OnInit {
   private populateForm(record: DistrictRecord): void {
     this.stateId.set(record.stateId || this.initialStateId || '');
     this.districtName.set(record.name);
+    this.districtCode.set(record.district_code ?? record.districtCode ?? record.code ?? '');
     this.status.set(record.status);
   }
 
@@ -144,6 +146,7 @@ export class CreateDistrict implements OnInit {
     event.preventDefault();
     const selectedStateId = this.stateId().trim();
     const trimmedName = this.districtName().trim();
+    const trimmedCode = this.districtCode().trim();
 
     if (!selectedStateId) {
       this.formError.set('Please select a state.');
@@ -160,6 +163,7 @@ export class CreateDistrict implements OnInit {
     const payload: DistrictPayload = {
       stateId: selectedStateId,
       name: trimmedName,
+      ...(trimmedCode ? { district_code: trimmedCode } : {}),
       status: this.status(),
     };
 

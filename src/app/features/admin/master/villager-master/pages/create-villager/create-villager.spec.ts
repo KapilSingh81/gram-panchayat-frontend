@@ -16,6 +16,7 @@ describe('CreateVillager', () => {
     const commonServiceStub = {
       getStateDropdown: () => of({ body: { success: true, data: [{ id: 's-1', stateName: 'Uttarakhand' }] } }),
       getDistrictDropdown: () => of({ body: { success: true, data: [{ id: 'd-1', name: 'Dehradun' }] } }),
+      getSubDistrictDropdown: () => of({ body: { success: true, data: [{ id: 'sd-1', name: 'Dehradun Tehsil' }] } }),
       getBlockDropdown: () => of({ body: { success: true, data: [{ id: 'b-1', name: 'Raipur' }] } }),
       getGramPanchayatDropdown: () => of({ body: { success: true, data: [{ id: 'gp-1', name: 'Asthal' }] } }),
       getVillageDropdown: () => of({ body: { success: true, data: [{ id: 'v-1', name: 'Bajhet' }] } }),
@@ -70,7 +71,7 @@ describe('CreateVillager', () => {
     expect(fd.get('villageIds')).toBeNull();
   });
 
-  it('should pre-select all 5 location dropdowns when editing villager', () => {
+  it('should pre-select all 6 location dropdowns when editing villager', () => {
     const editFixture = TestBed.createComponent(CreateVillager);
     const editComp = editFixture.componentInstance;
     editComp.editData = {
@@ -87,6 +88,7 @@ describe('CreateVillager', () => {
       phoneNumber: '9876543210',
       stateId: 's-1',
       districtId: 'd-1',
+      subDistrictId: 'sd-1',
       blockId: 'b-1',
       gramPanchayatId: 'gp-1',
       villageId: 'v-1',
@@ -97,6 +99,7 @@ describe('CreateVillager', () => {
 
     expect(editComp['stateId']()).toBe('s-1');
     expect(editComp['districtId']()).toBe('d-1');
+    expect(editComp['subDistrictId']()).toBe('sd-1');
     expect(editComp['blockId']()).toBe('b-1');
     expect(editComp['gramPanchayatId']()).toBe('gp-1');
     expect(editComp['villageId']()).toBe('v-1');

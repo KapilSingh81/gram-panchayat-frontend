@@ -23,4 +23,24 @@ describe('CreateState', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should populate state_code when editing', async () => {
+    const editFixture = TestBed.createComponent(CreateState);
+    const editComp = editFixture.componentInstance;
+    editComp.editData = {
+      id: 'state-1',
+      countryId: 'c-1',
+      stateName: 'Uttarakhand',
+      state_code: '05',
+      status: true,
+      is_deleted: false,
+      createdAt: '',
+      updatedAt: '',
+    };
+    editFixture.detectChanges();
+    await editFixture.whenStable();
+
+    const codeInput = editFixture.nativeElement.querySelector('#state-code') as HTMLInputElement;
+    expect(codeInput.value).toBe('05');
+  });
 });

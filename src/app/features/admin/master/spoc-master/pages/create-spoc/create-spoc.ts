@@ -9,6 +9,7 @@ import {
   DistrictDdlItem,
   GramPanchayatDdlItem,
   StateDdlItem,
+  SubDistrictDdlItem,
   VillageDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
@@ -41,10 +42,12 @@ export class CreateSpoc implements OnInit {
   editData?: SpocRecord | string;
   initialStateId?: string;
   initialDistrictId?: string;
+  initialSubDistrictId?: string;
   initialBlockId?: string;
   initialGramPanchayatId?: string;
   stateOptions?: StateDdlItem[];
   districtOptions?: DistrictDdlItem[];
+  subDistrictOptions?: SubDistrictDdlItem[];
   blockOptions?: BlockDdlItem[];
   gramPanchayatOptions?: GramPanchayatDdlItem[];
   @Output() mapdata = new EventEmitter<boolean>();
@@ -54,6 +57,7 @@ export class CreateSpoc implements OnInit {
   protected readonly editingSpocId = signal<string | null>(null);
   protected readonly statesDdl = signal<StateDdlItem[]>([]);
   protected readonly districtsDdl = signal<DistrictDdlItem[]>([]);
+  protected readonly subDistrictsDdl = signal<SubDistrictDdlItem[]>([]);
   protected readonly blocksDdl = signal<BlockDdlItem[]>([]);
   protected readonly gramPanchayatsDdl = signal<GramPanchayatDdlItem[]>([]);
   protected readonly villagesDdl = signal<VillageDdlItem[]>([]);
@@ -69,6 +73,7 @@ export class CreateSpoc implements OnInit {
   protected readonly spocType = signal<SpocType>('SINGLE');
   protected readonly stateId = signal<string>('');
   protected readonly districtId = signal<string>('');
+  protected readonly subDistrictId = signal<string>('');
   protected readonly blockId = signal<string>('');
   protected readonly gramPanchayatId = signal<string>('');
   protected readonly villageIds = signal<string[]>([]);
@@ -76,6 +81,7 @@ export class CreateSpoc implements OnInit {
 
   protected readonly formError = signal<string | null>(null);
   protected readonly isLoadingDistricts = signal<boolean>(false);
+  protected readonly isLoadingSubDistricts = signal<boolean>(false);
   protected readonly isLoadingBlocks = signal<boolean>(false);
   protected readonly isLoadingGramPanchayats = signal<boolean>(false);
   protected readonly isLoadingVillages = signal<boolean>(false);
@@ -119,14 +125,25 @@ export class CreateSpoc implements OnInit {
     }
     if (this.initialDistrictId) {
       this.districtId.set(this.initialDistrictId);
+      if (this.subDistrictOptions && this.subDistrictOptions.length > 0) {
+        this.subDistrictsDdl.set(this.subDistrictOptions);
+      } else {
+        this.loadSubDistrictsDropdown(this.initialDistrictId);
+      }
+    }
+    if (this.initialSubDistrictId) {
+      this.subDistrictId.set(this.initialSubDistrictId);
       if (this.blockOptions && this.blockOptions.length > 0) {
         this.blocksDdl.set(this.blockOptions);
       } else {
-        this.loadBlocksDropdown(this.initialDistrictId);
+        this.loadBlocksDropdown(this.initialSubDistrictId);
       }
     }
     if (this.initialBlockId) {
       this.blockId.set(this.initialBlockId);
+      if (this.blockOptions && this.blockOptions.length > 0 && this.blocksDdl().length === 0) {
+        this.blocksDdl.set(this.blockOptions);
+      }
       if (this.gramPanchayatOptions && this.gramPanchayatOptions.length > 0) {
         this.gramPanchayatsDdl.set(this.gramPanchayatOptions);
       } else {
@@ -186,13 +203,32 @@ export class CreateSpoc implements OnInit {
     });
   }
 
-  private loadBlocksDropdown(districtId: string): void {
+  private loadSubDistrictsDropdown(districtId: string): void {
     if (!districtId) {
+      this.subDistrictsDdl.set([]);
+      return;
+    }
+    this.isLoadingSubDistricts.set(true);
+    this.commonService.getSubDistrictDropdown(districtId).subscribe({
+      next: (res: any) => {
+        this.isLoadingSubDistricts.set(false);
+        const list = res?.body?.data;
+        this.subDistrictsDdl.set(Array.isArray(list) ? list : []);
+      },
+      error: () => {
+        this.isLoadingSubDistricts.set(false);
+        this.subDistrictsDdl.set([]);
+      },
+    });
+  }
+
+  private loadBlocksDropdown(subDistrictId: string): void {
+    if (!subDistrictId) {
       this.blocksDdl.set([]);
       return;
     }
     this.isLoadingBlocks.set(true);
-    this.commonService.getBlockDropdown(districtId).subscribe({
+    this.commonService.getBlockDropdown(subDistrictId).subscribe({
       next: (res: any) => {
         this.isLoadingBlocks.set(false);
         const list = res?.body?.data;
@@ -267,6 +303,7 @@ export class CreateSpoc implements OnInit {
   private populateForm(record: SpocRecord): void {
     const resolvedStateId = record.stateId || record.state?.id || '';
     const resolvedDistrictId = record.districtId || record.district?.id || '';
+    const resolvedSubDistrictId = record.subDistrictId || record.subDistrict?.id || '';
     const resolvedBlockId = record.blockId || record.block?.id || '';
     const resolvedGpId = record.gramPanchayatId || record.gramPanchayat?.id || '';
     const resolvedVillageIds =
@@ -283,6 +320,7 @@ export class CreateSpoc implements OnInit {
     this.spocType.set(record.spocType === 'MULTIPLE' ? 'MULTIPLE' : 'SINGLE');
     this.stateId.set(resolvedStateId);
     this.districtId.set(resolvedDistrictId);
+    this.subDistrictId.set(resolvedSubDistrictId);
     this.blockId.set(resolvedBlockId);
     this.gramPanchayatId.set(resolvedGpId);
     this.villageIds.set(resolvedVillageIds);
@@ -291,7 +329,8 @@ export class CreateSpoc implements OnInit {
     this.confirmPassword.set('');
 
     if (resolvedStateId) this.loadDistrictsDropdown(resolvedStateId);
-    if (resolvedDistrictId) this.loadBlocksDropdown(resolvedDistrictId);
+    if (resolvedDistrictId) this.loadSubDistrictsDropdown(resolvedDistrictId);
+    if (resolvedSubDistrictId) this.loadBlocksDropdown(resolvedSubDistrictId);
     if (resolvedBlockId) this.loadGramPanchayatsDropdown(resolvedBlockId);
     if (resolvedBlockId || resolvedGpId) {
       this.loadVillagesDropdown({
@@ -312,9 +351,11 @@ export class CreateSpoc implements OnInit {
   onStateChange(value: string): void {
     this.stateId.set(value);
     this.districtId.set('');
+    this.subDistrictId.set('');
     this.blockId.set('');
     this.gramPanchayatId.set('');
     this.villageIds.set([]);
+    this.subDistrictsDdl.set([]);
     this.blocksDdl.set([]);
     this.gramPanchayatsDdl.set([]);
     this.villagesDdl.set([]);
@@ -324,6 +365,19 @@ export class CreateSpoc implements OnInit {
 
   onDistrictChange(value: string): void {
     this.districtId.set(value);
+    this.subDistrictId.set('');
+    this.blockId.set('');
+    this.gramPanchayatId.set('');
+    this.villageIds.set([]);
+    this.blocksDdl.set([]);
+    this.gramPanchayatsDdl.set([]);
+    this.villagesDdl.set([]);
+    this.formError.set(null);
+    this.loadSubDistrictsDropdown(value);
+  }
+
+  onSubDistrictChange(value: string): void {
+    this.subDistrictId.set(value);
     this.blockId.set('');
     this.gramPanchayatId.set('');
     this.villageIds.set([]);
@@ -427,6 +481,7 @@ export class CreateSpoc implements OnInit {
 
     if (!this.stateId()) return 'Please select a state.';
     if (!this.districtId()) return 'Please select a district.';
+    if (!this.subDistrictId() && !this.blockId()) return 'Please select a sub-district.';
     if (!this.blockId() && !this.gramPanchayatId()) {
       return 'Please select a Block or Gram Panchayat.';
     }
@@ -454,6 +509,7 @@ export class CreateSpoc implements OnInit {
       spocType: this.spocType(),
       stateId: this.stateId(),
       districtId: this.districtId(),
+      ...(this.subDistrictId() ? { subDistrictId: this.subDistrictId() } : {}),
       blockId: this.blockId(),
       ...(this.gramPanchayatId() ? { gramPanchayatId: this.gramPanchayatId() } : {}),
       villageIds: [...this.villageIds()],
@@ -471,6 +527,7 @@ export class CreateSpoc implements OnInit {
       spocType: this.spocType(),
       stateId: this.stateId(),
       districtId: this.districtId(),
+      ...(this.subDistrictId() ? { subDistrictId: this.subDistrictId() } : {}),
       blockId: this.blockId(),
       ...(this.gramPanchayatId() ? { gramPanchayatId: this.gramPanchayatId() } : {}),
       villageIds: [...this.villageIds()],

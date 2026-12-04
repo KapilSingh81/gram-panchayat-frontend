@@ -15,6 +15,10 @@ export const routes: Routes = [
     loadChildren: () => import('./district-master/district.routes').then((m) => m.routes),
   },
   {
+    path: 'sub-district',
+    loadChildren: () => import('./sub-district-master/sub-district.routes').then((m) => m.routes),
+  },
+  {
     path: 'block',
     loadChildren: () => import('./block-master/block.routes').then((m) => m.routes),
   },

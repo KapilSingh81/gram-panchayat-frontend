@@ -8,6 +8,7 @@ import {
   CommonService,
   DistrictDdlItem,
   StateDdlItem,
+  SubDistrictDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
 import {
@@ -34,9 +35,11 @@ export class CreateGramPanchayat implements OnInit {
   editData?: GramPanchayatRecord | string;
   initialStateId?: string;
   initialDistrictId?: string;
+  initialSubDistrictId?: string;
   initialBlockId?: string;
   stateOptions?: StateDdlItem[];
   districtOptions?: DistrictDdlItem[];
+  subDistrictOptions?: SubDistrictDdlItem[];
   blockOptions?: BlockDdlItem[];
   @Output() mapdata = new EventEmitter<boolean>();
 
@@ -45,16 +48,19 @@ export class CreateGramPanchayat implements OnInit {
   protected readonly editingGpId = signal<string | null>(null);
   protected readonly statesDdl = signal<StateDdlItem[]>([]);
   protected readonly districtsDdl = signal<DistrictDdlItem[]>([]);
+  protected readonly subDistrictsDdl = signal<SubDistrictDdlItem[]>([]);
   protected readonly blocksDdl = signal<BlockDdlItem[]>([]);
 
   protected readonly stateId = signal<string>('');
   protected readonly districtId = signal<string>('');
+  protected readonly subDistrictId = signal<string>('');
   protected readonly blockId = signal<string>('');
   protected readonly gramPanchayatName = signal<string>('');
   protected readonly status = signal<boolean>(true);
 
   protected readonly formError = signal<string | null>(null);
   protected readonly isLoadingDistricts = signal<boolean>(false);
+  protected readonly isLoadingSubDistricts = signal<boolean>(false);
   protected readonly isLoadingBlocks = signal<boolean>(false);
   protected readonly isLoadingRecord = signal<boolean>(false);
   protected readonly isSubmitting = signal<boolean>(false);
@@ -71,8 +77,15 @@ export class CreateGramPanchayat implements OnInit {
     }
     if (this.initialDistrictId) {
       this.districtId.set(this.initialDistrictId);
-    } else if (existingRecord?.block?.districtId) {
-      this.districtId.set(existingRecord.block.districtId);
+    } else if (existingRecord?.block?.subDistrict?.districtId || existingRecord?.block?.districtId) {
+      this.districtId.set(
+        existingRecord.block.subDistrict?.districtId || existingRecord.block.districtId || '',
+      );
+    }
+    if (this.initialSubDistrictId) {
+      this.subDistrictId.set(this.initialSubDistrictId);
+    } else if (existingRecord?.block?.subDistrictId) {
+      this.subDistrictId.set(existingRecord.block.subDistrictId);
     }
     if (this.initialBlockId) {
       this.blockId.set(this.initialBlockId);
@@ -90,10 +103,16 @@ export class CreateGramPanchayat implements OnInit {
       this.loadDistrictsDropdown(this.stateId());
     }
 
+    if (this.subDistrictOptions && this.subDistrictOptions.length > 0) {
+      this.subDistrictsDdl.set(this.subDistrictOptions);
+    } else if (this.districtId()) {
+      this.loadSubDistrictsDropdown(this.districtId());
+    }
+
     if (this.blockOptions && this.blockOptions.length > 0) {
       this.blocksDdl.set(this.blockOptions);
-    } else if (this.districtId()) {
-      this.loadBlocksDropdown(this.districtId());
+    } else if (this.subDistrictId()) {
+      this.loadBlocksDropdown(this.subDistrictId());
     }
 
     if (existingRecord) {
@@ -135,6 +154,8 @@ export class CreateGramPanchayat implements OnInit {
     if (!stateId) {
       this.districtsDdl.set([]);
       this.districtId.set('');
+      this.subDistrictsDdl.set([]);
+      this.subDistrictId.set('');
       this.blocksDdl.set([]);
       this.blockId.set('');
       return;
@@ -158,15 +179,38 @@ export class CreateGramPanchayat implements OnInit {
     });
   }
 
-  private loadBlocksDropdown(districtId: string): void {
+  private loadSubDistrictsDropdown(districtId: string): void {
     if (!districtId) {
+      this.subDistrictsDdl.set([]);
+      this.subDistrictId.set('');
+      this.blocksDdl.set([]);
+      this.blockId.set('');
+      return;
+    }
+
+    this.isLoadingSubDistricts.set(true);
+    this.commonService.getSubDistrictDropdown(districtId).subscribe({
+      next: (res: any) => {
+        this.isLoadingSubDistricts.set(false);
+        const list = res?.body?.data;
+        this.subDistrictsDdl.set(Array.isArray(list) ? list : []);
+      },
+      error: () => {
+        this.isLoadingSubDistricts.set(false);
+        this.subDistrictsDdl.set([]);
+      },
+    });
+  }
+
+  private loadBlocksDropdown(subDistrictId: string): void {
+    if (!subDistrictId) {
       this.blocksDdl.set([]);
       this.blockId.set('');
       return;
     }
 
     this.isLoadingBlocks.set(true);
-    this.commonService.getBlockDropdown(districtId).subscribe({
+    this.commonService.getBlockDropdown(subDistrictId).subscribe({
       next: (res: any) => {
         this.isLoadingBlocks.set(false);
         const list = res?.body?.data;
@@ -186,7 +230,9 @@ export class CreateGramPanchayat implements OnInit {
   onStateChange(newStateId: string): void {
     this.stateId.set(newStateId);
     this.districtId.set('');
+    this.subDistrictId.set('');
     this.blockId.set('');
+    this.subDistrictsDdl.set([]);
     this.blocksDdl.set([]);
     this.formError.set(null);
     this.loadDistrictsDropdown(newStateId);
@@ -194,16 +240,35 @@ export class CreateGramPanchayat implements OnInit {
 
   onDistrictChange(newDistrictId: string): void {
     this.districtId.set(newDistrictId);
+    this.subDistrictId.set('');
+    this.blockId.set('');
+    this.blocksDdl.set([]);
+    this.formError.set(null);
+    this.loadSubDistrictsDropdown(newDistrictId);
+  }
+
+  onSubDistrictChange(newSubDistrictId: string): void {
+    this.subDistrictId.set(newSubDistrictId);
     this.blockId.set('');
     this.formError.set(null);
-    this.loadBlocksDropdown(newDistrictId);
+    this.loadBlocksDropdown(newSubDistrictId);
   }
 
   private populateForm(record: GramPanchayatRecord): void {
-    if (record.block?.districtId) {
-      this.districtId.set(record.block.districtId);
+    const resolvedDistrictId =
+      record.block?.subDistrict?.districtId || record.block?.districtId || this.initialDistrictId || '';
+    if (resolvedDistrictId) {
+      this.districtId.set(resolvedDistrictId);
+      if (this.subDistrictsDdl().length === 0) {
+        this.loadSubDistrictsDropdown(resolvedDistrictId);
+      }
+    }
+    const resolvedSubDistrictId =
+      record.block?.subDistrictId || this.initialSubDistrictId || '';
+    if (resolvedSubDistrictId) {
+      this.subDistrictId.set(resolvedSubDistrictId);
       if (this.blocksDdl().length === 0) {
-        this.loadBlocksDropdown(record.block.districtId);
+        this.loadBlocksDropdown(resolvedSubDistrictId);
       }
     }
     this.blockId.set(record.blockId || this.initialBlockId || '');

@@ -83,20 +83,35 @@
         />
       </div>
 
-      <div>
-        <label class="gp-label" for="district-name">District Name</label>
-        <input
-          id="district-name"
-          type="text"
-          [value]="districtName()"
-          (input)="districtName.set($any($event.target).value); formError.set(null)"
-          placeholder="e.g. Dehradun"
-          class="gp-input"
-        />
-        @if (formError()) {
-          <p class="gp-error-text">{{ formError() }}</p>
-        }
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="district-name">District Name</label>
+          <input
+            id="district-name"
+            type="text"
+            [value]="districtName()"
+            (input)="districtName.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. Dehradun"
+            class="gp-input"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="district-code">District Code</label>
+          <input
+            id="district-code"
+            type="text"
+            [value]="districtCode()"
+            (input)="districtCode.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. 056"
+            class="gp-input font-mono"
+          />
+        </div>
       </div>
+
+      @if (formError()) {
+        <p class="gp-error-text">{{ formError() }}</p>
+      }
 
       <div>
         <label class="gp-label" for="district-status">Status</label>

@@ -259,6 +259,21 @@
         </div>
 
         <div>
+          <label class="gp-label" for="spoc-sub-district">Sub-District</label>
+          <app-searchable-select
+            id="spoc-sub-district"
+            placeholder="Select Sub-District"
+            searchPlaceholder="Search sub-district..."
+            [options]="subDistrictsDdl()"
+            [value]="subDistrictId()"
+            [disabled]="!districtId()"
+            [loading]="isLoadingSubDistricts()"
+            loadingText="Loading sub-districts..."
+            (valueChange)="onSubDistrictChange($event)"
+          />
+        </div>
+
+        <div>
           <label class="gp-label" for="spoc-block">Block</label>
           <app-searchable-select
             id="spoc-block"
@@ -266,7 +281,7 @@
             searchPlaceholder="Search block..."
             [options]="blocksDdl()"
             [value]="blockId()"
-            [disabled]="!districtId()"
+            [disabled]="!subDistrictId()"
             [loading]="isLoadingBlocks()"
             loadingText="Loading blocks..."
             (valueChange)="onBlockChange($event)"

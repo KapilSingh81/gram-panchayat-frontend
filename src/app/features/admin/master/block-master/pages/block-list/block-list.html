@@ -9,10 +9,10 @@
       </div>
       <h1 class="gp-page-title">Block Master</h1>
       <p class="gp-page-subtitle">
-        @if (selectedDistrictName() && selectedStateName()) {
-          Manage blocks under {{ selectedDistrictName() }}, {{ selectedStateName() }}
+        @if (selectedSubDistrictName() && selectedDistrictName()) {
+          Manage blocks under {{ selectedSubDistrictName() }}, {{ selectedDistrictName() }}
         } @else {
-          Select a state and district to view and manage blocks
+          Select a state, district, and sub-district to view and manage blocks
         }
       </p>
     </div>
@@ -21,7 +21,7 @@
       <button
         type="button"
         (click)="loadBlocks()"
-        [disabled]="isLoading() || !selectedDistrictId()"
+        [disabled]="isLoading() || !selectedSubDistrictId()"
         class="gp-btn gp-btn-secondary gp-btn-sm"
         title="Refresh block list"
       >
@@ -52,13 +52,15 @@
     </div>
   }
 
-  <!-- State & District Filters + Search + Block List Table + Paging -->
+  <!-- State, District & Sub-District Filters + Search + Block List Table + Paging -->
   <section class="gp-table-wrapper">
-    <!-- Toolbar: State Dropdown, District Dropdown, Search & Page Size -->
-    <div class="flex flex-col gap-3 border-b border-gp-border bg-gp-surface px-5 py-4 xl:flex-row xl:items-center xl:justify-between">
+    <!-- Toolbar -->
+    <div
+      class="flex flex-col gap-3 border-b border-gp-border bg-gp-surface px-5 py-4 xl:flex-row xl:items-center xl:justify-between"
+    >
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <!-- State DDL Filter -->
-        <div class="w-full sm:w-48">
+        <div class="w-full sm:w-44">
           <app-searchable-select
             ariaLabel="Filter by state"
             placeholder="Select State"
@@ -73,7 +75,7 @@
         </div>
 
         <!-- District DDL Filter -->
-        <div class="w-full sm:w-48">
+        <div class="w-full sm:w-44">
           <app-searchable-select
             ariaLabel="Filter by district"
             placeholder="Select District"
@@ -88,14 +90,32 @@
           />
         </div>
 
+        <!-- Sub-District DDL Filter -->
+        <div class="w-full sm:w-48">
+          <app-searchable-select
+            ariaLabel="Filter by sub-district"
+            placeholder="Select Sub-District"
+            searchPlaceholder="Search sub-district..."
+            [options]="subDistrictsDdl()"
+            [value]="selectedSubDistrictId()"
+            [disabled]="!selectedDistrictId()"
+            [loading]="isLoadingSubDistricts()"
+            loadingText="Loading sub-districts..."
+            triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+            (valueChange)="onSubDistrictChange($event)"
+          />
+        </div>
+
         <!-- Search Box -->
-        <div class="relative w-full sm:w-60">
-          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+        <div class="relative w-full sm:w-56">
+          <i
+            class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"
+          ></i>
           <input
             type="search"
             [value]="searchQuery()"
             (input)="onSearchChange($any($event.target).value)"
-            placeholder="Search block..."
+            placeholder="Search block or code..."
             class="gp-input h-10 pl-9 pr-4 text-xs sm:text-sm"
           />
         </div>
@@ -118,18 +138,26 @@
     </div>
 
     <!-- Table Body -->
-    @if (!selectedStateId() || !selectedDistrictId()) {
+    @if (!selectedStateId() || !selectedDistrictId() || !selectedSubDistrictId()) {
       <div class="p-6">
         <div class="gp-empty-state">
           <i class="fa-solid fa-filter mb-2 text-2xl text-gp-primary-600 dark:text-gp-primary-400"></i>
           <h3 class="font-display text-base font-semibold text-gp-ink">
-            {{ !selectedStateId() ? 'Select a State' : 'Select a District' }}
+            {{
+              !selectedStateId()
+                ? 'Select a State'
+                : !selectedDistrictId()
+                  ? 'Select a District'
+                  : 'Select a Sub-District'
+            }}
           </h3>
           <p class="mt-1 text-xs text-gp-ink-muted">
             {{
               !selectedStateId()
-                ? 'Choose a state first, then choose a district to load blocks.'
-                : 'Choose a district from the dropdown above to load blocks.'
+                ? 'Choose a state, district, and sub-district from the dropdowns above to load blocks.'
+                : !selectedDistrictId()
+                  ? 'Choose a district and sub-district from the dropdowns above to load blocks.'
+                  : 'Choose a sub-district from the dropdown above to load blocks.'
             }}
           </p>
         </div>
@@ -140,9 +168,9 @@
           <div class="grid grid-cols-12 items-center gap-4">
             <div class="gp-skeleton col-span-1 h-4"></div>
             <div class="gp-skeleton col-span-3 h-4"></div>
+            <div class="gp-skeleton col-span-2 h-4"></div>
             <div class="gp-skeleton col-span-3 h-4"></div>
             <div class="gp-skeleton col-span-2 h-6 rounded-full"></div>
-            <div class="gp-skeleton col-span-2 h-4"></div>
             <div class="gp-skeleton col-span-1 h-4"></div>
           </div>
         }
@@ -156,7 +184,7 @@
             @if (searchQuery()) {
               No block matched "{{ searchQuery() }}".
             } @else {
-              Click "Create Block" to add a block for {{ selectedDistrictName() }}.
+              Click "Create Block" to add a block for {{ selectedSubDistrictName() }}.
             }
           </p>
         </div>
@@ -168,7 +196,8 @@
             <tr>
               <th class="w-16">#</th>
               <th>Block Name</th>
-              <th>District</th>
+              <th>Code</th>
+              <th>Sub-District</th>
               <th>Status</th>
               <th class="w-36 text-right">Actions</th>
             </tr>
@@ -182,8 +211,15 @@
                 <td class="font-display font-semibold text-gp-ink">
                   {{ item.name }}
                 </td>
+                <td>
+                  @if (getBlockCode(item)) {
+                    <span class="gp-badge gp-badge-info font-mono">{{ getBlockCode(item) }}</span>
+                  } @else {
+                    <span class="text-xs text-gp-ink-muted">-</span>
+                  }
+                </td>
                 <td class="text-gp-ink">
-                  {{ item.district?.name || selectedDistrictName() }}
+                  {{ item.subDistrict?.name || selectedSubDistrictName() }}
                 </td>
                 <td>
                   @if (item.status) {
@@ -231,7 +267,9 @@
       </div>
 
       <!-- Paging Footer -->
-      <div class="flex flex-col items-center justify-between gap-3 border-t border-gp-border bg-gp-surface px-5 py-3.5 text-xs text-gp-ink-muted sm:flex-row">
+      <div
+        class="flex flex-col items-center justify-between gap-3 border-t border-gp-border bg-gp-surface px-5 py-3.5 text-xs text-gp-ink-muted sm:flex-row"
+      >
         <div>
           Showing <span class="font-semibold text-gp-ink">{{ pageStartIndex() }}</span> to
           <span class="font-semibold text-gp-ink">{{ pageEndIndex() }}</span> of
@@ -290,7 +328,10 @@
   <app-geojson-map-modal
     [isOpen]="mapPreviewBlock() !== null"
     [title]="mapPreviewBlock()?.name || 'Block Map'"
-    [subtitle]="mapPreviewBlock()?.district?.name || selectedDistrictName()"
+    [subtitle]="
+      (getBlockCode(mapPreviewBlock()) ? 'Code: ' + getBlockCode(mapPreviewBlock()) + ' • ' : '') +
+      (mapPreviewBlock()?.subDistrict?.name || selectedSubDistrictName())
+    "
     entityType="block"
     [geojson]="mapPreviewBlock()?.geojson"
     (closed)="closeMapModal()"

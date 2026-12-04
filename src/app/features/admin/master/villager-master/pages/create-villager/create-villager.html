@@ -328,7 +328,7 @@
       </div>
 
       <!-- Location Hierarchy -->
-      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label class="gp-label" for="villager-state">State</label>
           <app-searchable-select
@@ -357,6 +357,21 @@
         </div>
 
         <div>
+          <label class="gp-label" for="villager-sub-district">Sub-District</label>
+          <app-searchable-select
+            id="villager-sub-district"
+            placeholder="Select Sub-District"
+            searchPlaceholder="Search sub-district..."
+            [options]="subDistrictsDdl()"
+            [value]="subDistrictId()"
+            [disabled]="!districtId()"
+            [loading]="isLoadingSubDistricts()"
+            loadingText="Loading..."
+            (valueChange)="onSubDistrictChange($event)"
+          />
+        </div>
+
+        <div>
           <label class="gp-label" for="villager-block">Block</label>
           <app-searchable-select
             id="villager-block"
@@ -364,7 +379,7 @@
             searchPlaceholder="Search block..."
             [options]="blocksDdl()"
             [value]="blockId()"
-            [disabled]="!districtId()"
+            [disabled]="!subDistrictId()"
             [loading]="isLoadingBlocks()"
             loadingText="Loading..."
             (valueChange)="onBlockChange($event)"

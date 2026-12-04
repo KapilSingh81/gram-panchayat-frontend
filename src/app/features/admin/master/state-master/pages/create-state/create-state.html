@@ -83,20 +83,35 @@
         />
       </div>
 
-      <div>
-        <label class="gp-label" for="state-name">State Name</label>
-        <input
-          id="state-name"
-          type="text"
-          [value]="stateName()"
-          (input)="stateName.set($any($event.target).value); formError.set(null)"
-          placeholder="e.g. Uttarakhand"
-          class="gp-input"
-        />
-        @if (formError()) {
-          <p class="gp-error-text">{{ formError() }}</p>
-        }
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="state-name">State Name</label>
+          <input
+            id="state-name"
+            type="text"
+            [value]="stateName()"
+            (input)="stateName.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. Uttarakhand"
+            class="gp-input"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="state-code">State Code</label>
+          <input
+            id="state-code"
+            type="text"
+            [value]="stateCode()"
+            (input)="stateCode.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. 05"
+            class="gp-input font-mono"
+          />
+        </div>
       </div>
+
+      @if (formError()) {
+        <p class="gp-error-text">{{ formError() }}</p>
+      }
 
       <div>
         <label class="gp-label" for="state-status">Status</label>

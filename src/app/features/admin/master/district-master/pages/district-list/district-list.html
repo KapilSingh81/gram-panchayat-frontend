@@ -79,7 +79,7 @@
             type="search"
             [value]="searchQuery()"
             (input)="onSearchChange($any($event.target).value)"
-            placeholder="Search district..."
+            placeholder="Search district or code..."
             class="gp-input h-10 pl-9 pr-4 text-xs sm:text-sm"
           />
         </div>
@@ -146,6 +146,7 @@
             <tr>
               <th class="w-16">#</th>
               <th>District Name</th>
+              <th>Code</th>
               <th>State</th>
               <th>Status</th>
               <th class="w-36 text-right">Actions</th>
@@ -159,6 +160,13 @@
                 </td>
                 <td class="font-display font-semibold text-gp-ink">
                   {{ item.name }}
+                </td>
+                <td>
+                  @if (getDistrictCode(item)) {
+                    <span class="gp-badge gp-badge-info font-mono">{{ getDistrictCode(item) }}</span>
+                  } @else {
+                    <span class="text-xs text-gp-ink-muted">-</span>
+                  }
                 </td>
                 <td class="text-gp-ink">
                   {{ item.state?.stateName || selectedStateName() }}
@@ -268,7 +276,10 @@
   <app-geojson-map-modal
     [isOpen]="mapPreviewDistrict() !== null"
     [title]="mapPreviewDistrict()?.name || 'District Map'"
-    [subtitle]="mapPreviewDistrict()?.state?.stateName || selectedStateName()"
+    [subtitle]="
+      (getDistrictCode(mapPreviewDistrict()) ? 'Code: ' + getDistrictCode(mapPreviewDistrict()) + ' • ' : '') +
+      (mapPreviewDistrict()?.state?.stateName || selectedStateName())
+    "
     entityType="district"
     [geojson]="mapPreviewDistrict()?.geojson"
     (closed)="closeMapModal()"

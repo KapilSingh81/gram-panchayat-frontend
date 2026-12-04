@@ -62,7 +62,7 @@
         <div>
           <h2 class="gp-section-title">Gram Panchayat Information</h2>
           <p class="text-xs text-gp-ink-muted">
-            Select state, district &amp; block and enter Gram Panchayat details
+            Select state, district, sub-district &amp; block and enter Gram Panchayat details
           </p>
         </div>
       </div>
@@ -110,19 +110,36 @@
         </div>
       </div>
 
-      <div>
-        <label class="gp-label" for="gp-block">Block</label>
-        <app-searchable-select
-          id="gp-block"
-          placeholder="Select Block"
-          searchPlaceholder="Search block..."
-          [options]="blocksDdl()"
-          [value]="blockId()"
-          [disabled]="!districtId()"
-          [loading]="isLoadingBlocks()"
-          loadingText="Loading blocks..."
-          (valueChange)="blockId.set($event); formError.set(null)"
-        />
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="gp-sub-district">Sub-District</label>
+          <app-searchable-select
+            id="gp-sub-district"
+            placeholder="Select Sub-District"
+            searchPlaceholder="Search sub-district..."
+            [options]="subDistrictsDdl()"
+            [value]="subDistrictId()"
+            [disabled]="!districtId()"
+            [loading]="isLoadingSubDistricts()"
+            loadingText="Loading sub-districts..."
+            (valueChange)="onSubDistrictChange($event)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="gp-block">Block</label>
+          <app-searchable-select
+            id="gp-block"
+            placeholder="Select Block"
+            searchPlaceholder="Search block..."
+            [options]="blocksDdl()"
+            [value]="blockId()"
+            [disabled]="!subDistrictId()"
+            [loading]="isLoadingBlocks()"
+            loadingText="Loading blocks..."
+            (valueChange)="blockId.set($event); formError.set(null)"
+          />
+        </div>
       </div>
 
       <div>

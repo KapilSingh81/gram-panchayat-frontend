@@ -12,7 +12,7 @@
         @if (selectedBlockName() && selectedDistrictName()) {
           Manage Gram Panchayats under {{ selectedBlockName() }}, {{ selectedDistrictName() }}
         } @else {
-          Select a state, district, and block to view and manage Gram Panchayats
+          Select a state, district, sub-district, and block to view and manage Gram Panchayats
         }
       </p>
     </div>
@@ -89,6 +89,22 @@
             />
           </div>
 
+          <!-- Sub-District DDL Filter -->
+          <div class="w-full lg:w-44">
+            <app-searchable-select
+              ariaLabel="Filter by sub-district"
+              placeholder="Select Sub-District"
+              searchPlaceholder="Search sub-district..."
+              [options]="subDistrictsDdl()"
+              [value]="selectedSubDistrictId()"
+              [disabled]="!selectedDistrictId()"
+              [loading]="isLoadingSubDistricts()"
+              loadingText="Loading sub-districts..."
+              triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+              (valueChange)="onSubDistrictChange($event)"
+            />
+          </div>
+
           <!-- Block DDL Filter -->
           <div class="w-full lg:w-44">
             <app-searchable-select
@@ -97,7 +113,7 @@
               searchPlaceholder="Search block..."
               [options]="blocksDdl()"
               [value]="selectedBlockId()"
-              [disabled]="!selectedDistrictId()"
+              [disabled]="!selectedSubDistrictId()"
               [loading]="isLoadingBlocks()"
               loadingText="Loading blocks..."
               triggerClass="h-10 py-1.5 text-xs sm:text-sm"
@@ -136,7 +152,7 @@
     </div>
 
     <!-- Table Body -->
-    @if (!selectedStateId() || !selectedDistrictId() || !selectedBlockId()) {
+    @if (!selectedStateId() || !selectedDistrictId() || !selectedSubDistrictId() || !selectedBlockId()) {
       <div class="p-6">
         <div class="gp-empty-state">
           <i class="fa-solid fa-filter mb-2 text-2xl text-gp-primary-600 dark:text-gp-primary-400"></i>
@@ -146,16 +162,20 @@
                 ? 'Select a State'
                 : !selectedDistrictId()
                   ? 'Select a District'
-                  : 'Select a Block'
+                  : !selectedSubDistrictId()
+                    ? 'Select a Sub-District'
+                    : 'Select a Block'
             }}
           </h3>
           <p class="mt-1 text-xs text-gp-ink-muted">
             {{
               !selectedStateId()
-                ? 'Choose a state, district, and block from the dropdowns above to load Gram Panchayats.'
+                ? 'Choose a state, district, sub-district, and block from the dropdowns above to load Gram Panchayats.'
                 : !selectedDistrictId()
-                  ? 'Choose a district and block from the dropdowns above to load Gram Panchayats.'
-                  : 'Choose a block from the dropdown above to load Gram Panchayats.'
+                  ? 'Choose a district, sub-district, and block from the dropdowns above to load Gram Panchayats.'
+                  : !selectedSubDistrictId()
+                    ? 'Choose a sub-district and block from the dropdowns above to load Gram Panchayats.'
+                    : 'Choose a block from the dropdown above to load Gram Panchayats.'
             }}
           </p>
         </div>

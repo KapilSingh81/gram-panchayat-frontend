@@ -11,6 +11,9 @@ export interface StateDdlItem {
   name?: string;
   label?: string;
   countryId?: string;
+  state_code?: string;
+  stateCode?: string;
+  code?: string;
 }
 
 export interface DistrictDdlItem {
@@ -20,6 +23,21 @@ export interface DistrictDdlItem {
   districtName?: string;
   label?: string;
   stateId?: string;
+  district_code?: string;
+  districtCode?: string;
+  code?: string;
+}
+
+export interface SubDistrictDdlItem {
+  id?: string;
+  value?: string;
+  name?: string;
+  subDistrictName?: string;
+  label?: string;
+  districtId?: string;
+  sub_district_code?: string;
+  subDistrictCode?: string;
+  code?: string;
 }
 
 export interface BlockDdlItem {
@@ -28,7 +46,11 @@ export interface BlockDdlItem {
   name?: string;
   blockName?: string;
   label?: string;
+  subDistrictId?: string;
   districtId?: string;
+  block_code?: string;
+  blockCode?: string;
+  code?: string;
 }
 
 export interface GramPanchayatDdlItem {
@@ -48,6 +70,9 @@ export interface VillageDdlItem {
   label?: string;
   blockId?: string;
   gramPanchayatId?: string;
+  village_code?: string;
+  villageCode?: string;
+  code?: string;
 }
 
 export interface VillageDropdownFilters {
@@ -75,10 +100,17 @@ export class CommonService {
     return this.apiService.get(API_CONSTANT.districtDdl, { params });
   }
 
-  getBlockDropdown(
+  getSubDistrictDropdown(
     districtId: string,
-  ): Observable<HttpResponse<{ success: boolean; data: BlockDdlItem[] }> | any> {
+  ): Observable<HttpResponse<{ success: boolean; data: SubDistrictDdlItem[] }> | any> {
     const params = new HttpParams().set('districtId', districtId);
+    return this.apiService.get(API_CONSTANT.subDistrictDdl, { params });
+  }
+
+  getBlockDropdown(
+    subDistrictId: string,
+  ): Observable<HttpResponse<{ success: boolean; data: BlockDdlItem[] }> | any> {
+    const params = new HttpParams().set('subDistrictId', subDistrictId);
     return this.apiService.get(API_CONSTANT.blockDdl, { params });
   }
 

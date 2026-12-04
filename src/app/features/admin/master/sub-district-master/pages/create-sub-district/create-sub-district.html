@@ -1,0 +1,179 @@
+@if (isModalMode()) {
+  <!-- ngx-bootstrap Modal View -->
+  <div class="gp-card w-full shadow-gp-elevated">
+    <div class="gp-card-header">
+      <div>
+        <h2 class="gp-section-title">
+          {{ isEditMode() ? 'Edit Sub-District' : 'Create Sub-District' }}
+        </h2>
+        <p class="text-xs text-gp-ink-muted">
+          {{
+            isEditMode()
+              ? 'Update sub-district details'
+              : 'Add a new sub-district under selected district'
+          }}
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="closeOrNavigateBack()"
+        [disabled]="isSubmitting()"
+        aria-label="Close modal"
+        class="gp-btn gp-btn-ghost gp-btn-sm"
+      >
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+
+    <ng-container *ngTemplateOutlet="subDistrictFormTpl" />
+  </div>
+} @else {
+  <!-- Standalone Routed Page View -->
+  <div class="gp-page-container">
+    <div class="gp-page-header">
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+          <span>Master</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <a routerLink="/user/master/sub-district/list" class="hover:text-gp-ink">
+            Sub-District Master
+          </a>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <span class="text-gp-primary-700 dark:text-gp-primary-300">
+            {{ isEditMode() ? 'Edit Sub-District' : 'Create Sub-District' }}
+          </span>
+        </div>
+        <h1 class="gp-page-title">
+          {{ isEditMode() ? 'Edit Sub-District' : 'Create Sub-District' }}
+        </h1>
+        <p class="gp-page-subtitle">
+          {{ isEditMode() ? 'Update sub-district details' : 'Register a new sub-district' }}
+        </p>
+      </div>
+
+      <a routerLink="/user/master/sub-district/list" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+        <span>Back to List</span>
+      </a>
+    </div>
+
+    <section class="gp-card max-w-2xl">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">Sub-District Information</h2>
+          <p class="text-xs text-gp-ink-muted">
+            Select state &amp; district and enter sub-district details
+          </p>
+        </div>
+      </div>
+
+      <ng-container *ngTemplateOutlet="subDistrictFormTpl" />
+    </section>
+  </div>
+}
+
+<ng-template #subDistrictFormTpl>
+  @if (isLoadingRecord()) {
+    <div class="space-y-4 py-2">
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+      <div class="gp-skeleton h-10 w-full"></div>
+    </div>
+  } @else {
+    <form (submit)="onSubmit($event)" class="space-y-4">
+      <div>
+        <label class="gp-label" for="sub-district-state">State</label>
+        <app-searchable-select
+          id="sub-district-state"
+          placeholder="Select State"
+          searchPlaceholder="Search state..."
+          [options]="statesDdl()"
+          [value]="stateId()"
+          (valueChange)="onStateChange($event)"
+        />
+      </div>
+
+      <div>
+        <label class="gp-label" for="sub-district-district">District</label>
+        <app-searchable-select
+          id="sub-district-district"
+          placeholder="Select District"
+          searchPlaceholder="Search district..."
+          [options]="districtsDdl()"
+          [value]="districtId()"
+          [disabled]="!stateId()"
+          [loading]="isLoadingDistricts()"
+          loadingText="Loading districts..."
+          (valueChange)="districtId.set($event); formError.set(null)"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="sub-district-name">Sub-District Name</label>
+          <input
+            id="sub-district-name"
+            type="text"
+            [value]="subDistrictName()"
+            (input)="subDistrictName.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. Addateegala"
+            class="gp-input"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="sub-district-code">Sub-District Code</label>
+          <input
+            id="sub-district-code"
+            type="text"
+            [value]="subDistrictCode()"
+            (input)="subDistrictCode.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. 4887"
+            class="gp-input font-mono"
+          />
+        </div>
+      </div>
+
+      @if (formError()) {
+        <p class="gp-error-text">{{ formError() }}</p>
+      }
+
+      <div>
+        <label class="gp-label" for="sub-district-status">Status</label>
+        <select
+          id="sub-district-status"
+          [value]="status() ? 'true' : 'false'"
+          (change)="status.set($any($event.target).value === 'true')"
+          class="gp-select"
+        >
+          <option value="true" [selected]="status()">Active</option>
+          <option value="false" [selected]="!status()">Inactive</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 border-t border-gp-border pt-4">
+        <button
+          type="button"
+          (click)="closeOrNavigateBack()"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-primary gp-btn-sm"
+        >
+          @if (isSubmitting()) {
+            <i class="fa-solid fa-circle-notch animate-spin text-xs"></i>
+            <span>{{ isEditMode() ? 'Updating...' : 'Saving...' }}</span>
+          } @else {
+            <i class="fa-solid fa-check text-xs"></i>
+            <span>{{ isEditMode() ? 'Update Sub-District' : 'Save Sub-District' }}</span>
+          }
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

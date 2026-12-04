@@ -21,6 +21,7 @@ export interface SpocRecord {
   phoneNumber: string;
   stateId: string;
   districtId: string;
+  subDistrictId?: string;
   blockId: string;
   gramPanchayatId?: string;
   spocType: SpocType;
@@ -30,9 +31,10 @@ export interface SpocRecord {
   is_deleted: boolean;
   createdAt?: string;
   updatedAt?: string;
-  state?: { id: string; stateName?: string; name?: string };
-  district?: { id: string; name: string };
-  block?: { id: string; name: string };
+  state?: { id: string; stateName?: string; name?: string; state_code?: string };
+  district?: { id: string; name: string; district_code?: string };
+  subDistrict?: { id: string; name: string; sub_district_code?: string };
+  block?: { id: string; name: string; block_code?: string };
   gramPanchayat?: { id: string; name: string };
 }
 
@@ -46,6 +48,7 @@ export interface SpocCreatePayload {
   spocType: SpocType;
   stateId: string;
   districtId: string;
+  subDistrictId?: string;
   blockId: string;
   gramPanchayatId?: string;
   villageIds: string[];
@@ -62,6 +65,7 @@ export interface SpocUpdatePayload {
   spocType: SpocType;
   stateId: string;
   districtId: string;
+  subDistrictId?: string;
   blockId: string;
   gramPanchayatId?: string;
   villageIds: string[];
@@ -71,6 +75,7 @@ export interface SpocUpdatePayload {
 export interface SpocListFilters {
   stateId?: string;
   districtId?: string;
+  subDistrictId?: string;
   blockId?: string;
   gramPanchayatId?: string;
   villageId?: string;
@@ -96,6 +101,7 @@ export class SpocMasterService {
 
     if (filters.stateId) params = params.set('stateId', filters.stateId);
     if (filters.districtId) params = params.set('districtId', filters.districtId);
+    if (filters.subDistrictId) params = params.set('subDistrictId', filters.subDistrictId);
     if (filters.blockId) params = params.set('blockId', filters.blockId);
     if (filters.gramPanchayatId) {
       params = params.set('gramPanchayatId', filters.gramPanchayatId);

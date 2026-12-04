@@ -12,7 +12,7 @@
         @if (selectedGramPanchayatName() && selectedBlockName()) {
           Manage villages under {{ selectedGramPanchayatName() }}, {{ selectedBlockName() }}
         } @else {
-          Select a state, district, block, and Gram Panchayat to view villages
+          Select a state, district, sub-district, block, and Gram Panchayat to view villages
         }
       </p>
     </div>
@@ -56,7 +56,7 @@
   <section class="gp-table-wrapper">
     <!-- Toolbar -->
     <div class="space-y-3 border-b border-gp-border bg-gp-surface px-5 py-4">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <!-- State DDL Filter -->
         <app-searchable-select
           ariaLabel="Filter by state"
@@ -84,6 +84,20 @@
           (valueChange)="onDistrictChange($event)"
         />
 
+        <!-- Sub-District DDL Filter -->
+        <app-searchable-select
+          ariaLabel="Filter by sub-district"
+          placeholder="Select Sub-District"
+          searchPlaceholder="Search sub-district..."
+          [options]="subDistrictsDdl()"
+          [value]="selectedSubDistrictId()"
+          [disabled]="!selectedDistrictId()"
+          [loading]="isLoadingSubDistricts()"
+          loadingText="Loading sub-districts..."
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onSubDistrictChange($event)"
+        />
+
         <!-- Block DDL Filter -->
         <app-searchable-select
           ariaLabel="Filter by block"
@@ -91,7 +105,7 @@
           searchPlaceholder="Search block..."
           [options]="blocksDdl()"
           [value]="selectedBlockId()"
-          [disabled]="!selectedDistrictId()"
+          [disabled]="!selectedSubDistrictId()"
           [loading]="isLoadingBlocks()"
           loadingText="Loading blocks..."
           triggerClass="h-10 py-1.5 text-xs sm:text-sm"
@@ -120,7 +134,7 @@
             type="search"
             [value]="searchQuery()"
             (input)="onSearchChange($any($event.target).value)"
-            placeholder="Search village, crops, diseases..."
+            placeholder="Search village, code, crops, diseases..."
             class="gp-input h-10 pl-9 pr-4 text-xs sm:text-sm"
           />
         </div>
@@ -153,11 +167,13 @@
                 ? 'Select a State'
                 : !selectedDistrictId()
                   ? 'Select a District'
-                  : 'Select a Block'
+                  : !selectedSubDistrictId()
+                    ? 'Select a Sub-District'
+                    : 'Select a Block'
             }}
           </h3>
           <p class="mt-1 text-xs text-gp-ink-muted">
-            Choose State, District, and Block (and optionally Gram Panchayat) from the dropdowns above to load villages.
+            Choose State, District, Sub-District, and Block (and optionally Gram Panchayat) from the dropdowns above to load villages.
           </p>
         </div>
       </div>
@@ -196,6 +212,7 @@
             <tr>
               <th class="w-12">#</th>
               <th>Village</th>
+              <th>Code</th>
               <th>Population &amp; Area</th>
               <th>Infrastructure</th>
               <th>Crops &amp; Diseases</th>
@@ -214,6 +231,13 @@
                   <div class="text-[11px] text-gp-ink-muted">
                     {{ item.gramPanchayat?.name || item.block?.name || selectedGramPanchayatName() || selectedBlockName() }}
                   </div>
+                </td>
+                <td>
+                  @if (getVillageCode(item)) {
+                    <span class="gp-badge gp-badge-info font-mono">{{ getVillageCode(item) }}</span>
+                  } @else {
+                    <span class="text-xs text-gp-ink-muted">-</span>
+                  }
                 </td>
                 <td class="whitespace-nowrap text-xs">
                   <div class="font-medium text-gp-ink tabular-nums">
@@ -349,7 +373,10 @@
   <app-geojson-map-modal
     [isOpen]="mapPreviewVillage() !== null"
     [title]="mapPreviewVillage()?.name || 'Village Map'"
-    [subtitle]="mapPreviewVillage()?.gramPanchayat?.name || mapPreviewVillage()?.block?.name || selectedGramPanchayatName() || selectedBlockName()"
+    [subtitle]="
+      (getVillageCode(mapPreviewVillage()) ? 'Code: ' + getVillageCode(mapPreviewVillage()) + ' • ' : '') +
+      (mapPreviewVillage()?.gramPanchayat?.name || mapPreviewVillage()?.block?.name || selectedGramPanchayatName() || selectedBlockName())
+    "
     entityType="village"
     [geojson]="mapPreviewVillage()?.geojson"
     (closed)="closeMapModal()"

@@ -10,15 +10,28 @@ export interface BlockDistrictSummary {
   stateId: string;
 }
 
-export interface BlockRecord {
+export interface BlockSubDistrictSummary {
   id: string;
   name: string;
   districtId: string;
+  sub_district_code?: string;
+  district?: BlockDistrictSummary;
+}
+
+export interface BlockRecord {
+  id: string;
+  name: string;
+  subDistrictId: string;
+  districtId?: string;
+  block_code?: string | null;
+  blockCode?: string | null;
+  code?: string | null;
   status: boolean;
   is_deleted: boolean;
   geojson?: unknown;
   createdAt: string;
   updatedAt: string;
+  subDistrict?: BlockSubDistrictSummary;
   district?: BlockDistrictSummary;
 }
 
@@ -29,8 +42,9 @@ export interface BlockListResponse {
 }
 
 export interface BlockPayload {
-  districtId: string;
+  subDistrictId: string;
   name: string;
+  block_code?: string;
   status: boolean;
 }
 
@@ -40,8 +54,8 @@ export interface BlockPayload {
 export class BlockMasterService {
   private readonly apiService = inject(HttpService);
 
-  getBlockList(districtId: string): Observable<HttpResponse<BlockListResponse> | any> {
-    const params = new HttpParams().set('districtId', districtId);
+  getBlockList(subDistrictId: string): Observable<HttpResponse<BlockListResponse> | any> {
+    const params = new HttpParams().set('subDistrictId', subDistrictId);
     return this.apiService.get(API_CONSTANT.blockList, { params });
   }
 

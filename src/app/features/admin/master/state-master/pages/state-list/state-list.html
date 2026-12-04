@@ -55,7 +55,7 @@
           type="search"
           [value]="searchQuery()"
           (input)="onSearchChange($any($event.target).value)"
-          placeholder="Search state..."
+          placeholder="Search state or code..."
           class="gp-input h-10 pl-9 pr-4 text-xs sm:text-sm"
         />
       </div>
@@ -111,6 +111,7 @@
             <tr>
               <th class="w-16">#</th>
               <th>State Name</th>
+              <th>Code</th>
               <th>Country</th>
               <th>Status</th>
               <th class="w-36 text-right">Actions</th>
@@ -124,6 +125,13 @@
                 </td>
                 <td class="font-display font-semibold text-gp-ink">
                   {{ item.stateName }}
+                </td>
+                <td>
+                  @if (getStateCode(item)) {
+                    <span class="gp-badge gp-badge-info font-mono">{{ getStateCode(item) }}</span>
+                  } @else {
+                    <span class="text-xs text-gp-ink-muted">-</span>
+                  }
                 </td>
                 <td>
                   <span class="gp-badge gp-badge-neutral mr-1.5 font-mono">
@@ -236,7 +244,10 @@
   <app-geojson-map-modal
     [isOpen]="mapPreviewState() !== null"
     [title]="mapPreviewState()?.stateName || 'State Map'"
-    [subtitle]="countryLabel()"
+    [subtitle]="
+      (getStateCode(mapPreviewState()) ? 'Code: ' + getStateCode(mapPreviewState()) + ' • ' : '') +
+      countryLabel()
+    "
     entityType="state"
     [geojson]="mapPreviewState()?.geojson"
     (closed)="closeMapModal()"

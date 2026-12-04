@@ -29,6 +29,7 @@ export interface VillagerRecord {
   khasraNumber?: string | null;
   stateId: string;
   districtId: string;
+  subDistrictId?: string;
   blockId: string;
   gramPanchayatId?: string;
   villageId: string;
@@ -41,6 +42,7 @@ export interface VillagerRecord {
   updatedAt?: string;
   state?: { id: string; stateName?: string; name?: string };
   district?: { id: string; name: string };
+  subDistrict?: { id: string; name: string };
   block?: { id: string; name: string };
   gramPanchayat?: { id: string; name: string };
   village?: { id: string; name: string };
@@ -66,6 +68,7 @@ export interface VillagerFormPayload {
   khasraNumber?: string;
   stateId: string;
   districtId: string;
+  subDistrictId?: string;
   blockId: string;
   gramPanchayatId?: string;
   villageId: string;
@@ -79,6 +82,7 @@ export interface VillagerFormPayload {
 export interface VillagerListFilters {
   stateId?: string;
   districtId?: string;
+  subDistrictId?: string;
   blockId?: string;
   gramPanchayatId?: string;
   villageId?: string;
@@ -103,6 +107,7 @@ export class VillagerMasterService {
 
     if (filters.stateId) params = params.set('stateId', filters.stateId);
     if (filters.districtId) params = params.set('districtId', filters.districtId);
+    if (filters.subDistrictId) params = params.set('subDistrictId', filters.subDistrictId);
     if (filters.blockId) params = params.set('blockId', filters.blockId);
     if (filters.gramPanchayatId) {
       params = params.set('gramPanchayatId', filters.gramPanchayatId);

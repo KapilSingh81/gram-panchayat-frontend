@@ -7,7 +7,13 @@ import { HttpService } from '../../../../shared/services/http.services.ts/http.s
 export interface GramPanchayatBlockSummary {
   id: string;
   name: string;
-  districtId: string;
+  subDistrictId?: string;
+  districtId?: string;
+  subDistrict?: {
+    id: string;
+    name: string;
+    districtId: string;
+  };
 }
 
 export interface GramPanchayatRecord {

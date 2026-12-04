@@ -9,6 +9,7 @@ import {
   CommonService,
   DistrictDdlItem,
   StateDdlItem,
+  SubDistrictDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
 import {
@@ -41,6 +42,10 @@ export class GramPanchayatList implements OnInit, OnDestroy {
   protected readonly districtsDdl = signal<DistrictDdlItem[]>([]);
   protected readonly selectedDistrictId = signal<string>('');
   protected readonly isLoadingDistricts = signal<boolean>(false);
+
+  protected readonly subDistrictsDdl = signal<SubDistrictDdlItem[]>([]);
+  protected readonly selectedSubDistrictId = signal<string>('');
+  protected readonly isLoadingSubDistricts = signal<boolean>(false);
 
   protected readonly blocksDdl = signal<BlockDdlItem[]>([]);
   protected readonly selectedBlockId = signal<string>('');
@@ -110,9 +115,11 @@ export class GramPanchayatList implements OnInit, OnDestroy {
   ngOnInit(): void {
     const queryStateId = this.route.snapshot.queryParamMap.get('stateId');
     const queryDistrictId = this.route.snapshot.queryParamMap.get('districtId');
+    const querySubDistrictId = this.route.snapshot.queryParamMap.get('subDistrictId');
     const queryBlockId = this.route.snapshot.queryParamMap.get('blockId');
     if (queryStateId) this.selectedStateId.set(queryStateId);
     if (queryDistrictId) this.selectedDistrictId.set(queryDistrictId);
+    if (querySubDistrictId) this.selectedSubDistrictId.set(querySubDistrictId);
     if (queryBlockId) this.selectedBlockId.set(queryBlockId);
 
     this.loadStateDropdown();
@@ -145,6 +152,8 @@ export class GramPanchayatList implements OnInit, OnDestroy {
     if (!stateId) {
       this.districtsDdl.set([]);
       this.selectedDistrictId.set('');
+      this.subDistrictsDdl.set([]);
+      this.selectedSubDistrictId.set('');
       this.blocksDdl.set([]);
       this.selectedBlockId.set('');
       this.gramPanchayats.set([]);
@@ -162,7 +171,7 @@ export class GramPanchayatList implements OnInit, OnDestroy {
           this.districtsDdl.set([]);
         }
         if (this.selectedDistrictId()) {
-          this.loadBlockDropdown(this.selectedDistrictId());
+          this.loadSubDistrictDropdown(this.selectedDistrictId());
         }
       },
       error: () => {
@@ -172,8 +181,35 @@ export class GramPanchayatList implements OnInit, OnDestroy {
     });
   }
 
-  loadBlockDropdown(districtId: string): void {
+  loadSubDistrictDropdown(districtId: string): void {
     if (!districtId) {
+      this.subDistrictsDdl.set([]);
+      this.selectedSubDistrictId.set('');
+      this.blocksDdl.set([]);
+      this.selectedBlockId.set('');
+      this.gramPanchayats.set([]);
+      return;
+    }
+
+    this.isLoadingSubDistricts.set(true);
+    this.commonService.getSubDistrictDropdown(districtId).subscribe({
+      next: (res: any) => {
+        this.isLoadingSubDistricts.set(false);
+        const list = res?.body?.data;
+        this.subDistrictsDdl.set(Array.isArray(list) ? list : []);
+        if (this.selectedSubDistrictId()) {
+          this.loadBlockDropdown(this.selectedSubDistrictId());
+        }
+      },
+      error: () => {
+        this.isLoadingSubDistricts.set(false);
+        this.subDistrictsDdl.set([]);
+      },
+    });
+  }
+
+  loadBlockDropdown(subDistrictId: string): void {
+    if (!subDistrictId) {
       this.blocksDdl.set([]);
       this.selectedBlockId.set('');
       this.gramPanchayats.set([]);
@@ -181,7 +217,7 @@ export class GramPanchayatList implements OnInit, OnDestroy {
     }
 
     this.isLoadingBlocks.set(true);
-    this.commonService.getBlockDropdown(districtId).subscribe({
+    this.commonService.getBlockDropdown(subDistrictId).subscribe({
       next: (res: any) => {
         this.isLoadingBlocks.set(false);
         const list = res?.body?.data;
@@ -245,7 +281,9 @@ export class GramPanchayatList implements OnInit, OnDestroy {
   onStateChange(stateId: string): void {
     this.selectedStateId.set(stateId);
     this.selectedDistrictId.set('');
+    this.selectedSubDistrictId.set('');
     this.selectedBlockId.set('');
+    this.subDistrictsDdl.set([]);
     this.blocksDdl.set([]);
     this.gramPanchayats.set([]);
     this.errorMessage.set(null);
@@ -255,11 +293,22 @@ export class GramPanchayatList implements OnInit, OnDestroy {
 
   onDistrictChange(districtId: string): void {
     this.selectedDistrictId.set(districtId);
+    this.selectedSubDistrictId.set('');
+    this.selectedBlockId.set('');
+    this.blocksDdl.set([]);
+    this.gramPanchayats.set([]);
+    this.errorMessage.set(null);
+    this.currentPage.set(1);
+    this.loadSubDistrictDropdown(districtId);
+  }
+
+  onSubDistrictChange(subDistrictId: string): void {
+    this.selectedSubDistrictId.set(subDistrictId);
     this.selectedBlockId.set('');
     this.gramPanchayats.set([]);
     this.errorMessage.set(null);
     this.currentPage.set(1);
-    this.loadBlockDropdown(districtId);
+    this.loadBlockDropdown(subDistrictId);
   }
 
   onBlockChange(blockId: string): void {
@@ -290,10 +339,13 @@ export class GramPanchayatList implements OnInit, OnDestroy {
       initialState: {
         editData: value ? value : '',
         initialStateId: this.selectedStateId(),
-        initialDistrictId: value?.block?.districtId || this.selectedDistrictId(),
+        initialDistrictId:
+          value?.block?.subDistrict?.districtId || value?.block?.districtId || this.selectedDistrictId(),
+        initialSubDistrictId: value?.block?.subDistrictId || this.selectedSubDistrictId(),
         initialBlockId: value?.blockId || this.selectedBlockId(),
         stateOptions: this.statesDdl(),
         districtOptions: this.districtsDdl(),
+        subDistrictOptions: this.subDistrictsDdl(),
         blockOptions: this.blocksDdl(),
       },
     };

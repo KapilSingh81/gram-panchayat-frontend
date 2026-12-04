@@ -16,6 +16,7 @@ describe('CreateSpoc', () => {
     const commonServiceStub = {
       getStateDropdown: () => of({ body: { success: true, data: [{ id: 's-1', stateName: 'Uttarakhand' }] } }),
       getDistrictDropdown: () => of({ body: { success: true, data: [{ id: 'd-1', name: 'Dehradun' }] } }),
+      getSubDistrictDropdown: () => of({ body: { success: true, data: [{ id: 'sd-1', name: 'Dehradun Tehsil' }] } }),
       getBlockDropdown: () => of({ body: { success: true, data: [{ id: 'b-1', name: 'Raipur' }] } }),
       getGramPanchayatDropdown: () => of({ body: { success: true, data: [{ id: 'gp-1', name: 'Asthal' }] } }),
       getVillageDropdown: () =>
@@ -65,6 +66,7 @@ describe('CreateSpoc', () => {
     component['spocType'].set('SINGLE');
     component['stateId'].set('s-1');
     component['districtId'].set('d-1');
+    component['subDistrictId'].set('sd-1');
     component['blockId'].set('b-1');
     component['gramPanchayatId'].set('gp-1');
     component['villageIds'].set(['v-1']);
@@ -82,6 +84,7 @@ describe('CreateSpoc', () => {
       'spocType',
       'stateId',
       'status',
+      'subDistrictId',
       'username',
       'villageIds',
     ]);
@@ -100,6 +103,7 @@ describe('CreateSpoc', () => {
       spocType: 'MULTIPLE',
       stateId: 's-1',
       districtId: 'd-1',
+      subDistrictId: 'sd-1',
       blockId: 'b-1',
       gramPanchayatId: 'gp-1',
       villageIds: ['v-1', 'v-2'],
@@ -110,6 +114,7 @@ describe('CreateSpoc', () => {
 
     expect(editComp['stateId']()).toBe('s-1');
     expect(editComp['districtId']()).toBe('d-1');
+    expect(editComp['subDistrictId']()).toBe('sd-1');
     expect(editComp['blockId']()).toBe('b-1');
     expect(editComp['gramPanchayatId']()).toBe('gp-1');
     expect(editComp['villageIds']()).toEqual(['v-1', 'v-2']);

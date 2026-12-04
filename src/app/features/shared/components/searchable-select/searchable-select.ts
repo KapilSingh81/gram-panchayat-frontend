@@ -83,20 +83,39 @@ export class SearchableSelect implements OnDestroy {
           '';
         const valueStr = String(rawValue);
 
-        const rawLabel =
+        const baseLabel =
           (lblKey && item[lblKey] !== undefined && item[lblKey] !== null ? item[lblKey] : undefined) ||
           item.label ||
           item.stateName ||
           item.districtName ||
+          item.subDistrictName ||
           item.blockName ||
           item.gramPanchayatName ||
           item.villageName ||
           item.name ||
           valueStr;
 
+        const code =
+          item.state_code ??
+          item.stateCode ??
+          item.district_code ??
+          item.districtCode ??
+          item.sub_district_code ??
+          item.subDistrictCode ??
+          item.block_code ??
+          item.blockCode ??
+          item.village_code ??
+          item.villageCode ??
+          item.code;
+
+        const baseLabelStr = String(baseLabel);
+        const codeStr = code !== undefined && code !== null ? String(code).trim() : '';
+        const rawLabel =
+          codeStr && !baseLabelStr.includes(codeStr) ? `${baseLabelStr} (${codeStr})` : baseLabelStr;
+
         return {
           value: valueStr,
-          label: String(rawLabel),
+          label: rawLabel,
           raw: item,
         };
       }

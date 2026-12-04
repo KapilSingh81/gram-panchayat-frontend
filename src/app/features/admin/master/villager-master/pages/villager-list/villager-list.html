@@ -51,7 +51,7 @@
   <!-- Filters + Search + Table -->
   <section class="gp-table-wrapper">
     <div class="flex flex-col gap-3 border-b border-gp-border bg-gp-surface px-5 py-4">
-      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
         <app-searchable-select
           ariaLabel="Filter by state"
           placeholder="All States"
@@ -78,12 +78,25 @@
         />
 
         <app-searchable-select
+          ariaLabel="Filter by sub-district"
+          placeholder="All Sub-Districts"
+          searchPlaceholder="Search sub-district..."
+          [options]="subDistrictsDdl()"
+          [value]="selectedSubDistrictId()"
+          [disabled]="!selectedDistrictId()"
+          [loading]="isLoadingSubDistricts()"
+          loadingText="Loading sub-districts..."
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onSubDistrictChange($event)"
+        />
+
+        <app-searchable-select
           ariaLabel="Filter by block"
           placeholder="All Blocks"
           searchPlaceholder="Search block..."
           [options]="blocksDdl()"
           [value]="selectedBlockId()"
-          [disabled]="!selectedDistrictId()"
+          [disabled]="!selectedSubDistrictId()"
           [loading]="isLoadingBlocks()"
           loadingText="Loading blocks..."
           triggerClass="h-10 py-1.5 text-xs sm:text-sm"

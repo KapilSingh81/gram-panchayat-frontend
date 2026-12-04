@@ -9,6 +9,7 @@ import {
   DistrictDdlItem,
   GramPanchayatDdlItem,
   StateDdlItem,
+  SubDistrictDdlItem,
   VillageDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
@@ -33,18 +34,21 @@ export class VillagerList implements OnInit, OnDestroy {
 
   protected readonly statesDdl = signal<StateDdlItem[]>([]);
   protected readonly districtsDdl = signal<DistrictDdlItem[]>([]);
+  protected readonly subDistrictsDdl = signal<SubDistrictDdlItem[]>([]);
   protected readonly blocksDdl = signal<BlockDdlItem[]>([]);
   protected readonly gramPanchayatsDdl = signal<GramPanchayatDdlItem[]>([]);
   protected readonly villagesDdl = signal<VillageDdlItem[]>([]);
 
   protected readonly selectedStateId = signal<string>('');
   protected readonly selectedDistrictId = signal<string>('');
+  protected readonly selectedSubDistrictId = signal<string>('');
   protected readonly selectedBlockId = signal<string>('');
   protected readonly selectedGramPanchayatId = signal<string>('');
   protected readonly selectedVillageId = signal<string>('');
 
   protected readonly isLoadingStates = signal<boolean>(false);
   protected readonly isLoadingDistricts = signal<boolean>(false);
+  protected readonly isLoadingSubDistricts = signal<boolean>(false);
   protected readonly isLoadingBlocks = signal<boolean>(false);
   protected readonly isLoadingGramPanchayats = signal<boolean>(false);
   protected readonly isLoadingVillages = signal<boolean>(false);
@@ -141,13 +145,32 @@ export class VillagerList implements OnInit, OnDestroy {
     });
   }
 
-  private loadBlockDropdown(districtId: string): void {
+  private loadSubDistrictDropdown(districtId: string): void {
     if (!districtId) {
+      this.subDistrictsDdl.set([]);
+      return;
+    }
+    this.isLoadingSubDistricts.set(true);
+    this.commonService.getSubDistrictDropdown(districtId).subscribe({
+      next: (res: any) => {
+        this.isLoadingSubDistricts.set(false);
+        const list = res?.body?.data;
+        this.subDistrictsDdl.set(Array.isArray(list) ? list : []);
+      },
+      error: () => {
+        this.isLoadingSubDistricts.set(false);
+        this.subDistrictsDdl.set([]);
+      },
+    });
+  }
+
+  private loadBlockDropdown(subDistrictId: string): void {
+    if (!subDistrictId) {
       this.blocksDdl.set([]);
       return;
     }
     this.isLoadingBlocks.set(true);
-    this.commonService.getBlockDropdown(districtId).subscribe({
+    this.commonService.getBlockDropdown(subDistrictId).subscribe({
       next: (res: any) => {
         this.isLoadingBlocks.set(false);
         const list = res?.body?.data;
@@ -208,6 +231,7 @@ export class VillagerList implements OnInit, OnDestroy {
       .getVillagerList({
         stateId: this.selectedStateId() || undefined,
         districtId: this.selectedDistrictId() || undefined,
+        subDistrictId: this.selectedSubDistrictId() || undefined,
         blockId: this.selectedBlockId() || undefined,
         gramPanchayatId: this.selectedGramPanchayatId() || undefined,
         villageId: this.selectedVillageId() || undefined,
@@ -240,10 +264,12 @@ export class VillagerList implements OnInit, OnDestroy {
   onStateChange(stateId: string): void {
     this.selectedStateId.set(stateId);
     this.selectedDistrictId.set('');
+    this.selectedSubDistrictId.set('');
     this.selectedBlockId.set('');
     this.selectedGramPanchayatId.set('');
     this.selectedVillageId.set('');
     this.districtsDdl.set([]);
+    this.subDistrictsDdl.set([]);
     this.blocksDdl.set([]);
     this.gramPanchayatsDdl.set([]);
     this.villagesDdl.set([]);
@@ -254,6 +280,21 @@ export class VillagerList implements OnInit, OnDestroy {
 
   onDistrictChange(districtId: string): void {
     this.selectedDistrictId.set(districtId);
+    this.selectedSubDistrictId.set('');
+    this.selectedBlockId.set('');
+    this.selectedGramPanchayatId.set('');
+    this.selectedVillageId.set('');
+    this.subDistrictsDdl.set([]);
+    this.blocksDdl.set([]);
+    this.gramPanchayatsDdl.set([]);
+    this.villagesDdl.set([]);
+    this.currentPage.set(1);
+    this.loadSubDistrictDropdown(districtId);
+    this.loadVillagers();
+  }
+
+  onSubDistrictChange(subDistrictId: string): void {
+    this.selectedSubDistrictId.set(subDistrictId);
     this.selectedBlockId.set('');
     this.selectedGramPanchayatId.set('');
     this.selectedVillageId.set('');
@@ -261,7 +302,7 @@ export class VillagerList implements OnInit, OnDestroy {
     this.gramPanchayatsDdl.set([]);
     this.villagesDdl.set([]);
     this.currentPage.set(1);
-    this.loadBlockDropdown(districtId);
+    this.loadBlockDropdown(subDistrictId);
     this.loadVillagers();
   }
 
@@ -316,11 +357,13 @@ export class VillagerList implements OnInit, OnDestroy {
         editData: value ? value : '',
         initialStateId: this.selectedStateId(),
         initialDistrictId: this.selectedDistrictId(),
+        initialSubDistrictId: this.selectedSubDistrictId(),
         initialBlockId: this.selectedBlockId(),
         initialGramPanchayatId: this.selectedGramPanchayatId(),
         initialVillageId: this.selectedVillageId(),
         stateOptions: this.statesDdl(),
         districtOptions: this.districtsDdl(),
+        subDistrictOptions: this.subDistrictsDdl(),
         blockOptions: this.blocksDdl(),
         gramPanchayatOptions: this.gramPanchayatsDdl(),
         villageOptions: this.villagesDdl(),

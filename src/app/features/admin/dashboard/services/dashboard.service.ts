@@ -4,13 +4,21 @@ import { Observable } from 'rxjs';
 import { API_CONSTANT } from '../../../shared/constant/api.constant';
 import { HttpService } from '../../../shared/services/http.services.ts/http.services';
 
-export type DashboardLevel = 'state' | 'district' | 'block' | 'village';
+export type DashboardLevel =
+  | 'state'
+  | 'district'
+  | 'subDistrict'
+  | 'sub-district'
+  | 'sub_district'
+  | 'block'
+  | 'village';
 export type DashboardMapLevel = DashboardLevel | 'all';
 
 export interface DashboardFilters {
   countryId?: string | null;
   stateId?: string | null;
   districtId?: string | null;
+  subDistrictId?: string | null;
   blockId?: string | null;
   gramPanchayatId?: string | null;
   villageId?: string | null;
@@ -23,23 +31,63 @@ export interface DashboardMapQuery extends Omit<DashboardFilters, 'includeMap'> 
 }
 
 export interface DashboardBreadcrumb {
-  state: { id: string; stateName: string; countryId: string } | null;
-  district: { id: string; name: string; stateId: string } | null;
-  block: { id: string; name: string; districtId: string } | null;
+  state: {
+    id: string;
+    stateName: string;
+    countryId: string;
+    state_code?: string | null;
+    stateCode?: string | null;
+    code?: string | null;
+  } | null;
+  district: {
+    id: string;
+    name: string;
+    stateId: string;
+    district_code?: string | null;
+    districtCode?: string | null;
+    code?: string | null;
+  } | null;
+  subDistrict?: {
+    id: string;
+    name: string;
+    districtId: string;
+    sub_district_code?: string | null;
+    subDistrictCode?: string | null;
+    code?: string | null;
+  } | null;
+  block: {
+    id: string;
+    name: string;
+    subDistrictId?: string;
+    districtId?: string;
+    block_code?: string | null;
+    blockCode?: string | null;
+    code?: string | null;
+  } | null;
   gramPanchayat: { id: string; name: string; blockId: string } | null;
-  village: { id: string; name: string; blockId?: string | null; gramPanchayatId?: string | null } | null;
+  village: {
+    id: string;
+    name: string;
+    blockId?: string | null;
+    gramPanchayatId?: string | null;
+    village_code?: string | null;
+    villageCode?: string | null;
+    code?: string | null;
+  } | null;
 }
 
 export interface DashboardSummary {
   countries: number;
   states: number;
   districts: number;
+  subDistricts?: number;
   blocks: number;
   gramPanchayats: number;
   villages: number;
   geoCoverage: {
     statesWithGeojson: number;
     districtsWithGeojson: number;
+    subDistrictsWithGeojson?: number;
     blocksWithGeojson: number;
     villagesWithGeojson: number;
   };
@@ -90,7 +138,19 @@ export interface DashboardVillageStats {
 export interface DashboardBreakdownItem {
   id: string;
   name: string;
+  code?: string | null;
+  state_code?: string | null;
+  stateCode?: string | null;
+  district_code?: string | null;
+  districtCode?: string | null;
+  sub_district_code?: string | null;
+  subDistrictCode?: string | null;
+  block_code?: string | null;
+  blockCode?: string | null;
+  village_code?: string | null;
+  villageCode?: string | null;
   districtCount?: number;
+  subDistrictCount?: number;
   blockCount?: number;
   gramPanchayatCount?: number;
   villageCount?: number;
@@ -102,6 +162,7 @@ export interface DashboardBreakdownItem {
   totalSchool?: number;
   totalRoads?: number;
   totalShops?: number;
+  subDistrictId?: string | null;
   blockId?: string | null;
   gramPanchayatId?: string | null;
   gramPanchayatName?: string | null;
@@ -118,11 +179,12 @@ export interface DashboardRecentUser {
   spocType?: 'SINGLE' | 'MULTIPLE' | null;
   createdAt?: string;
   role?: { id: string; name: string };
-  state?: { id: string; stateName?: string; name?: string };
-  district?: { id: string; name: string };
-  block?: { id: string; name: string };
+  state?: { id: string; stateName?: string; name?: string; state_code?: string | null };
+  district?: { id: string; name: string; district_code?: string | null };
+  subDistrict?: { id: string; name: string; sub_district_code?: string | null };
+  block?: { id: string; name: string; block_code?: string | null };
   gramPanchayat?: { id: string; name: string };
-  village?: { id: string; name: string };
+  village?: { id: string; name: string; village_code?: string | null };
 }
 
 export interface GeoJsonGeometry {
@@ -135,15 +197,29 @@ export interface GeoJsonFeatureProperties {
   id: string;
   name: string;
   level: DashboardLevel;
+  code?: string | null;
+  state_code?: string | null;
+  stateCode?: string | null;
+  district_code?: string | null;
+  districtCode?: string | null;
+  sub_district_code?: string | null;
+  subDistrictCode?: string | null;
+  block_code?: string | null;
+  blockCode?: string | null;
+  village_code?: string | null;
+  villageCode?: string | null;
   stateId?: string;
   stateName?: string;
   districtId?: string;
   districtName?: string;
+  subDistrictId?: string;
+  subDistrictName?: string;
   blockId?: string;
   blockName?: string;
   gramPanchayatId?: string;
   gramPanchayatName?: string;
   districtCount?: number;
+  subDistrictCount?: number;
   blockCount?: number;
   gramPanchayatCount?: number;
   villageCount?: number;
@@ -175,6 +251,7 @@ export interface DashboardOverviewData {
     countryId: string | null;
     stateId: string | null;
     districtId: string | null;
+    subDistrictId?: string | null;
     blockId: string | null;
     gramPanchayatId: string | null;
     villageId: string | null;
@@ -203,6 +280,7 @@ export interface DashboardMapAllResponse {
   activeLevel: DashboardLevel;
   states: GeoJsonFeatureCollection;
   districts: GeoJsonFeatureCollection;
+  subDistricts?: GeoJsonFeatureCollection;
   blocks: GeoJsonFeatureCollection;
   villages: GeoJsonFeatureCollection;
 }

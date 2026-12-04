@@ -78,7 +78,7 @@
   } @else {
     <form (submit)="onSubmit($event)" class="space-y-5">
       <!-- Location Hierarchy -->
-      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <label class="gp-label" for="village-state">State</label>
           <app-searchable-select
@@ -107,6 +107,21 @@
         </div>
 
         <div>
+          <label class="gp-label" for="village-sub-district">Sub-District</label>
+          <app-searchable-select
+            id="village-sub-district"
+            placeholder="Select Sub-District"
+            searchPlaceholder="Search sub-district..."
+            [options]="subDistrictsDdl()"
+            [value]="subDistrictId()"
+            [disabled]="!districtId()"
+            [loading]="isLoadingSubDistricts()"
+            loadingText="Loading..."
+            (valueChange)="onSubDistrictChange($event)"
+          />
+        </div>
+
+        <div>
           <label class="gp-label" for="village-block">Block</label>
           <app-searchable-select
             id="village-block"
@@ -114,7 +129,7 @@
             searchPlaceholder="Search block..."
             [options]="blocksDdl()"
             [value]="blockId()"
-            [disabled]="!districtId()"
+            [disabled]="!subDistrictId()"
             [loading]="isLoadingBlocks()"
             loadingText="Loading..."
             (valueChange)="onBlockChange($event)"
@@ -139,9 +154,9 @@
         </div>
       </div>
 
-      <!-- Village Name & Status -->
+      <!-- Village Name, Code & Status -->
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <div class="sm:col-span-2">
+        <div>
           <label class="gp-label" for="village-name">Village Name</label>
           <input
             id="village-name"
@@ -150,6 +165,18 @@
             (input)="villageName.set($any($event.target).value); formError.set(null)"
             placeholder="e.g. Bajhet"
             class="gp-input"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="village-code">Village Code</label>
+          <input
+            id="village-code"
+            type="text"
+            [value]="villageCode()"
+            (input)="villageCode.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. 585123"
+            class="gp-input font-mono"
           />
         </div>
 

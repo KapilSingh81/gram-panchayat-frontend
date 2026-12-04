@@ -3,8 +3,12 @@
     <div>
       <div class="flex items-center gap-2">
         <h2 class="gp-section-title">Interactive GeoJSON Map</h2>
-        <span class="gp-badge gp-badge-success capitalize">
-          {{ selectedLevelOverride() === 'auto' ? activeLevel() : selectedLevelOverride() }} Layer
+        <span class="gp-badge gp-badge-success">
+          {{
+            formatLevelLabel(
+              selectedLevelOverride() === 'auto' ? activeLevel() : selectedLevelOverride()
+            )
+          }} Layer
         </span>
       </div>
       <p class="mt-0.5 text-xs text-gp-ink-muted">
@@ -159,15 +163,23 @@
           [style.left.px]="tooltipPos().x"
           [style.top.px]="tooltipPos().y"
         >
-          <div class="font-display font-bold text-gp-ink">
-            {{ hovered.properties.name }}
+          <div class="flex items-center justify-between gap-2 font-display font-bold text-gp-ink">
+            <span>{{ hovered.properties.name }}</span>
+            @if (getFeatureCode(hovered.properties)) {
+              <span class="gp-badge gp-badge-info font-mono text-[10px]">
+                {{ getFeatureCode(hovered.properties) }}
+              </span>
+            }
           </div>
-          <div class="mt-0.5 text-[11px] capitalize text-gp-primary-700 dark:text-gp-primary-300">
-            {{ hovered.properties.level }}
+          <div class="mt-0.5 text-[11px] text-gp-primary-700 dark:text-gp-primary-300">
+            {{ formatLevelLabel(hovered.properties.level) }}
           </div>
           <div class="mt-1.5 space-y-0.5 border-t border-gp-border/70 pt-1.5 text-[11px] text-gp-ink-muted">
             @if (hovered.properties.districtCount !== undefined) {
               <div>Districts: <strong class="text-gp-ink">{{ hovered.properties.districtCount | number }}</strong></div>
+            }
+            @if (hovered.properties.subDistrictCount !== undefined) {
+              <div>Sub-Districts: <strong class="text-gp-ink">{{ hovered.properties.subDistrictCount | number }}</strong></div>
             }
             @if (hovered.properties.blockCount !== undefined) {
               <div>Blocks: <strong class="text-gp-ink">{{ hovered.properties.blockCount | number }}</strong></div>

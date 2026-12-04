@@ -50,6 +50,7 @@ export class DashboardMap {
     { value: 'auto', label: 'Auto' },
     { value: 'state', label: 'States' },
     { value: 'district', label: 'Districts' },
+    { value: 'subDistrict', label: 'Sub-Districts' },
     { value: 'block', label: 'Blocks' },
     { value: 'village', label: 'Villages' },
   ];
@@ -217,6 +218,32 @@ export class DashboardMap {
   protected onFeatureClick(feature: GeoJsonFeature): void {
     if (this.dragMoved) return;
     this.featureSelect.emit(feature);
+  }
+
+  protected formatLevelLabel(level?: string | null): string {
+    if (!level) return '';
+    if (level === 'subDistrict' || level === 'sub-district' || level === 'sub_district') {
+      return 'Sub-District';
+    }
+    return level.charAt(0).toUpperCase() + level.slice(1);
+  }
+
+  protected getFeatureCode(props: any): string {
+    if (!props || typeof props !== 'object') return '';
+    return String(
+      props.state_code ??
+        props.stateCode ??
+        props.district_code ??
+        props.districtCode ??
+        props.sub_district_code ??
+        props.subDistrictCode ??
+        props.block_code ??
+        props.blockCode ??
+        props.village_code ??
+        props.villageCode ??
+        props.code ??
+        '',
+    ).trim();
   }
 
   private pickColor(value: number, max: number): string {

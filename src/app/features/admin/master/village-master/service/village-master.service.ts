@@ -7,18 +7,28 @@ import { HttpService } from '../../../../shared/services/http.services.ts/http.s
 export interface VillageBlockSummary {
   id: string;
   name: string;
+  subDistrictId?: string;
   districtId?: string;
+  subDistrict?: {
+    id: string;
+    name: string;
+    districtId: string;
+  };
 }
 
 export interface VillageGramPanchayatSummary {
   id: string;
   name: string;
   blockId: string;
+  block?: VillageBlockSummary;
 }
 
 export interface VillageRecord {
   id: string;
   name: string;
+  village_code?: string | null;
+  villageCode?: string | null;
+  code?: string | null;
   blockId?: string;
   gramPanchayatId?: string;
   malePopulation: number;
@@ -56,6 +66,7 @@ export interface VillagePayload {
   blockId?: string;
   gramPanchayatId?: string;
   name: string;
+  village_code?: string;
   malePopulation: number;
   femalePopulation: number;
   area: number;

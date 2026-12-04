@@ -65,6 +65,7 @@ export class DistrictList implements OnInit, OnDestroy {
     return this.districts().filter(
       (item) =>
         item.name.toLowerCase().includes(query) ||
+        this.getDistrictCode(item).toLowerCase().includes(query) ||
         item.state?.stateName?.toLowerCase().includes(query),
     );
   });
@@ -245,6 +246,10 @@ export class DistrictList implements OnInit, OnDestroy {
         this.notification.error(err?.error?.message || 'Failed to delete district.');
       },
     });
+  }
+
+  getDistrictCode(item: DistrictRecord | null | undefined): string {
+    return item?.district_code ?? item?.districtCode ?? item?.code ?? '';
   }
 
   getStateId(item: StateDdlItem): string {

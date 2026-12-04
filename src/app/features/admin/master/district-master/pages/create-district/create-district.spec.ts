@@ -24,7 +24,7 @@ describe('CreateDistrict', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should select state and status dropdown values when editing', async () => {
+  it('should select state, district_code, and status values when editing', async () => {
     const editFixture = TestBed.createComponent(CreateDistrict);
     const editComp = editFixture.componentInstance;
     editComp.stateOptions = [
@@ -35,6 +35,7 @@ describe('CreateDistrict', () => {
       id: 'dist-1',
       stateId: 'state-2',
       name: 'Lucknow',
+      district_code: '157',
       status: false,
       is_deleted: false,
       createdAt: '',
@@ -44,8 +45,10 @@ describe('CreateDistrict', () => {
     await editFixture.whenStable();
 
     const stateSelect = editFixture.nativeElement.querySelector('#district-state') as HTMLSelectElement;
+    const codeInput = editFixture.nativeElement.querySelector('#district-code') as HTMLInputElement;
     const statusSelect = editFixture.nativeElement.querySelector('#district-status') as HTMLSelectElement;
     expect(stateSelect.value).toBe('state-2');
+    expect(codeInput.value).toBe('157');
     expect(statusSelect.value).toBe('false');
   });
 });

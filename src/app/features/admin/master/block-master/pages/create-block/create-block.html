@@ -7,7 +7,9 @@
           {{ isEditMode() ? 'Edit Block' : 'Create Block' }}
         </h2>
         <p class="text-xs text-gp-ink-muted">
-          {{ isEditMode() ? 'Update block details' : 'Add a new block under selected district' }}
+          {{
+            isEditMode() ? 'Update block details' : 'Add a new block under selected sub-district'
+          }}
         </p>
       </div>
       <button
@@ -53,7 +55,9 @@
       <div class="gp-card-header">
         <div>
           <h2 class="gp-section-title">Block Information</h2>
-          <p class="text-xs text-gp-ink-muted">Select state &amp; district and enter block details</p>
+          <p class="text-xs text-gp-ink-muted">
+            Select state, district &amp; sub-district and enter block details
+          </p>
         </div>
       </div>
 
@@ -71,47 +75,79 @@
     </div>
   } @else {
     <form (submit)="onSubmit($event)" class="space-y-4">
-      <div>
-        <label class="gp-label" for="block-state">State</label>
-        <app-searchable-select
-          id="block-state"
-          placeholder="Select State"
-          searchPlaceholder="Search state..."
-          [options]="statesDdl()"
-          [value]="stateId()"
-          (valueChange)="onStateChange($event)"
-        />
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="block-state">State</label>
+          <app-searchable-select
+            id="block-state"
+            placeholder="Select State"
+            searchPlaceholder="Search state..."
+            [options]="statesDdl()"
+            [value]="stateId()"
+            (valueChange)="onStateChange($event)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="block-district">District</label>
+          <app-searchable-select
+            id="block-district"
+            placeholder="Select District"
+            searchPlaceholder="Search district..."
+            [options]="districtsDdl()"
+            [value]="districtId()"
+            [disabled]="!stateId()"
+            [loading]="isLoadingDistricts()"
+            loadingText="Loading districts..."
+            (valueChange)="onDistrictChange($event)"
+          />
+        </div>
       </div>
 
       <div>
-        <label class="gp-label" for="block-district">District</label>
+        <label class="gp-label" for="block-sub-district">Sub-District</label>
         <app-searchable-select
-          id="block-district"
-          placeholder="Select District"
-          searchPlaceholder="Search district..."
-          [options]="districtsDdl()"
-          [value]="districtId()"
-          [disabled]="!stateId()"
-          [loading]="isLoadingDistricts()"
-          loadingText="Loading districts..."
-          (valueChange)="districtId.set($event); formError.set(null)"
+          id="block-sub-district"
+          placeholder="Select Sub-District"
+          searchPlaceholder="Search sub-district..."
+          [options]="subDistrictsDdl()"
+          [value]="subDistrictId()"
+          [disabled]="!districtId()"
+          [loading]="isLoadingSubDistricts()"
+          loadingText="Loading sub-districts..."
+          (valueChange)="subDistrictId.set($event); formError.set(null)"
         />
       </div>
 
-      <div>
-        <label class="gp-label" for="block-name">Block Name</label>
-        <input
-          id="block-name"
-          type="text"
-          [value]="blockName()"
-          (input)="blockName.set($any($event.target).value); formError.set(null)"
-          placeholder="e.g. Raipur"
-          class="gp-input"
-        />
-        @if (formError()) {
-          <p class="gp-error-text">{{ formError() }}</p>
-        }
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="block-name">Block Name</label>
+          <input
+            id="block-name"
+            type="text"
+            [value]="blockName()"
+            (input)="blockName.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. Raipur"
+            class="gp-input"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="block-code">Block Code</label>
+          <input
+            id="block-code"
+            type="text"
+            [value]="blockCode()"
+            (input)="blockCode.set($any($event.target).value); formError.set(null)"
+            placeholder="e.g. 1024"
+            class="gp-input font-mono"
+          />
+        </div>
       </div>
+
+      @if (formError()) {
+        <p class="gp-error-text">{{ formError() }}</p>
+      }
 
       <div>
         <label class="gp-label" for="block-status">Status</label>

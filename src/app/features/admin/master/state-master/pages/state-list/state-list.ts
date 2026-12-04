@@ -52,6 +52,7 @@ export class StateList implements OnInit, OnDestroy {
     return this.states().filter(
       (item) =>
         item.stateName.toLowerCase().includes(query) ||
+        this.getStateCode(item).toLowerCase().includes(query) ||
         item.country?.name?.toLowerCase().includes(query) ||
         item.country?.countryCode?.toLowerCase().includes(query),
     );
@@ -210,6 +211,10 @@ export class StateList implements OnInit, OnDestroy {
         this.notification.error(err?.error?.message || 'Failed to delete state.');
       },
     });
+  }
+
+  getStateCode(item: StateRecord | null | undefined): string {
+    return item?.state_code ?? item?.stateCode ?? item?.code ?? '';
   }
 
   normalizeTimestamp(value?: string): string {

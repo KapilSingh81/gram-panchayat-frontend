@@ -14,6 +14,9 @@ export interface StateRecord {
   id: string;
   countryId: string;
   stateName: string;
+  state_code?: string | null;
+  stateCode?: string | null;
+  code?: string | null;
   status: boolean;
   is_deleted: boolean;
   geojson?: unknown;
@@ -31,6 +34,7 @@ export interface StateListResponse {
 export interface StatePayload {
   countryId: string;
   stateName: string;
+  state_code?: string;
   status: boolean;
 }
 

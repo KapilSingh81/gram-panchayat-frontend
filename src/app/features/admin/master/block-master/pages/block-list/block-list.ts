@@ -10,6 +10,7 @@ import {
   CommonService,
   DistrictDdlItem,
   StateDdlItem,
+  SubDistrictDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
 import { BlockMasterService, BlockRecord } from '../../service/block-master.service';
@@ -40,6 +41,10 @@ export class BlockList implements OnInit, OnDestroy {
   protected readonly selectedDistrictId = signal<string>('');
   protected readonly isLoadingDistricts = signal<boolean>(false);
 
+  protected readonly subDistrictsDdl = signal<SubDistrictDdlItem[]>([]);
+  protected readonly selectedSubDistrictId = signal<string>('');
+  protected readonly isLoadingSubDistricts = signal<boolean>(false);
+
   protected readonly blocks = signal<BlockRecord[]>([]);
   protected readonly isLoading = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -63,8 +68,19 @@ export class BlockList implements OnInit, OnDestroy {
       (d) => this.getDistrictId(d) === this.selectedDistrictId(),
     );
     if (match) return this.getDistrictName(match);
-    const firstBlockDistrict = this.blocks().find((b) => b.district)?.district?.name;
-    return firstBlockDistrict || '';
+    const firstBlockDistrict = this.blocks().find(
+      (b) => b.subDistrict?.district || b.district,
+    );
+    return firstBlockDistrict?.subDistrict?.district?.name || firstBlockDistrict?.district?.name || '';
+  });
+
+  protected readonly selectedSubDistrictName = computed(() => {
+    const match = this.subDistrictsDdl().find(
+      (sd) => this.getSubDistrictId(sd) === this.selectedSubDistrictId(),
+    );
+    if (match) return this.getSubDistrictName(match);
+    const firstBlockSubDistrict = this.blocks().find((b) => b.subDistrict)?.subDistrict?.name;
+    return firstBlockSubDistrict || '';
   });
 
   protected readonly filteredBlocks = computed(() => {
@@ -74,6 +90,8 @@ export class BlockList implements OnInit, OnDestroy {
     return this.blocks().filter(
       (item) =>
         item.name.toLowerCase().includes(query) ||
+        this.getBlockCode(item).toLowerCase().includes(query) ||
+        item.subDistrict?.name?.toLowerCase().includes(query) ||
         item.district?.name?.toLowerCase().includes(query),
     );
   });
@@ -105,11 +123,15 @@ export class BlockList implements OnInit, OnDestroy {
   ngOnInit(): void {
     const queryStateId = this.route.snapshot.queryParamMap.get('stateId');
     const queryDistrictId = this.route.snapshot.queryParamMap.get('districtId');
+    const querySubDistrictId = this.route.snapshot.queryParamMap.get('subDistrictId');
     if (queryStateId) {
       this.selectedStateId.set(queryStateId);
     }
     if (queryDistrictId) {
       this.selectedDistrictId.set(queryDistrictId);
+    }
+    if (querySubDistrictId) {
+      this.selectedSubDistrictId.set(querySubDistrictId);
     }
     this.loadStateDropdown();
   }
@@ -141,6 +163,8 @@ export class BlockList implements OnInit, OnDestroy {
     if (!stateId) {
       this.districtsDdl.set([]);
       this.selectedDistrictId.set('');
+      this.subDistrictsDdl.set([]);
+      this.selectedSubDistrictId.set('');
       this.blocks.set([]);
       return;
     }
@@ -150,13 +174,9 @@ export class BlockList implements OnInit, OnDestroy {
       next: (res: any) => {
         this.isLoadingDistricts.set(false);
         const list = res?.body?.data;
-        if (Array.isArray(list)) {
-          this.districtsDdl.set(list);
-        } else {
-          this.districtsDdl.set([]);
-        }
+        this.districtsDdl.set(Array.isArray(list) ? list : []);
         if (this.selectedDistrictId()) {
-          this.loadBlocks();
+          this.loadSubDistrictDropdown(this.selectedDistrictId());
         }
       },
       error: () => {
@@ -166,9 +186,34 @@ export class BlockList implements OnInit, OnDestroy {
     });
   }
 
-  loadBlocks(): void {
-    const districtId = this.selectedDistrictId();
+  loadSubDistrictDropdown(districtId: string): void {
     if (!districtId) {
+      this.subDistrictsDdl.set([]);
+      this.selectedSubDistrictId.set('');
+      this.blocks.set([]);
+      return;
+    }
+
+    this.isLoadingSubDistricts.set(true);
+    this.commonService.getSubDistrictDropdown(districtId).subscribe({
+      next: (res: any) => {
+        this.isLoadingSubDistricts.set(false);
+        const list = res?.body?.data;
+        this.subDistrictsDdl.set(Array.isArray(list) ? list : []);
+        if (this.selectedSubDistrictId()) {
+          this.loadBlocks();
+        }
+      },
+      error: () => {
+        this.isLoadingSubDistricts.set(false);
+        this.subDistrictsDdl.set([]);
+      },
+    });
+  }
+
+  loadBlocks(): void {
+    const subDistrictId = this.selectedSubDistrictId();
+    if (!subDistrictId) {
       this.blocks.set([]);
       return;
     }
@@ -176,7 +221,7 @@ export class BlockList implements OnInit, OnDestroy {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.blockService.getBlockList(districtId).subscribe({
+    this.blockService.getBlockList(subDistrictId).subscribe({
       next: (res: any) => {
         this.isLoading.set(false);
         const body = res?.body;
@@ -206,6 +251,8 @@ export class BlockList implements OnInit, OnDestroy {
   onStateChange(stateId: string): void {
     this.selectedStateId.set(stateId);
     this.selectedDistrictId.set('');
+    this.selectedSubDistrictId.set('');
+    this.subDistrictsDdl.set([]);
     this.blocks.set([]);
     this.errorMessage.set(null);
     this.currentPage.set(1);
@@ -214,6 +261,15 @@ export class BlockList implements OnInit, OnDestroy {
 
   onDistrictChange(districtId: string): void {
     this.selectedDistrictId.set(districtId);
+    this.selectedSubDistrictId.set('');
+    this.blocks.set([]);
+    this.errorMessage.set(null);
+    this.currentPage.set(1);
+    this.loadSubDistrictDropdown(districtId);
+  }
+
+  onSubDistrictChange(subDistrictId: string): void {
+    this.selectedSubDistrictId.set(subDistrictId);
     this.errorMessage.set(null);
     this.currentPage.set(1);
     this.loadBlocks();
@@ -239,10 +295,14 @@ export class BlockList implements OnInit, OnDestroy {
     const initialState: ModalOptions<CreateBlock> = {
       initialState: {
         editData: value ? value : '',
-        initialStateId: value?.district?.stateId || this.selectedStateId(),
-        initialDistrictId: value?.districtId || this.selectedDistrictId(),
+        initialStateId:
+          value?.subDistrict?.district?.stateId || value?.district?.stateId || this.selectedStateId(),
+        initialDistrictId:
+          value?.subDistrict?.districtId || value?.districtId || this.selectedDistrictId(),
+        initialSubDistrictId: value?.subDistrictId || this.selectedSubDistrictId(),
         stateOptions: this.statesDdl(),
         districtOptions: this.districtsDdl(),
+        subDistrictOptions: this.subDistrictsDdl(),
       },
     };
     this.modalRef = this.modalService.show(
@@ -255,7 +315,7 @@ export class BlockList implements OnInit, OnDestroy {
       }),
     );
     this.modalRef?.content?.mapdata.subscribe(() => {
-      if (this.selectedDistrictId()) {
+      if (this.selectedSubDistrictId()) {
         this.loadBlocks();
       }
     });
@@ -300,6 +360,10 @@ export class BlockList implements OnInit, OnDestroy {
     });
   }
 
+  getBlockCode(item: BlockRecord | null | undefined): string {
+    return item?.block_code ?? item?.blockCode ?? item?.code ?? '';
+  }
+
   getStateId(item: StateDdlItem): string {
     return item.id || item.value || '';
   }
@@ -314,6 +378,14 @@ export class BlockList implements OnInit, OnDestroy {
 
   getDistrictName(item: DistrictDdlItem): string {
     return item.name || item.districtName || item.label || '';
+  }
+
+  getSubDistrictId(item: SubDistrictDdlItem): string {
+    return item.id || item.value || '';
+  }
+
+  getSubDistrictName(item: SubDistrictDdlItem): string {
+    return item.name || item.subDistrictName || item.label || '';
   }
 
   hasGeojson(item: BlockRecord): boolean {

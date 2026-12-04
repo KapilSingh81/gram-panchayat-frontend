@@ -24,6 +24,26 @@ describe('CommonService', () => {
     expect(service).toBeTruthy();
   });
 
+  it('should call common/sub-district-ddl with districtId and common/block-ddl with subDistrictId', () => {
+    service.getSubDistrictDropdown('dist-1').subscribe();
+    const reqSubDist = httpMock.expectOne(
+      (req) =>
+        req.url.endsWith('common/sub-district-ddl') &&
+        req.params.get('districtId') === 'dist-1',
+    );
+    expect(reqSubDist.request.method).toBe('GET');
+    reqSubDist.flush({ success: true, data: [] });
+
+    service.getBlockDropdown('sd-1').subscribe();
+    const reqBlock = httpMock.expectOne(
+      (req) =>
+        req.url.endsWith('common/block-ddl') &&
+        req.params.get('subDistrictId') === 'sd-1',
+    );
+    expect(reqBlock.request.method).toBe('GET');
+    reqBlock.flush({ success: true, data: [] });
+  });
+
   it('should call common/village-ddl with blockId, gramPanchayatId, or both', () => {
     service.getVillageDropdown({ blockId: 'block-1' }).subscribe();
     const reqBlockOnly = httpMock.expectOne(
