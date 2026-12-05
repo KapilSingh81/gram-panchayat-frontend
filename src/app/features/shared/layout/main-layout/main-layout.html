@@ -19,7 +19,7 @@
     <!-- Brand Header -->
     <div class="flex h-16 items-center justify-between border-b border-white/10 px-4">
       <a
-        routerLink="/user/dashboard/home"
+        [routerLink]="homePath()"
         (click)="closeMobileSidebar()"
         class="flex items-center gap-3 overflow-hidden"
       >
@@ -58,7 +58,7 @@
         </div>
       }
 
-      @for (item of menuItems; track item.name) {
+      @for (item of menuItems(); track item.name) {
         @if (item.subNav.length > 0) {
           <!-- Parent Item with Clickable Submenu -->
           <div class="space-y-1">

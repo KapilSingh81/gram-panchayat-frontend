@@ -47,4 +47,13 @@ export const API_CONSTANT = {
   villagerDelete: 'user/villager/delete',
   dashboardOverview: 'dashboard/overview',
   dashboardMap: 'dashboard/map',
+  spocDashboard: 'spoc/dashboard',
+  spocVillages: 'spoc/villages',
+  spocVillagers: 'spoc/villagers',
+  serviceIssueCreate: 'service-issue/create',
+  serviceIssueList: 'service-issue/list',
+  serviceIssueGet: 'service-issue/get',
+  serviceIssueUpdate: 'service-issue/update',
+  serviceIssueStatus: 'service-issue/status',
+  serviceIssueDelete: 'service-issue/delete',
 } as const;

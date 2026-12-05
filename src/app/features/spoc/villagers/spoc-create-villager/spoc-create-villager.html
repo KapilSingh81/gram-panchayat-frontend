@@ -1,0 +1,400 @@
+<div class="gp-card w-full shadow-gp-elevated">
+  <div class="gp-card-header">
+    <div>
+      <h2 class="gp-section-title">
+        {{ isEditMode() ? 'Edit Villager' : 'Add New Villager' }}
+      </h2>
+      <p class="text-xs text-gp-ink-muted">
+        {{
+          isEditMode()
+            ? 'Update villager details within your assigned villages'
+            : 'Register a villager under one of your assigned villages'
+        }}
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="closeModal()"
+      [disabled]="isSubmitting()"
+      aria-label="Close modal"
+      class="gp-btn gp-btn-ghost gp-btn-sm"
+    >
+      <i class="fa-solid fa-xmark text-sm"></i>
+    </button>
+  </div>
+
+  <div class="max-h-[75vh] overflow-y-auto pr-1">
+    <form (submit)="onSubmit($event)" class="space-y-5">
+      <!-- Assigned Village & Villager ID Mode -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div>
+          <label class="gp-label" for="spoc-villager-village">Assigned Village *</label>
+          <app-searchable-select
+            id="spoc-villager-village"
+            placeholder="Select Village"
+            searchPlaceholder="Search assigned village..."
+            [allowEmpty]="false"
+            [options]="villagesDdl()"
+            [value]="villageId()"
+            [loading]="isLoadingVillages()"
+            loadingText="Loading villages..."
+            (valueChange)="villageId.set($event); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-id-format">Villager ID Mode</label>
+          <app-searchable-select
+            id="spoc-villager-id-format"
+            placeholder="Select ID Mode"
+            searchPlaceholder="Search ID mode..."
+            [allowEmpty]="false"
+            [options]="villagerIdFormatOptions"
+            [value]="villagerIdFormat()"
+            (valueChange)="onVillagerIdFormatChange($event)"
+          />
+        </div>
+
+        @if (villagerIdFormat() === 'MANUAL') {
+          <div>
+            <label class="gp-label" for="spoc-villager-code">Villager Code *</label>
+            <input
+              id="spoc-villager-code"
+              type="text"
+              class="gp-input"
+              placeholder="e.g. VIL-00105"
+              [value]="villagerCode()"
+              (input)="villagerCode.set($any($event.target).value); formError.set(null)"
+              required
+            />
+          </div>
+        }
+      </div>
+
+      <!-- Personal Information -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div>
+          <label class="gp-label" for="spoc-villager-first-name">First Name *</label>
+          <input
+            id="spoc-villager-first-name"
+            type="text"
+            class="gp-input"
+            placeholder="First name"
+            [value]="firstName()"
+            (input)="firstName.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-last-name">Last Name *</label>
+          <input
+            id="spoc-villager-last-name"
+            type="text"
+            class="gp-input"
+            placeholder="Last name"
+            [value]="lastName()"
+            (input)="lastName.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-guardian">Father / Husband Name *</label>
+          <input
+            id="spoc-villager-guardian"
+            type="text"
+            class="gp-input"
+            placeholder="Father or husband name"
+            [value]="fatherHusbandName()"
+            (input)="fatherHusbandName.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-gender">Gender *</label>
+          <app-searchable-select
+            id="spoc-villager-gender"
+            placeholder="Select Gender"
+            searchPlaceholder="Search gender..."
+            [options]="genderOptions"
+            [value]="gender()"
+            (valueChange)="onGenderChange($event)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-dob">Date of Birth</label>
+          <input
+            id="spoc-villager-dob"
+            type="date"
+            class="gp-input"
+            [value]="dateOfBirth()"
+            (input)="dateOfBirth.set($any($event.target).value); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-age">
+            Age
+            <span class="text-[11px] font-normal text-gp-ink-muted">(Auto if DOB given)</span>
+          </label>
+          <input
+            id="spoc-villager-age"
+            type="number"
+            min="0"
+            max="130"
+            class="gp-input"
+            placeholder="e.g. 34"
+            [value]="age()"
+            [disabled]="!!dateOfBirth()"
+            (input)="age.set($any($event.target).value); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-category">Category *</label>
+          <app-searchable-select
+            id="spoc-villager-category"
+            placeholder="Select Category"
+            searchPlaceholder="Search category..."
+            [options]="categoryOptions"
+            [value]="category()"
+            (valueChange)="category.set($event); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-religion">Religion</label>
+          <input
+            id="spoc-villager-religion"
+            type="text"
+            class="gp-input"
+            placeholder="Optional"
+            [value]="religion()"
+            (input)="religion.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-caste">Caste</label>
+          <input
+            id="spoc-villager-caste"
+            type="text"
+            class="gp-input"
+            placeholder="Optional"
+            [value]="caste()"
+            (input)="caste.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <!-- Identity & Contact -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div>
+          <label class="gp-label" for="spoc-villager-aadhar">Aadhar Number *</label>
+          <input
+            id="spoc-villager-aadhar"
+            type="text"
+            maxlength="12"
+            class="gp-input"
+            placeholder="12-digit Aadhar"
+            [value]="aadharNumber()"
+            (input)="aadharNumber.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-voter">Voter ID</label>
+          <input
+            id="spoc-villager-voter"
+            type="text"
+            class="gp-input"
+            placeholder="Optional Voter ID"
+            [value]="voterId()"
+            (input)="voterId.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-khasra">Khasra Number</label>
+          <input
+            id="spoc-villager-khasra"
+            type="text"
+            class="gp-input"
+            placeholder="Optional land parcel"
+            [value]="khasraNumber()"
+            (input)="khasraNumber.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-phone">Phone Number *</label>
+          <input
+            id="spoc-villager-phone"
+            type="tel"
+            maxlength="10"
+            class="gp-input"
+            placeholder="10-digit mobile"
+            [value]="phoneNumber()"
+            (input)="phoneNumber.set($any($event.target).value); formError.set(null)"
+            required
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-email">Email</label>
+          <input
+            id="spoc-villager-email"
+            type="email"
+            class="gp-input"
+            placeholder="Optional email"
+            [value]="email()"
+            (input)="email.set($any($event.target).value); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-password">
+            Portal Password
+            <span class="text-[11px] font-normal text-gp-ink-muted">
+              {{ isEditMode() ? '(Optional)' : '(Defaults to phone)' }}
+            </span>
+          </label>
+          <div class="relative">
+            <input
+              id="spoc-villager-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              class="gp-input pr-10"
+              placeholder="Optional (min 8 chars)"
+              [value]="password()"
+              (input)="password.set($any($event.target).value); formError.set(null)"
+            />
+            <button
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              aria-label="Toggle password visibility"
+              class="absolute inset-y-0 right-2.5 flex items-center text-xs text-gp-ink-muted hover:text-gp-ink"
+            >
+              <i class="fa-solid" [class.fa-eye]="!showPassword()" [class.fa-eye-slash]="showPassword()"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Address -->
+      <div>
+        <label class="gp-label" for="spoc-villager-address">Address</label>
+        <textarea
+          id="spoc-villager-address"
+          rows="2"
+          class="gp-input min-h-16 resize-y"
+          placeholder="House / Ward / Landmark"
+          [value]="address()"
+          (input)="address.set($any($event.target).value)"
+        ></textarea>
+      </div>
+
+      <!-- Uploads -->
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div>
+          <label class="gp-label" for="spoc-villager-photo">Photograph</label>
+          <input
+            id="spoc-villager-photo"
+            type="file"
+            accept="image/*"
+            (change)="onPhotographSelected($event)"
+            class="gp-input py-1.5 text-xs"
+          />
+          @if (photographFile()) {
+            <p class="mt-1 text-[11px] text-gp-primary-600">Selected: {{ photographFile()?.name }}</p>
+          } @else if (existingPhotograph()) {
+            <p class="mt-1 truncate text-[11px] text-gp-ink-muted">
+              Current: {{ existingPhotograph() }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-doc-type">Document Type</label>
+          <app-searchable-select
+            id="spoc-villager-doc-type"
+            placeholder="Select Document Type"
+            searchPlaceholder="Search document type..."
+            [options]="documentTypeOptions"
+            [value]="documentType()"
+            (valueChange)="documentType.set($event); formError.set(null)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="spoc-villager-doc-file">Document File</label>
+          <input
+            id="spoc-villager-doc-file"
+            type="file"
+            accept="image/*,.pdf"
+            (change)="onDocumentFileSelected($event)"
+            class="gp-input py-1.5 text-xs"
+          />
+          @if (documentFile()) {
+            <p class="mt-1 text-[11px] text-gp-primary-600">Selected: {{ documentFile()?.name }}</p>
+          } @else if (existingDocumentFile()) {
+            <p class="mt-1 truncate text-[11px] text-gp-ink-muted">
+              Current: {{ existingDocumentFile() }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="flex items-center gap-3 pt-1">
+        <input
+          id="spoc-villager-status"
+          type="checkbox"
+          class="h-4 w-4 rounded border-gp-border accent-gp-primary-600"
+          [checked]="status()"
+          (change)="status.set($any($event.target).checked)"
+        />
+        <label for="spoc-villager-status" class="text-sm font-medium text-gp-ink">
+          Active Villager Record
+        </label>
+      </div>
+
+      @if (formError()) {
+        <div
+          role="alert"
+          class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {{ formError() }}
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-gp-border pt-4">
+        <button
+          type="button"
+          (click)="closeModal()"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-primary gp-btn-sm min-w-32"
+        >
+          @if (isSubmitting()) {
+            <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+            <span>{{ isEditMode() ? 'Updating...' : 'Saving...' }}</span>
+          } @else {
+            <i class="fa-solid fa-check text-xs"></i>
+            <span>{{ isEditMode() ? 'Update Villager' : 'Add Villager' }}</span>
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -2,7 +2,11 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Footer } from '../../layout/footer/footer';
-import { AuthService } from '../../services/auth-service/auth-service';
+import {
+  AuthService,
+  getSessionUserRoleName,
+  SessionUser,
+} from '../../services/auth-service/auth-service';
 import { NotificationService } from '../../services/notification-service/notificaiton';
 
 @Component({
@@ -119,7 +123,7 @@ export class Login implements OnInit {
         if (res?.body?.code === 200 || res?.body?.success) {
           this.notification.success(res?.body?.message || 'Login successful');
           this.loginService.setSession(res.body);
-          this.redirectByRole();
+          this.redirectByRole(res.body?.data?.user);
         } else {
           this.notification.error(res?.error?.message || res?.body?.message || 'Login failed');
         }
@@ -131,14 +135,20 @@ export class Login implements OnInit {
     });
   }
 
-  redirectByRole() {
+  redirectByRole(user?: SessionUser | null) {
+    const role = getSessionUserRoleName(user ?? this.loginService.currentUser()).toLowerCase();
+    if (role === 'spoc') {
+      this.router.navigateByUrl('/user/spoc/dashboard');
+      return;
+    }
     this.router.navigateByUrl('/user/dashboard/home');
   }
 
   private async checkExistingSession() {
     const hasSession = await this.loginService.hasSession();
     if (hasSession) {
-      this.redirectByRole();
+      const user = await this.loginService.loadStoredUser();
+      this.redirectByRole(user);
     } else {
       this.loginService.clearSessionSilently();
     }

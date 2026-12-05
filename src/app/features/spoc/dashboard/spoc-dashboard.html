@@ -1,0 +1,454 @@
+<div class="gp-page-container">
+  <!-- Header -->
+  <header class="gp-page-header">
+    <div>
+      <h1 class="gp-page-title">SPOC Service Dashboard</h1>
+      <p class="gp-page-subtitle">
+        Track village-wise service requests, service status charts, and latest 5 issued services
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      @if (hasAnyFilter()) {
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          <i class="fa-solid fa-rotate-left text-xs"></i>
+          <span>Reset</span>
+        </button>
+      }
+
+      <button
+        type="button"
+        (click)="loadDashboard()"
+        [disabled]="isLoading()"
+        class="gp-btn gp-btn-secondary gp-btn-sm"
+      >
+        <i class="fa-solid fa-arrows-rotate text-xs" [class.animate-spin]="isLoading()"></i>
+        <span>Refresh</span>
+      </button>
+
+      <a routerLink="/user/spoc/villagers" class="gp-btn gp-btn-outline gp-btn-sm">
+        <i class="fa-solid fa-user-plus text-xs"></i>
+        <span>Manage Villagers</span>
+      </a>
+
+      <a routerLink="/user/spoc/service-issue" class="gp-btn gp-btn-primary gp-btn-sm">
+        <i class="fa-solid fa-plus text-xs"></i>
+        <span>Issue Service</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Assigned Villages & Filters -->
+  <section class="gp-card space-y-3.5">
+    @if (assignedVillages().length > 0) {
+      <div class="flex flex-wrap items-center gap-2 border-b border-gp-border/70 pb-3">
+        <span class="text-xs font-semibold text-gp-ink-muted">
+          <i class="fa-solid fa-location-dot mr-1 text-gp-primary-600"></i>
+          Assigned Villages ({{ assignedVillages().length }}):
+        </span>
+        @for (village of assignedVillages(); track village.id) {
+          <button
+            type="button"
+            (click)="onVillageChange(selectedVillageId() === village.id ? '' : village.id)"
+            class="gp-badge transition-all cursor-pointer"
+            [class]="
+              selectedVillageId() === village.id
+                ? 'bg-gp-primary-600 text-white ring-1 ring-gp-primary-600'
+                : 'gp-badge-success hover:ring-gp-primary-500/40'
+            "
+          >
+            {{ village.name }}
+            @if (village.village_code) {
+              <span class="font-mono text-[10px] opacity-80">({{ village.village_code }})</span>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <label class="gp-label" for="spoc-dash-village">Village</label>
+        <app-searchable-select
+          id="spoc-dash-village"
+          ariaLabel="Filter by village"
+          placeholder="All Assigned Villages"
+          searchPlaceholder="Search village..."
+          [options]="assignedVillages()"
+          [value]="selectedVillageId()"
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onVillageChange($event)"
+        />
+      </div>
+
+      <div>
+        <label class="gp-label" for="spoc-dash-category">Service / Category</label>
+        <app-searchable-select
+          id="spoc-dash-category"
+          ariaLabel="Filter by service or category"
+          placeholder="All Services / Categories"
+          searchPlaceholder="Search service..."
+          [options]="categoryOptions()"
+          [value]="selectedCategoryId()"
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onCategoryChange($event)"
+        />
+      </div>
+
+      <div>
+        <label class="gp-label" for="spoc-dash-from">From Date</label>
+        <input
+          id="spoc-dash-from"
+          type="date"
+          class="gp-input h-10 py-1.5 text-xs sm:text-sm"
+          [value]="fromDate()"
+          (change)="onFromDateChange($any($event.target).value)"
+        />
+      </div>
+
+      <div>
+        <label class="gp-label" for="spoc-dash-to">To Date</label>
+        <input
+          id="spoc-dash-to"
+          type="date"
+          class="gp-input h-10 py-1.5 text-xs sm:text-sm"
+          [value]="toDate()"
+          (change)="onToDateChange($any($event.target).value)"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Error Banner -->
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      class="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 sm:text-sm dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+    >
+      <div class="flex items-center gap-2.5">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>{{ errorMessage() }}</span>
+      </div>
+      <button type="button" (click)="loadDashboard()" class="gp-btn gp-btn-danger gp-btn-sm">
+        Retry
+      </button>
+    </div>
+  }
+
+  @if (isLoading() && !dashboard()) {
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      @for (_ of [1, 2, 3, 4]; track $index) {
+        <div class="gp-stat-card space-y-3">
+          <div class="gp-skeleton h-4 w-28"></div>
+          <div class="gp-skeleton h-8 w-16"></div>
+          <div class="gp-skeleton h-3 w-24"></div>
+        </div>
+      }
+    </section>
+  } @else {
+    <!-- KPI Strip: Total, Pending, Completed, Cancelled -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="gp-stat-label">Total Service Requests</p>
+            <p class="gp-stat-value mt-1.5">{{ summary().total | number }}</p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+          >
+            <i class="fa-solid fa-clipboard-list text-base"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          {{ summary().assignedVillagesCount }} assigned villages ·
+          {{ summary().totalVillagers | number }} villagers
+        </p>
+      </article>
+
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="gp-stat-label">Pending (Open)</p>
+            <p class="gp-stat-value mt-1.5 text-amber-600 dark:text-amber-400">
+              {{ summary().pending | number }}
+            </p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300"
+          >
+            <i class="fa-solid fa-clock text-base"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          Awaiting action / resolution
+        </p>
+      </article>
+
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="gp-stat-label">Completed (Closed)</p>
+            <p class="gp-stat-value mt-1.5 text-emerald-700 dark:text-emerald-400">
+              {{ summary().completed | number }}
+            </p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+          >
+            <i class="fa-solid fa-circle-check text-base"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          Successfully fulfilled requests
+        </p>
+      </article>
+
+      <article class="gp-stat-card">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="gp-stat-label">Cancelled</p>
+            <p class="gp-stat-value mt-1.5 text-red-600 dark:text-red-400">
+              {{ summary().cancelled | number }}
+            </p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300"
+          >
+            <i class="fa-solid fa-circle-xmark text-base"></i>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-gp-border/70 pt-2.5 text-[11px] text-gp-ink-muted">
+          Closed as cancelled requests
+        </p>
+      </article>
+    </section>
+
+    <!-- Charts Row: Service-wise Open/Close/Cancel Bar Chart + Overall Doughnut -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div class="gp-card flex flex-col lg:col-span-8">
+        <div class="gp-card-header flex-wrap">
+          <div>
+            <h2 class="gp-section-title">Service-wise Open, Close &amp; Cancel Breakdown</h2>
+            <p class="text-xs text-gp-ink-muted">
+              Request status count per service / category
+            </p>
+          </div>
+
+          <div class="inline-flex rounded-xl border border-gp-border bg-gp-surface-alt p-1 text-xs">
+            <button
+              type="button"
+              (click)="toggleChartMode(false)"
+              class="rounded-lg px-2.5 py-1 font-medium transition"
+              [class]="
+                !isStackedChart()
+                  ? 'bg-gp-primary-700 text-white shadow-xs'
+                  : 'text-gp-ink-muted hover:text-gp-ink'
+              "
+            >
+              Grouped
+            </button>
+            <button
+              type="button"
+              (click)="toggleChartMode(true)"
+              class="rounded-lg px-2.5 py-1 font-medium transition"
+              [class]="
+                isStackedChart()
+                  ? 'bg-gp-primary-700 text-white shadow-xs'
+                  : 'text-gp-ink-muted hover:text-gp-ink'
+              "
+            >
+              Stacked
+            </button>
+          </div>
+        </div>
+
+        @if (serviceChartRows().length === 0) {
+          <div class="gp-empty-state my-auto py-12">
+            <i class="fa-solid fa-chart-column mb-2 text-2xl text-gp-ink-muted"></i>
+            <p class="text-sm font-semibold text-gp-ink">No service chart data available</p>
+            <p class="mt-1 text-xs text-gp-ink-muted">
+              Service categories and request counts will appear here once configured.
+            </p>
+          </div>
+        } @else {
+          <div class="relative h-72 w-full">
+            <canvas #serviceChartCanvas aria-label="Service-wise open, close, cancel chart"></canvas>
+          </div>
+        }
+      </div>
+
+      <div class="gp-card flex flex-col lg:col-span-4">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">Overall Status Mix</h2>
+            <p class="text-xs text-gp-ink-muted">Open vs Closed vs Cancelled</p>
+          </div>
+          <span class="gp-badge gp-badge-info">{{ summary().total }} Total</span>
+        </div>
+
+        <div class="relative h-60 flex-1">
+          <canvas #statusSummaryCanvas aria-label="Overall service status chart"></canvas>
+        </div>
+
+        <div class="mt-3 grid grid-cols-3 gap-2 border-t border-gp-border/70 pt-3 text-center text-xs">
+          <div class="rounded-xl bg-amber-50/70 px-2 py-1.5 dark:bg-amber-950/30">
+            <p class="text-[10px] font-semibold uppercase text-amber-700 dark:text-amber-300">Open</p>
+            <p class="font-display text-sm font-bold text-gp-ink tabular-nums">
+              {{ summary().pending }}
+            </p>
+          </div>
+          <div class="rounded-xl bg-emerald-50/70 px-2 py-1.5 dark:bg-emerald-950/30">
+            <p class="text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">Close</p>
+            <p class="font-display text-sm font-bold text-gp-ink tabular-nums">
+              {{ summary().completed }}
+            </p>
+          </div>
+          <div class="rounded-xl bg-red-50/70 px-2 py-1.5 dark:bg-red-950/30">
+            <p class="text-[10px] font-semibold uppercase text-red-700 dark:text-red-300">Cancel</p>
+            <p class="font-display text-sm font-bold text-gp-ink tabular-nums">
+              {{ summary().cancelled }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Service-wise Summary Table -->
+    @if (serviceChartRows().length > 0) {
+      <section class="gp-table-wrapper">
+        <div class="flex flex-col gap-2 border-b border-gp-border bg-gp-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="gp-section-title">Service-wise Request Summary</h2>
+            <p class="text-xs text-gp-ink-muted">
+              Exact Open, Close, and Cancel counts for each service / category
+            </p>
+          </div>
+          <span class="gp-badge gp-badge-neutral">{{ serviceChartRows().length }} Services</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="gp-table">
+            <thead>
+              <tr>
+                <th class="w-16">Sr.</th>
+                <th>Service / Category</th>
+                <th class="text-right">Open (Pending)</th>
+                <th class="text-right">Close (Completed)</th>
+                <th class="text-right">Cancel (Cancelled)</th>
+                <th class="text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of serviceChartRows(); track row.categoryId; let i = $index) {
+                <tr>
+                  <td class="text-gp-ink-muted">{{ i + 1 }}</td>
+                  <td class="font-semibold text-gp-ink">{{ row.serviceName }}</td>
+                  <td class="text-right tabular-nums">
+                    <span class="gp-badge gp-badge-warning">{{ row.open }}</span>
+                  </td>
+                  <td class="text-right tabular-nums">
+                    <span class="gp-badge gp-badge-success">{{ row.close }}</span>
+                  </td>
+                  <td class="text-right tabular-nums">
+                    <span class="gp-badge gp-badge-danger">{{ row.cancel }}</span>
+                  </td>
+                  <td class="text-right font-bold text-gp-ink tabular-nums">
+                    {{ row.total | number }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- Latest 5 Service Issues -->
+    <section class="gp-table-wrapper">
+      <div class="flex flex-col gap-2 border-b border-gp-border bg-gp-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="gp-section-title">Latest 5 Issued Services</h2>
+          <p class="text-xs text-gp-ink-muted">Most recent service requests in the selected scope</p>
+        </div>
+
+        <a routerLink="/user/spoc/service-issue" class="gp-btn gp-btn-outline gp-btn-sm">
+          <span>View All &amp; Manage</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </a>
+      </div>
+
+      @if (latestServices().length === 0) {
+        <div class="p-8 text-center">
+          <div class="mx-auto flex max-w-sm flex-col items-center gap-2">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gp-surface-alt text-gp-ink-muted">
+              <i class="fa-solid fa-file-circle-question text-lg"></i>
+            </div>
+            <p class="text-sm font-semibold text-gp-ink">No service issues found</p>
+            <p class="text-xs text-gp-ink-muted">
+              Start by issuing a service request for a villager in your assigned village.
+            </p>
+            <a routerLink="/user/spoc/service-issue" class="gp-btn gp-btn-primary gp-btn-sm mt-2">
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Issue New Service</span>
+            </a>
+          </div>
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="gp-table">
+            <thead>
+              <tr>
+                <th>Issue #</th>
+                <th>Service / Category</th>
+                <th>Villager</th>
+                <th>Village</th>
+                <th>Remarks</th>
+                <th>Status</th>
+                <th>Issued On</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (issue of latestServices(); track issue.id) {
+                <tr>
+                  <td>
+                    <span class="gp-badge gp-badge-info font-mono text-[11px]">
+                      {{ issue.issueNumber || issue.id.slice(0, 8) }}
+                    </span>
+                  </td>
+                  <td class="font-semibold text-gp-ink">
+                    {{ getCategoryName(issue) }}
+                  </td>
+                  <td>
+                    <p class="font-medium text-gp-ink">{{ getVillagerName(issue) }}</p>
+                    @if (getVillagerCode(issue)) {
+                      <p class="font-mono text-[11px] text-gp-ink-muted">{{ getVillagerCode(issue) }}</p>
+                    }
+                  </td>
+                  <td class="text-xs text-gp-ink-muted">
+                    {{ getVillageName(issue) }}
+                  </td>
+                  <td class="max-w-xs truncate text-xs text-gp-ink" [title]="issue.remarks || ''">
+                    {{ issue.remarks || '—' }}
+                  </td>
+                  <td>
+                    <span class="gp-badge {{ getStatusBadgeClass(issue.status) }}">
+                      {{ getStatusLabel(issue.status) }}
+                    </span>
+                  </td>
+                  <td class="whitespace-nowrap text-xs text-gp-ink-muted">
+                    {{ issue.createdAt ? (issue.createdAt | date: 'dd MMM yyyy, hh:mm a') : '—' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

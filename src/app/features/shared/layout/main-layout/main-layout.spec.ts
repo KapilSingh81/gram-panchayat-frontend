@@ -52,4 +52,43 @@ describe('MainLayout', () => {
     expect(text).toContain('SkyAdmin');
     expect(text).toContain('sky@gmail.com');
   });
+
+  it('should switch sidebar menu to SPOC navigation when role is SPOC', async () => {
+    const spocUserSignal = signal<any>({
+      fullName: 'Ramesh Patel',
+      email: 'ramesh@gp.in',
+      username: 'ramesh_spoc',
+      role: { id: 'role-spoc', name: 'SPOC' },
+    });
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [MainLayout],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideToastr(),
+        {
+          provide: StorageService,
+          useValue: {
+            getItemSignal: () => spocUserSignal,
+            getItem: async () => spocUserSignal(),
+            setItem: async () => {},
+            removeItem: async () => {},
+            clear: async () => {},
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const spocFixture = TestBed.createComponent(MainLayout);
+    spocFixture.detectChanges();
+    await spocFixture.whenStable();
+
+    const text = (spocFixture.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('SPOC Portal');
+    expect(text).toContain('Service Issues');
+    expect(text).toContain('Villagers');
+    expect(text).not.toContain('State Master');
+  });
 });

@@ -29,7 +29,11 @@ export const authGuard: CanActivateFn = async (route, state) => {
     );
 
     if (!hasRole) {
-      router.navigate(['/']);
+      if (userRole.toLowerCase() === 'spoc') {
+        router.navigate(['/user/spoc/dashboard']);
+      } else {
+        router.navigate(['/']);
+      }
       return false;
     }
   }

@@ -1,0 +1,791 @@
+<div class="gp-page-container">
+  <!-- Header -->
+  <header class="gp-page-header">
+    <div>
+      <h1 class="gp-page-title">Service Issues</h1>
+      <p class="gp-page-subtitle">
+        Select village, villager &amp; service / category with remarks to issue a service and manage requests
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        (click)="openAddVillagerModal()"
+        class="gp-btn gp-btn-outline gp-btn-sm"
+      >
+        <i class="fa-solid fa-user-plus text-xs"></i>
+        <span>Add Villager</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="loadIssues()"
+        [disabled]="isLoadingList()"
+        class="gp-btn gp-btn-secondary gp-btn-sm"
+      >
+        <i class="fa-solid fa-rotate-right text-xs" [class.animate-spin]="isLoadingList()"></i>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Issue New Service Card -->
+  <section class="gp-card">
+    <div class="gp-card-header">
+      <div class="flex items-center gap-2.5">
+        <div
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gp-primary-50 text-gp-primary-700 dark:bg-gp-primary-950/60 dark:text-gp-primary-300"
+        >
+          <i class="fa-solid fa-file-circle-plus text-sm"></i>
+        </div>
+        <div>
+          <h2 class="gp-section-title">Issue New Service</h2>
+          <p class="text-xs text-gp-ink-muted">
+            Village-wise villager service request creation
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <form (submit)="onCreateIssueSubmit($event)" class="space-y-4">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <!-- Village -->
+        <div>
+          <label class="gp-label" for="issue-village">Village *</label>
+          <app-searchable-select
+            id="issue-village"
+            ariaLabel="Select village"
+            placeholder="Select Village"
+            searchPlaceholder="Search assigned village..."
+            [allowEmpty]="assignedVillages().length !== 1"
+            [options]="assignedVillages()"
+            [value]="issueVillageId()"
+            [loading]="isLoadingMeta()"
+            loadingText="Loading villages..."
+            (valueChange)="onIssueVillageChange($event)"
+          />
+        </div>
+
+        <!-- Villager -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between gap-2">
+            <label class="gp-label mb-0" for="issue-villager">Villager *</label>
+            <button
+              type="button"
+              (click)="openAddVillagerModal()"
+              class="text-[11px] font-semibold text-gp-primary-700 hover:underline dark:text-gp-primary-300"
+            >
+              + New Villager
+            </button>
+          </div>
+          <app-searchable-select
+            id="issue-villager"
+            ariaLabel="Select villager"
+            placeholder="Select Villager"
+            searchPlaceholder="Search villager name or code..."
+            [options]="formVillagers()"
+            [value]="issueVillagerId()"
+            [disabled]="!issueVillageId()"
+            [loading]="isLoadingFormVillagers()"
+            loadingText="Loading villagers..."
+            (valueChange)="issueVillagerId.set($event); formError.set(null)"
+          />
+          @if (!issueVillageId()) {
+            <p class="gp-help-text">Select a village first to load its villagers.</p>
+          }
+        </div>
+
+        <!-- Service / Category -->
+        <div>
+          <label class="gp-label" for="issue-category">Service / Category *</label>
+          <app-searchable-select
+            id="issue-category"
+            ariaLabel="Select service or category"
+            placeholder="Select Service / Category"
+            searchPlaceholder="Search service or category..."
+            [options]="categories()"
+            [value]="issueCategoryId()"
+            [loading]="isLoadingMeta()"
+            loadingText="Loading services..."
+            (valueChange)="issueCategoryId.set($event); formError.set(null)"
+          />
+        </div>
+      </div>
+
+      <!-- Remarks -->
+      <div>
+        <label class="gp-label" for="issue-remarks">Remarks *</label>
+        <textarea
+          id="issue-remarks"
+          rows="2"
+          class="gp-textarea min-h-20 resize-y"
+          placeholder="Enter service request details (e.g., Handpump repair requested near ward 3)..."
+          [value]="issueRemarks()"
+          (input)="issueRemarks.set($any($event.target).value); formError.set(null)"
+          required
+        ></textarea>
+      </div>
+
+      @if (formError()) {
+        <div
+          role="alert"
+          class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {{ formError() }}
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-gp-border/70 pt-3">
+        <button
+          type="button"
+          (click)="resetCreateForm()"
+          [disabled]="isCreatingIssue()"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Clear
+        </button>
+
+        <button
+          type="submit"
+          [disabled]="isCreatingIssue()"
+          class="gp-btn gp-btn-primary gp-btn-sm min-w-36"
+        >
+          @if (isCreatingIssue()) {
+            <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+            <span>Issuing Service...</span>
+          } @else {
+            <i class="fa-solid fa-paper-plane text-xs"></i>
+            <span>Issue Service</span>
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Error Alert for List -->
+  @if (listError() && !isLoadingList()) {
+    <div
+      role="alert"
+      class="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-red-800 sm:flex-row sm:items-center dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+    >
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+        <i class="fa-solid fa-triangle-exclamation text-red-600 dark:text-red-400"></i>
+        <span>{{ listError() }}</span>
+      </div>
+      <button type="button" (click)="loadIssues()" class="gp-btn gp-btn-danger gp-btn-sm">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Service Issues List Table -->
+  <section class="gp-table-wrapper">
+    <div class="flex flex-col gap-3 border-b border-gp-border bg-gp-surface px-5 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="gp-section-title">Issued Services List</h2>
+          <p class="text-xs text-gp-ink-muted">
+            Filter, view, edit, or update status for issued village services
+          </p>
+        </div>
+
+        @if (hasAnyListFilter()) {
+          <button
+            type="button"
+            (click)="clearListFilters()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            <i class="fa-solid fa-rotate-left text-xs"></i>
+            <span>Reset Filters</span>
+          </button>
+        }
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
+        <div class="relative lg:col-span-2">
+          <i
+            class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"
+          ></i>
+          <input
+            type="search"
+            class="gp-input h-10 pl-9 text-xs sm:text-sm"
+            placeholder="Search issue #, remarks, villager, service..."
+            [value]="searchQuery()"
+            (input)="onSearchChange($any($event.target).value)"
+          />
+        </div>
+
+        <app-searchable-select
+          ariaLabel="Filter list by village"
+          placeholder="All Villages"
+          searchPlaceholder="Search village..."
+          [options]="assignedVillages()"
+          [value]="filterVillageId()"
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onFilterVillageChange($event)"
+        />
+
+        <app-searchable-select
+          ariaLabel="Filter list by villager"
+          placeholder="All Villagers"
+          searchPlaceholder="Search villager..."
+          [options]="filterVillagers()"
+          [value]="filterVillagerId()"
+          [loading]="isLoadingFilterVillagers()"
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onFilterVillagerChange($event)"
+        />
+
+        <app-searchable-select
+          ariaLabel="Filter list by service or category"
+          placeholder="All Services"
+          searchPlaceholder="Search service..."
+          [options]="categories()"
+          [value]="filterCategoryId()"
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onFilterCategoryChange($event)"
+        />
+
+        <app-searchable-select
+          ariaLabel="Filter list by status"
+          placeholder="All Statuses"
+          searchPlaceholder="Search status..."
+          [searchable]="false"
+          [options]="statusFilterOptions"
+          [value]="filterStatus()"
+          triggerClass="h-10 py-1.5 text-xs sm:text-sm"
+          (valueChange)="onFilterStatusChange($event)"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1.5">
+            <label class="text-xs font-medium text-gp-ink-muted" for="list-from-date">From:</label>
+            <input
+              id="list-from-date"
+              type="date"
+              class="gp-input h-9 w-auto py-1 text-xs"
+              [value]="fromDate()"
+              (change)="onFromDateChange($any($event.target).value)"
+            />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label class="text-xs font-medium text-gp-ink-muted" for="list-to-date">To:</label>
+            <input
+              id="list-to-date"
+              type="date"
+              class="gp-input h-9 w-auto py-1 text-xs"
+              [value]="toDate()"
+              (change)="onToDateChange($any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 self-end sm:self-auto">
+          <span class="text-xs text-gp-ink-muted">
+            Total: <strong class="text-gp-ink">{{ totalEntries() }}</strong>
+          </span>
+          <select
+            aria-label="Rows per page"
+            class="gp-select w-auto py-1.5 pr-8 text-xs"
+            [value]="pageSize()"
+            (change)="onPageSizeChange($any($event.target).value)"
+          >
+            <option value="10" [selected]="pageSize() === 10">10 / page</option>
+            <option value="25" [selected]="pageSize() === 25">25 / page</option>
+            <option value="50" [selected]="pageSize() === 50">50 / page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="gp-table">
+        <thead>
+          <tr>
+            <th class="w-14">Sr.</th>
+            <th>Issue #</th>
+            <th>Service / Category</th>
+            <th>Villager</th>
+            <th>Village</th>
+            <th>Remarks</th>
+            <th>Status</th>
+            <th>Issued On</th>
+            <th class="w-48 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isLoadingList()) {
+            @for (_ of [1, 2, 3, 4]; track $index) {
+              <tr>
+                <td><div class="gp-skeleton h-4 w-6"></div></td>
+                <td><div class="gp-skeleton h-5 w-24 rounded-full"></div></td>
+                <td><div class="gp-skeleton h-4 w-28"></div></td>
+                <td><div class="gp-skeleton h-4 w-32"></div></td>
+                <td><div class="gp-skeleton h-4 w-24"></div></td>
+                <td><div class="gp-skeleton h-4 w-40"></div></td>
+                <td><div class="gp-skeleton h-6 w-20 rounded-full"></div></td>
+                <td><div class="gp-skeleton h-4 w-24"></div></td>
+                <td><div class="gp-skeleton ml-auto h-7 w-32"></div></td>
+              </tr>
+            }
+          } @else if (displayedIssues().length === 0) {
+            <tr>
+              <td colspan="9" class="py-12 text-center">
+                <div class="mx-auto flex max-w-sm flex-col items-center gap-2">
+                  <div
+                    class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gp-surface-alt text-gp-ink-muted"
+                  >
+                    <i class="fa-solid fa-clipboard-list text-lg"></i>
+                  </div>
+                  <p class="text-sm font-semibold text-gp-ink">No service issues found</p>
+                  <p class="text-xs text-gp-ink-muted">
+                    @if (hasAnyListFilter()) {
+                      Try clearing or adjusting your filters.
+                    } @else {
+                      Use the form above to issue a service request for a villager.
+                    }
+                  </p>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (issue of displayedIssues(); track issue.id; let i = $index) {
+              <tr>
+                <td class="font-medium text-gp-ink-muted">{{ pageStartIndex() + i }}</td>
+                <td>
+                  <span class="gp-badge gp-badge-info font-mono text-[11px]">
+                    {{ issue.issueNumber || issue.id.slice(0, 8) }}
+                  </span>
+                </td>
+                <td class="font-semibold text-gp-ink">
+                  {{ getCategoryName(issue) }}
+                </td>
+                <td>
+                  <p class="font-medium text-gp-ink">{{ getVillagerName(issue) }}</p>
+                  @if (getVillagerCode(issue)) {
+                    <p class="font-mono text-[11px] text-gp-ink-muted">{{ getVillagerCode(issue) }}</p>
+                  }
+                </td>
+                <td class="text-xs text-gp-ink-muted">
+                  {{ getVillageName(issue) }}
+                </td>
+                <td class="max-w-xs text-xs">
+                  <p class="truncate text-gp-ink" [title]="issue.remarks || ''">
+                    {{ issue.remarks || '—' }}
+                  </p>
+                  @if (issue.statusRemarks) {
+                    <p
+                      class="mt-0.5 truncate text-[11px] text-gp-ink-muted"
+                      [title]="issue.statusRemarks"
+                    >
+                      Status note: {{ issue.statusRemarks }}
+                    </p>
+                  }
+                </td>
+                <td>
+                  <span class="gp-badge {{ getStatusBadgeClass(issue.status) }}">
+                    {{ getStatusLabel(issue.status) }}
+                  </span>
+                </td>
+                <td class="whitespace-nowrap text-xs text-gp-ink-muted">
+                  {{ issue.createdAt ? (issue.createdAt | date: 'dd MMM yyyy') : '—' }}
+                </td>
+                <td>
+                  <div class="flex items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      (click)="openViewModal(issue)"
+                      class="gp-btn gp-btn-ghost gp-btn-sm"
+                      title="View details"
+                    >
+                      <i class="fa-regular fa-eye text-xs"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="openStatusModal(issue)"
+                      class="gp-btn gp-btn-outline gp-btn-sm"
+                      title="Update status"
+                    >
+                      <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                      <span>Status</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="openEditModal(issue)"
+                      class="gp-btn gp-btn-secondary gp-btn-sm"
+                      title="Edit service issue"
+                    >
+                      <i class="fa-solid fa-pen-to-square text-xs"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="openDeleteModal(issue)"
+                      class="gp-btn gp-btn-ghost gp-btn-sm text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50"
+                      title="Delete service issue"
+                    >
+                      <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (!isLoadingList() && totalEntries() > 0) {
+      <div
+        class="flex flex-col items-center justify-between gap-3 border-t border-gp-border bg-gp-surface px-5 py-3.5 text-xs text-gp-ink-muted sm:flex-row"
+      >
+        <p>
+          Showing <strong class="text-gp-ink">{{ pageStartIndex() }}</strong> to
+          <strong class="text-gp-ink">{{ pageEndIndex() }}</strong> of
+          <strong class="text-gp-ink">{{ totalEntries() }}</strong> entries
+        </p>
+
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            (click)="goToPage(currentPage() - 1)"
+            [disabled]="currentPage() === 1"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Prev
+          </button>
+
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              (click)="goToPage(page)"
+              class="gp-btn gp-btn-sm min-w-8"
+              [class.gp-btn-primary]="page === currentPage()"
+              [class.gp-btn-ghost]="page !== currentPage()"
+            >
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="goToPage(currentPage() + 1)"
+            [disabled]="currentPage() === totalPages()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- View Details Modal -->
+  @if (viewedIssue(); as detail) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="issue-detail-title"
+    >
+      <div class="gp-card w-full max-w-lg shadow-gp-elevated">
+        <div class="gp-card-header">
+          <div>
+            <h2 id="issue-detail-title" class="gp-section-title">Service Issue Details</h2>
+            <p class="font-mono text-xs text-gp-ink-muted">
+              {{ detail.issueNumber || detail.id }}
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="closeViewModal()"
+            aria-label="Close modal"
+            class="gp-btn gp-btn-ghost gp-btn-sm"
+          >
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        @if (isLoadingDetail()) {
+          <div class="space-y-3 py-3">
+            <div class="gp-skeleton h-5 w-1/2"></div>
+            <div class="gp-skeleton h-5 w-2/3"></div>
+            <div class="gp-skeleton h-16 w-full"></div>
+          </div>
+        } @else {
+          <div class="space-y-3 text-sm">
+            <div class="grid grid-cols-2 gap-3 rounded-xl bg-gp-surface-alt p-3.5 text-xs">
+              <div>
+                <p class="text-gp-ink-muted">Status</p>
+                <p class="mt-1">
+                  <span class="gp-badge {{ getStatusBadgeClass(detail.status) }}">
+                    {{ getStatusLabel(detail.status) }}
+                  </span>
+                </p>
+              </div>
+              <div>
+                <p class="text-gp-ink-muted">Service / Category</p>
+                <p class="mt-1 font-semibold text-gp-ink">{{ getCategoryName(detail) }}</p>
+              </div>
+              <div>
+                <p class="text-gp-ink-muted">Village</p>
+                <p class="mt-1 font-semibold text-gp-ink">{{ getVillageName(detail) }}</p>
+              </div>
+              <div>
+                <p class="text-gp-ink-muted">Villager</p>
+                <p class="mt-1 font-semibold text-gp-ink">{{ getVillagerName(detail) }}</p>
+                @if (getVillagerCode(detail)) {
+                  <p class="font-mono text-[11px] text-gp-ink-muted">{{ getVillagerCode(detail) }}</p>
+                }
+              </div>
+            </div>
+
+            <div>
+              <p class="gp-label">Remarks</p>
+              <p class="rounded-xl border border-gp-border bg-gp-surface-alt p-3 text-xs text-gp-ink">
+                {{ detail.remarks || '—' }}
+              </p>
+            </div>
+
+            @if (detail.statusRemarks) {
+              <div>
+                <p class="gp-label">Status Remarks</p>
+                <p class="rounded-xl border border-gp-border bg-gp-surface-alt p-3 text-xs text-gp-ink">
+                  {{ detail.statusRemarks }}
+                </p>
+              </div>
+            }
+
+            <div class="flex items-center justify-between text-[11px] text-gp-ink-muted">
+              <span>Created: {{ detail.createdAt ? (detail.createdAt | date: 'dd MMM yyyy, hh:mm a') : '—' }}</span>
+              <span>Updated: {{ detail.updatedAt ? (detail.updatedAt | date: 'dd MMM yyyy, hh:mm a') : '—' }}</span>
+            </div>
+          </div>
+        }
+
+        <div class="mt-5 flex justify-end gap-2 border-t border-gp-border pt-4">
+          <button type="button" (click)="closeViewModal()" class="gp-btn gp-btn-secondary gp-btn-sm">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Update Status Modal -->
+  @if (statusModalIssue(); as target) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="status-modal-title"
+    >
+      <div class="gp-card w-full max-w-md shadow-gp-elevated">
+        <div class="gp-card-header">
+          <div>
+            <h2 id="status-modal-title" class="gp-section-title">Update Service Status</h2>
+            <p class="text-xs text-gp-ink-muted">
+              {{ target.issueNumber || target.id.slice(0, 8) }} · {{ getCategoryName(target) }}
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="closeStatusModal()"
+            [disabled]="isUpdatingStatus()"
+            aria-label="Close modal"
+            class="gp-btn gp-btn-ghost gp-btn-sm"
+          >
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <form (submit)="submitStatusUpdate($event)" class="space-y-4">
+          <div>
+            <label class="gp-label" for="status-select">New Status *</label>
+            <app-searchable-select
+              id="status-select"
+              placeholder="Select Status"
+              [allowEmpty]="false"
+              [searchable]="false"
+              [options]="canonicalStatusOptions"
+              [value]="nextStatus()"
+              (valueChange)="nextStatus.set($any($event))"
+            />
+          </div>
+
+          <div>
+            <label class="gp-label" for="status-remarks">Status Remarks</label>
+            <textarea
+              id="status-remarks"
+              rows="3"
+              class="gp-textarea"
+              placeholder="e.g., Issue resolved by panchayat technician"
+              [value]="nextStatusRemarks()"
+              (input)="nextStatusRemarks.set($any($event.target).value)"
+            ></textarea>
+          </div>
+
+          <div class="flex justify-end gap-2.5 border-t border-gp-border pt-4">
+            <button
+              type="button"
+              (click)="closeStatusModal()"
+              [disabled]="isUpdatingStatus()"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="isUpdatingStatus()"
+              class="gp-btn gp-btn-primary gp-btn-sm"
+            >
+              @if (isUpdatingStatus()) {
+                <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+                <span>Updating...</span>
+              } @else {
+                <i class="fa-solid fa-check text-xs"></i>
+                <span>Update Status</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Edit Service Issue Modal -->
+  @if (editModalIssue(); as editing) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-issue-title"
+    >
+      <div class="gp-card w-full max-w-lg shadow-gp-elevated">
+        <div class="gp-card-header">
+          <div>
+            <h2 id="edit-issue-title" class="gp-section-title">Edit Service Issue</h2>
+            <p class="text-xs text-gp-ink-muted">
+              {{ editing.issueNumber || editing.id.slice(0, 8) }} · {{ getVillagerName(editing) }} ({{ getVillageName(editing) }})
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="closeEditModal()"
+            [disabled]="isUpdatingIssue()"
+            aria-label="Close modal"
+            class="gp-btn gp-btn-ghost gp-btn-sm"
+          >
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <form (submit)="submitEditIssue($event)" class="space-y-4">
+          <div>
+            <label class="gp-label" for="edit-issue-category">Service / Category *</label>
+            <app-searchable-select
+              id="edit-issue-category"
+              placeholder="Select Service / Category"
+              searchPlaceholder="Search service..."
+              [allowEmpty]="false"
+              [options]="categories()"
+              [value]="editCategoryId()"
+              (valueChange)="editCategoryId.set($event); editError.set(null)"
+            />
+          </div>
+
+          <div>
+            <label class="gp-label" for="edit-issue-remarks">Remarks *</label>
+            <textarea
+              id="edit-issue-remarks"
+              rows="3"
+              class="gp-textarea"
+              placeholder="Service issue remarks..."
+              [value]="editRemarks()"
+              (input)="editRemarks.set($any($event.target).value); editError.set(null)"
+              required
+            ></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div>
+              <label class="gp-label" for="edit-issue-status">Status</label>
+              <app-searchable-select
+                id="edit-issue-status"
+                placeholder="Select Status"
+                [allowEmpty]="false"
+                [searchable]="false"
+                [options]="canonicalStatusOptions"
+                [value]="editStatus()"
+                (valueChange)="editStatus.set($any($event))"
+              />
+            </div>
+
+            <div>
+              <label class="gp-label" for="edit-issue-status-remarks">Status Remarks</label>
+              <input
+                id="edit-issue-status-remarks"
+                type="text"
+                class="gp-input"
+                placeholder="Optional status note"
+                [value]="editStatusRemarks()"
+                (input)="editStatusRemarks.set($any($event.target).value)"
+              />
+            </div>
+          </div>
+
+          @if (editError()) {
+            <div
+              role="alert"
+              class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+            >
+              {{ editError() }}
+            </div>
+          }
+
+          <div class="flex justify-end gap-2.5 border-t border-gp-border pt-4">
+            <button
+              type="button"
+              (click)="closeEditModal()"
+              [disabled]="isUpdatingIssue()"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="isUpdatingIssue()"
+              class="gp-btn gp-btn-primary gp-btn-sm"
+            >
+              @if (isUpdatingIssue()) {
+                <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+                <span>Saving...</span>
+              } @else {
+                <i class="fa-solid fa-check text-xs"></i>
+                <span>Save Changes</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Delete Confirmation -->
+  <app-delete-confirmation
+    [isOpen]="issueToDelete() !== null"
+    title="Delete Service Issue"
+    message="Are you sure you want to delete this service issue? This action cannot be undone."
+    [itemName]="issueToDelete()?.issueNumber || getCategoryName(issueToDelete())"
+    [isLoading]="isDeleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteModal()"
+  />
+</div>
