@@ -56,4 +56,10 @@ export const routes: Routes = [
     data: { role: ['Villager', 'Admin'] },
     loadChildren: () => import('../villager/villager.routes').then((m) => m.routes),
   },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('../shared/components/profile/profile').then((c) => c.UserProfile),
+  },
 ];

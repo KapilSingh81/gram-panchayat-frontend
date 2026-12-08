@@ -25,6 +25,7 @@ export class MainLayout implements OnInit {
   protected readonly userEmail = this.authService.currentUserEmail;
   protected readonly userUsername = this.authService.currentUserUsername;
   protected readonly userInitials = this.authService.currentUserInitials;
+  protected readonly userPhotoUrl = this.authService.currentUserPhotoUrl;
   protected readonly isSpocUser = computed(
     () => this.userRole().trim().toLowerCase() === 'spoc',
   );

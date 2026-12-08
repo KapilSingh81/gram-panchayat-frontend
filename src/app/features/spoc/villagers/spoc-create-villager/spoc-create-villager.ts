@@ -3,6 +3,7 @@ import { Component, computed, EventEmitter, inject, OnInit, Output, signal } fro
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { SearchableSelect } from '../../../shared/components/searchable-select/searchable-select';
 import { NotificationService } from '../../../shared/services/notification-service/notificaiton';
+import { resolveProfileImageUrl } from '../../../shared/services/auth-service/auth-service';
 import {
   VillagerGender,
   VillagerIdFormat,
@@ -88,6 +89,10 @@ export class SpocCreateVillager implements OnInit {
   protected readonly documentFile = signal<File | null>(null);
   protected readonly existingPhotograph = signal<string | null>(null);
   protected readonly existingDocumentFile = signal<string | null>(null);
+  protected readonly photoPreviewUrl = signal<string>('');
+  protected readonly displayPhotoUrl = computed(
+    () => this.photoPreviewUrl() || resolveProfileImageUrl(this.existingPhotograph()),
+  );
   protected readonly status = signal<boolean>(true);
 
   protected readonly formError = signal<string | null>(null);
@@ -167,6 +172,7 @@ export class SpocCreateVillager implements OnInit {
     this.existingPhotograph.set(record.photograph ?? null);
     this.existingDocumentFile.set(record.documentFile ?? null);
     this.photographFile.set(null);
+    this.photoPreviewUrl.set('');
     this.documentFile.set(null);
     this.password.set('');
     this.status.set(record.status ?? true);
@@ -189,6 +195,13 @@ export class SpocCreateVillager implements OnInit {
     const file = input.files && input.files.length > 0 ? input.files[0] : null;
     this.photographFile.set(file);
     this.formError.set(null);
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => this.photoPreviewUrl.set(String(reader.result || ''));
+      reader.readAsDataURL(file);
+    } else {
+      this.photoPreviewUrl.set('');
+    }
   }
 
   onDocumentFileSelected(event: Event): void {

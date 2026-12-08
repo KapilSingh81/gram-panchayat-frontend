@@ -226,8 +226,23 @@
               <tr>
                 <td class="font-medium text-gp-ink-muted">{{ pageStartIndex() + i }}</td>
                 <td>
-                  <p class="font-semibold text-gp-ink">{{ spoc.fullName }}</p>
-                  <p class="text-xs text-gp-ink-muted">{{ spoc.username }} · {{ spoc.email }}</p>
+                  <div class="flex items-center gap-2.5">
+                    @if (resolveProfileImageUrl(spoc.photograph); as photoUrl) {
+                      <img
+                        [src]="photoUrl"
+                        [alt]="spoc.fullName"
+                        class="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-gp-border"
+                      />
+                    } @else {
+                      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gp-primary-100 text-xs font-bold text-gp-primary-700 dark:bg-gp-primary-950 dark:text-gp-primary-300">
+                        {{ spoc.fullName.slice(0, 2).toUpperCase() }}
+                      </span>
+                    }
+                    <div>
+                      <p class="font-semibold text-gp-ink">{{ spoc.fullName }}</p>
+                      <p class="text-xs text-gp-ink-muted">{{ spoc.username }} · {{ spoc.email }}</p>
+                    </div>
+                  </div>
                 </td>
                 <td class="text-xs text-gp-ink">{{ spoc.phoneNumber }}</td>
                 <td>

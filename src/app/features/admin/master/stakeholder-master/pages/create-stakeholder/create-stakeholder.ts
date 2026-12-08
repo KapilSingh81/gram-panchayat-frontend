@@ -9,6 +9,7 @@ import {
   StateDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
+import { resolveProfileImageUrl } from '../../../../../shared/services/auth-service/auth-service';
 import {
   StakeholderCreatePayload,
   StakeholderMasterService,
@@ -60,6 +61,16 @@ export class CreateStakeholder implements OnInit {
   protected readonly stateId = signal<string>('');
   protected readonly districtId = signal<string>('');
   protected readonly status = signal<boolean>(true);
+  protected readonly photographFile = signal<File | null>(null);
+  protected readonly photoPreviewUrl = signal<string>('');
+  protected readonly existingPhotograph = signal<string | null>(null);
+  protected readonly removePhotograph = signal<boolean>(false);
+
+  protected readonly displayPhotoUrl = computed(() => {
+    if (this.photoPreviewUrl()) return this.photoPreviewUrl();
+    if (this.removePhotograph()) return '';
+    return resolveProfileImageUrl(this.existingPhotograph());
+  });
 
   protected readonly formError = signal<string | null>(null);
   protected readonly isLoadingDistricts = signal<boolean>(false);
@@ -171,6 +182,10 @@ export class CreateStakeholder implements OnInit {
     this.designation.set(record.designation ?? '');
     this.stateId.set(resolvedStateId);
     this.districtId.set(resolvedDistrictId);
+    this.existingPhotograph.set(record.photograph ?? null);
+    this.photographFile.set(null);
+    this.photoPreviewUrl.set('');
+    this.removePhotograph.set(false);
     this.status.set(record.status ?? true);
     this.password.set('');
     this.confirmPassword.set('');
@@ -193,6 +208,24 @@ export class CreateStakeholder implements OnInit {
     this.formError.set(null);
   }
 
+  onPhotographSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.photographFile.set(file);
+    this.removePhotograph.set(false);
+    const reader = new FileReader();
+    reader.onload = () => this.photoPreviewUrl.set(String(reader.result || ''));
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
+  clearPhotograph(): void {
+    this.photographFile.set(null);
+    this.photoPreviewUrl.set('');
+    this.removePhotograph.set(true);
+  }
+
   onSubmit(event: Event): void {
     event.preventDefault();
     this.formError.set(null);
@@ -205,20 +238,37 @@ export class CreateStakeholder implements OnInit {
 
     this.isSubmitting.set(true);
     const id = this.editingStakeholderId();
+    const hasPhotoChange = Boolean(this.photographFile() || this.removePhotograph());
 
     if (id) {
       const payload = this.buildUpdatePayload();
-      this.stakeholderService.updateStakeholder(id, payload).subscribe({
+      const body = hasPhotoChange ? this.toFormData(payload) : payload;
+      this.stakeholderService.updateStakeholder(id, body).subscribe({
         next: (res) => this.handleResponse(res, 'Stakeholder updated successfully.'),
         error: (err) => this.handleError(err, 'Failed to update stakeholder.'),
       });
     } else {
       const payload = this.buildCreatePayload();
-      this.stakeholderService.createStakeholder(payload).subscribe({
+      const body = hasPhotoChange ? this.toFormData(payload) : payload;
+      this.stakeholderService.createStakeholder(body).subscribe({
         next: (res) => this.handleResponse(res, 'Stakeholder created successfully.'),
         error: (err) => this.handleError(err, 'Failed to create stakeholder.'),
       });
     }
+  }
+
+  private toFormData(payload: StakeholderCreatePayload | StakeholderUpdatePayload): FormData {
+    const fd = new FormData();
+    Object.entries(payload).forEach(([key, val]) => {
+      if (val === undefined || val === null) return;
+      fd.append(key, String(val));
+    });
+    if (this.photographFile()) {
+      fd.append('photograph', this.photographFile()!);
+    } else if (this.removePhotograph()) {
+      fd.append('removePhotograph', 'true');
+    }
+    return fd;
   }
 
   private validateForm(): string | null {

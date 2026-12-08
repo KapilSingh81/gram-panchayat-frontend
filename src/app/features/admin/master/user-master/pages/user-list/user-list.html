@@ -1,0 +1,543 @@
+<div class="gp-page-container space-y-6">
+  <!-- Header -->
+  <div class="gp-page-header">
+    <div>
+      <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+        <span>Master</span>
+        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        <span class="text-gp-primary-700 dark:text-gp-primary-300">User Master (All Roles)</span>
+      </div>
+      <h1 class="gp-page-title">User Master (All Roles)</h1>
+      <p class="gp-page-subtitle">
+        Create and manage users across Admin, SPOC, Stakeholder, Villager, or any custom role with profile photos.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button type="button" (click)="loadUsers()" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-rotate-right text-xs" [class.animate-spin]="isLoading()"></i>
+        <span>Refresh</span>
+      </button>
+      <button type="button" (click)="openCreateModal()" class="gp-btn gp-btn-primary">
+        <i class="fa-solid fa-user-plus text-xs"></i>
+        <span>Create User</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter & Table -->
+  <section class="gp-table-wrapper">
+    <div class="flex flex-col gap-3 border-b border-gp-border bg-gp-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <select
+          aria-label="Filter by role"
+          class="gp-select w-full sm:w-52"
+          [value]="filterRoleId()"
+          (change)="filterRoleId.set($any($event.target).value)"
+        >
+          <option value="">All Roles</option>
+          @for (r of roles(); track r.id) {
+            <option [value]="r.id">{{ r.name }}</option>
+          }
+        </select>
+
+        <div class="relative w-full sm:w-72">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+          <input
+            type="search"
+            class="gp-input pl-9"
+            placeholder="Search name, username, email..."
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <span class="text-xs text-gp-ink-muted">
+        Total: <strong class="text-gp-ink">{{ filteredUsers().length }}</strong>
+      </span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="gp-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Phone</th>
+            <th>Details</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (isLoading()) {
+            @for (_ of [1, 2, 3, 4]; track $index) {
+              <tr>
+                <td><div class="gp-skeleton h-8 w-44"></div></td>
+                <td><div class="gp-skeleton h-5 w-20 rounded-full"></div></td>
+                <td><div class="gp-skeleton h-4 w-24"></div></td>
+                <td><div class="gp-skeleton h-4 w-32"></div></td>
+                <td><div class="gp-skeleton h-5 w-16 rounded-full"></div></td>
+                <td><div class="gp-skeleton ml-auto h-7 w-24"></div></td>
+              </tr>
+            }
+          } @else if (filteredUsers().length === 0) {
+            <tr>
+              <td colspan="6" class="py-12 text-center text-xs text-gp-ink-muted">
+                No users found. Click <strong>Create User</strong> to add one with any role.
+              </td>
+            </tr>
+          } @else {
+            @for (u of filteredUsers(); track u.id) {
+              <tr>
+                <td>
+                  <div class="flex items-center gap-2.5">
+                    @if (resolveProfileImageUrl(u.photograph); as photoUrl) {
+                      <img
+                        [src]="photoUrl"
+                        [alt]="u.fullName"
+                        class="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-gp-border"
+                      />
+                    } @else {
+                      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gp-primary-100 text-xs font-bold text-gp-primary-700 dark:bg-gp-primary-950 dark:text-gp-primary-300">
+                        {{ (u.fullName || 'U').slice(0, 2).toUpperCase() }}
+                      </span>
+                    }
+                    <div>
+                      <p class="font-semibold text-gp-ink">{{ u.fullName }}</p>
+                      <p class="text-xs text-gp-ink-muted">
+                        {{ u.username || u.villagerCode || '-' }}
+                        @if (u.email) {
+                          · {{ u.email }}
+                        }
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="gp-badge gp-badge-info">{{ u.role?.name || 'User' }}</span>
+                </td>
+                <td class="text-xs text-gp-ink">{{ u.phoneNumber }}</td>
+                <td class="text-xs text-gp-ink-muted">
+                  @if (u.organization) {
+                    {{ u.organization }} · {{ u.designation }}
+                  } @else if (u.village?.name) {
+                    Village: {{ u.village?.name }}
+                  } @else if (u.spocType) {
+                    {{ u.spocType }} SPOC
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  @if (u.status) {
+                    <span class="gp-badge gp-badge-success">Active</span>
+                  } @else {
+                    <span class="gp-badge gp-badge-danger">Inactive</span>
+                  }
+                </td>
+                <td class="text-right">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      (click)="openEditModal(u)"
+                      class="gp-btn gp-btn-secondary gp-btn-sm"
+                    >
+                      <i class="fa-solid fa-pen text-xs"></i>
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="deleteUser(u)"
+                      class="gp-btn gp-btn-ghost gp-btn-sm text-red-600 dark:text-red-400"
+                    >
+                      <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Create / Edit User Modal -->
+  @if (isModalOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+      <div class="gp-card max-h-[90vh] w-full max-w-3xl overflow-y-auto shadow-gp-elevated">
+        <div class="gp-card-header">
+          <div>
+            <h2 class="gp-section-title">
+              {{ editingUser() ? 'Edit User' : 'Create User (Any Role)' }}
+            </h2>
+            <p class="text-xs text-gp-ink-muted">
+              Select a role, upload profile image, and fill account details.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="closeModal()"
+            class="gp-btn gp-btn-ghost gp-btn-sm"
+          >
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <form (submit)="saveUser($event)" class="space-y-4">
+          @if (formError()) {
+            <div class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+              {{ formError() }}
+            </div>
+          }
+
+          <!-- Profile Image Upload (Always shown for every role) -->
+          <div class="flex flex-wrap items-center gap-4 rounded-xl border border-gp-border bg-gp-surface-alt p-3.5">
+            @if (displayPhotoUrl()) {
+              <img
+                [src]="displayPhotoUrl()"
+                alt="User Profile Preview"
+                class="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-gp-border"
+              />
+            } @else {
+              <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gp-primary-100 text-gp-primary-700 dark:bg-gp-primary-950 dark:text-gp-primary-300">
+                <i class="fa-solid fa-user text-xl"></i>
+              </div>
+            }
+            <div class="min-w-0 flex-1 space-y-1">
+              <label class="gp-label mb-0" for="any-user-photo">
+                Profile Image <span class="text-[11px] font-normal text-gp-ink-muted">(Optional)</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="gp-btn gp-btn-secondary gp-btn-sm cursor-pointer">
+                  <i class="fa-solid fa-camera text-xs"></i>
+                  <span>{{ displayPhotoUrl() ? 'Change Photo' : 'Upload Photo' }}</span>
+                  <input
+                    id="any-user-photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    class="hidden"
+                    (change)="onPhotographSelected($event)"
+                  />
+                </label>
+                @if (displayPhotoUrl()) {
+                  <button
+                    type="button"
+                    (click)="clearPhotograph()"
+                    class="gp-btn gp-btn-secondary gp-btn-sm text-red-600 dark:text-red-400"
+                  >
+                    Remove
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label class="gp-label" for="any-user-role">Role *</label>
+              <select
+                id="any-user-role"
+                class="gp-select"
+                [value]="selectedRoleId()"
+                (change)="selectedRoleId.set($any($event.target).value); formError.set(null)"
+              >
+                <option value="">Select Role</option>
+                @for (r of roles(); track r.id) {
+                  <option [value]="r.id">{{ r.name }}</option>
+                }
+              </select>
+            </div>
+
+            @if (selectedRoleKey() === 'villager') {
+              <div>
+                <label class="gp-label" for="any-first-name">First Name *</label>
+                <input
+                  id="any-first-name"
+                  type="text"
+                  class="gp-input"
+                  [value]="firstName()"
+                  (input)="firstName.set($any($event.target).value)"
+                />
+              </div>
+              <div>
+                <label class="gp-label" for="any-last-name">Last Name *</label>
+                <input
+                  id="any-last-name"
+                  type="text"
+                  class="gp-input"
+                  [value]="lastName()"
+                  (input)="lastName.set($any($event.target).value)"
+                />
+              </div>
+              <div>
+                <label class="gp-label" for="any-guardian">Father / Husband Name *</label>
+                <input
+                  id="any-guardian"
+                  type="text"
+                  class="gp-input"
+                  [value]="fatherHusbandName()"
+                  (input)="fatherHusbandName.set($any($event.target).value)"
+                />
+              </div>
+              <div>
+                <label class="gp-label" for="any-aadhar">Aadhar Number *</label>
+                <input
+                  id="any-aadhar"
+                  type="text"
+                  maxlength="12"
+                  class="gp-input"
+                  [value]="aadharNumber()"
+                  (input)="aadharNumber.set($any($event.target).value)"
+                />
+              </div>
+              <div>
+                <label class="gp-label" for="any-gender">Gender *</label>
+                <select
+                  id="any-gender"
+                  class="gp-select"
+                  [value]="gender()"
+                  (change)="gender.set($any($event.target).value)"
+                >
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+              <div>
+                <label class="gp-label" for="any-category">Category *</label>
+                <input
+                  id="any-category"
+                  type="text"
+                  class="gp-input"
+                  [value]="category()"
+                  (input)="category.set($any($event.target).value)"
+                />
+              </div>
+            } @else {
+              <div class="sm:col-span-2">
+                <label class="gp-label" for="any-full-name">Full Name *</label>
+                <input
+                  id="any-full-name"
+                  type="text"
+                  class="gp-input"
+                  [value]="fullName()"
+                  (input)="fullName.set($any($event.target).value)"
+                />
+              </div>
+            }
+
+            <div>
+              <label class="gp-label" for="any-username">
+                Username {{ selectedRoleKey() === 'spoc' || selectedRoleKey() === 'stakeholder' ? '*' : '(Optional)' }}
+              </label>
+              <input
+                id="any-username"
+                type="text"
+                class="gp-input"
+                [value]="username()"
+                (input)="username.set($any($event.target).value)"
+              />
+            </div>
+
+            <div>
+              <label class="gp-label" for="any-phone">Phone Number *</label>
+              <input
+                id="any-phone"
+                type="tel"
+                maxlength="10"
+                class="gp-input"
+                [value]="phoneNumber()"
+                (input)="phoneNumber.set($any($event.target).value)"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="gp-label" for="any-email">
+                Email {{ selectedRoleKey() === 'villager' ? '(Optional)' : '*' }}
+              </label>
+              <input
+                id="any-email"
+                type="email"
+                class="gp-input"
+                [value]="email()"
+                (input)="email.set($any($event.target).value)"
+              />
+            </div>
+
+            <div>
+              <label class="gp-label" for="any-password">
+                Password {{ editingUser() || selectedRoleKey() === 'villager' ? '(Optional)' : '*' }}
+              </label>
+              <input
+                id="any-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                class="gp-input"
+                placeholder="Min 8 characters"
+                [value]="password()"
+                (input)="password.set($any($event.target).value)"
+              />
+            </div>
+
+            <div>
+              <label class="gp-label" for="any-confirm-password">Confirm Password</label>
+              <input
+                id="any-confirm-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                class="gp-input"
+                placeholder="Repeat password"
+                [value]="confirmPassword()"
+                (input)="confirmPassword.set($any($event.target).value)"
+              />
+            </div>
+
+            @if (selectedRoleKey() !== 'spoc' && selectedRoleKey() !== 'villager') {
+              <div>
+                <label class="gp-label" for="any-org">
+                  Organization {{ selectedRoleKey() === 'stakeholder' ? '*' : '(Optional)' }}
+                </label>
+                <input
+                  id="any-org"
+                  type="text"
+                  class="gp-input"
+                  [value]="organization()"
+                  (input)="organization.set($any($event.target).value)"
+                />
+              </div>
+              <div>
+                <label class="gp-label" for="any-desig">
+                  Designation {{ selectedRoleKey() === 'stakeholder' ? '*' : '(Optional)' }}
+                </label>
+                <input
+                  id="any-desig"
+                  type="text"
+                  class="gp-input"
+                  [value]="designation()"
+                  (input)="designation.set($any($event.target).value)"
+                />
+              </div>
+            }
+
+            @if (selectedRoleKey() === 'spoc' || selectedRoleKey() === 'villager' || selectedRoleKey() === 'stakeholder') {
+              <div>
+                <label class="gp-label">State</label>
+                <app-searchable-select
+                  placeholder="Select State"
+                  [options]="statesDdl()"
+                  [value]="stateId()"
+                  (valueChange)="onStateChange($event)"
+                />
+              </div>
+              <div>
+                <label class="gp-label">District</label>
+                <app-searchable-select
+                  placeholder="Select District"
+                  [options]="districtsDdl()"
+                  [value]="districtId()"
+                  [disabled]="!stateId()"
+                  (valueChange)="onDistrictChange($event)"
+                />
+              </div>
+            }
+
+            @if (selectedRoleKey() === 'spoc' || selectedRoleKey() === 'villager') {
+              <div>
+                <label class="gp-label">Sub-District</label>
+                <app-searchable-select
+                  placeholder="Select Sub-District"
+                  [options]="subDistrictsDdl()"
+                  [value]="subDistrictId()"
+                  [disabled]="!districtId()"
+                  (valueChange)="onSubDistrictChange($event)"
+                />
+              </div>
+              <div>
+                <label class="gp-label">Block</label>
+                <app-searchable-select
+                  placeholder="Select Block"
+                  [options]="blocksDdl()"
+                  [value]="blockId()"
+                  [disabled]="!subDistrictId()"
+                  (valueChange)="onBlockChange($event)"
+                />
+              </div>
+              <div>
+                <label class="gp-label">Gram Panchayat</label>
+                <app-searchable-select
+                  placeholder="Select Gram Panchayat"
+                  [options]="gramPanchayatsDdl()"
+                  [value]="gramPanchayatId()"
+                  [disabled]="!blockId()"
+                  (valueChange)="onGramPanchayatChange($event)"
+                />
+              </div>
+
+              @if (selectedRoleKey() === 'villager') {
+                <div>
+                  <label class="gp-label">Village *</label>
+                  <app-searchable-select
+                    placeholder="Select Village"
+                    [options]="villagesDdl()"
+                    [value]="villageId()"
+                    [disabled]="!blockId() && !gramPanchayatId()"
+                    (valueChange)="villageId.set($event)"
+                  />
+                </div>
+              } @else {
+                <div>
+                  <label class="gp-label" for="any-spoc-type">SPOC Type *</label>
+                  <select
+                    id="any-spoc-type"
+                    class="gp-select"
+                    [value]="spocType()"
+                    (change)="spocType.set($any($event.target).value); villageIds.set([])"
+                  >
+                    <option value="SINGLE">SINGLE</option>
+                    <option value="MULTIPLE">MULTIPLE</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="gp-label">Assigned Village(s) *</label>
+                  <div class="grid max-h-36 grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-gp-border p-2.5">
+                    @for (v of villagesDdl(); track v.id) {
+                      <label class="flex cursor-pointer items-center gap-2 text-xs text-gp-ink">
+                        <input
+                          type="checkbox"
+                          [checked]="villageIds().includes(v.id || '')"
+                          (change)="toggleSpocVillage(v.id || '', $any($event.target).checked)"
+                        />
+                        <span class="truncate">{{ v.name || v.villageName }}</span>
+                      </label>
+                    }
+                  </div>
+                </div>
+              }
+            }
+
+            <div class="flex items-center gap-2 sm:col-span-2">
+              <input
+                id="any-status"
+                type="checkbox"
+                class="h-4 w-4 accent-gp-primary-600"
+                [checked]="status()"
+                (change)="status.set($any($event.target).checked)"
+              />
+              <label for="any-status" class="text-sm font-medium text-gp-ink">Active Account</label>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 border-t border-gp-border pt-4">
+            <button type="button" (click)="closeModal()" class="gp-btn gp-btn-secondary gp-btn-sm">
+              Cancel
+            </button>
+            <button type="submit" [disabled]="isSubmitting()" class="gp-btn gp-btn-primary gp-btn-sm">
+              {{ isSubmitting() ? 'Saving...' : (editingUser() ? 'Update User' : 'Create User') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

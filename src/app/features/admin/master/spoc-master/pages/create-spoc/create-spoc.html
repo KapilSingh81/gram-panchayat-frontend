@@ -378,6 +378,48 @@
         }
       </div>
 
+      <!-- Profile Image -->
+      <div class="flex flex-wrap items-center gap-4 rounded-xl border border-gp-border bg-gp-surface-alt p-3.5">
+        @if (displayPhotoUrl()) {
+          <img
+            [src]="displayPhotoUrl()"
+            alt="SPOC Profile Preview"
+            class="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-gp-border"
+          />
+        } @else {
+          <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gp-primary-100 text-gp-primary-700 dark:bg-gp-primary-950 dark:text-gp-primary-300">
+            <i class="fa-solid fa-user-tie text-lg"></i>
+          </div>
+        }
+        <div class="min-w-0 flex-1 space-y-1">
+          <label class="gp-label mb-0" for="spoc-photo">
+            Profile Image <span class="text-[11px] font-normal text-gp-ink-muted">(Optional)</span>
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="gp-btn gp-btn-secondary gp-btn-sm cursor-pointer">
+              <i class="fa-solid fa-camera text-xs"></i>
+              <span>{{ displayPhotoUrl() ? 'Change Photo' : 'Upload Photo' }}</span>
+              <input
+                id="spoc-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="hidden"
+                (change)="onPhotographSelected($event)"
+              />
+            </label>
+            @if (displayPhotoUrl()) {
+              <button
+                type="button"
+                (click)="clearPhotograph()"
+                class="gp-btn gp-btn-secondary gp-btn-sm text-red-600 dark:text-red-400"
+              >
+                Remove
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
       <!-- Status -->
       <div class="flex items-center gap-3 pt-1">
         <input

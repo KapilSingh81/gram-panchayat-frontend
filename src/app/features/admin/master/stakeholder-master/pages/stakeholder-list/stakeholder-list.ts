@@ -9,6 +9,7 @@ import {
   StateDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
+import { resolveProfileImageUrl } from '../../../../../shared/services/auth-service/auth-service';
 import {
   StakeholderMasterService,
   StakeholderRecord,
@@ -48,6 +49,7 @@ export class StakeholderList implements OnInit, OnDestroy {
 
   protected readonly stakeholderToDelete = signal<StakeholderRecord | null>(null);
   protected readonly isDeleting = signal<boolean>(false);
+  protected readonly resolveProfileImageUrl = resolveProfileImageUrl;
 
   protected readonly filteredStakeholders = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();

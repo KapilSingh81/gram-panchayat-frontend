@@ -27,6 +27,7 @@ export interface SpocRecord {
   spocType: SpocType;
   villageIds: string[];
   villages?: SpocVillageRef[];
+  photograph?: string | null;
   status: boolean;
   is_deleted: boolean;
   createdAt?: string;
@@ -117,14 +118,14 @@ export class SpocMasterService {
   }
 
   createSpoc(
-    payload: SpocCreatePayload,
+    payload: SpocCreatePayload | FormData,
   ): Observable<HttpResponse<SpocApiResponse<SpocRecord>> | any> {
     return this.apiService.post(API_CONSTANT.spocCreate, payload);
   }
 
   updateSpoc(
     id: string,
-    payload: SpocUpdatePayload,
+    payload: SpocUpdatePayload | FormData,
   ): Observable<HttpResponse<SpocApiResponse<SpocRecord>> | any> {
     return this.apiService.put(`${API_CONSTANT.spocUpdate}/${id}`, payload);
   }

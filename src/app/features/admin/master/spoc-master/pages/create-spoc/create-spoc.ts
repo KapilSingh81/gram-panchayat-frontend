@@ -13,6 +13,7 @@ import {
   VillageDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
+import { resolveProfileImageUrl } from '../../../../../shared/services/auth-service/auth-service';
 import {
   SpocCreatePayload,
   SpocMasterService,
@@ -78,6 +79,16 @@ export class CreateSpoc implements OnInit {
   protected readonly gramPanchayatId = signal<string>('');
   protected readonly villageIds = signal<string[]>([]);
   protected readonly status = signal<boolean>(true);
+  protected readonly photographFile = signal<File | null>(null);
+  protected readonly photoPreviewUrl = signal<string>('');
+  protected readonly existingPhotograph = signal<string | null>(null);
+  protected readonly removePhotograph = signal<boolean>(false);
+
+  protected readonly displayPhotoUrl = computed(() => {
+    if (this.photoPreviewUrl()) return this.photoPreviewUrl();
+    if (this.removePhotograph()) return '';
+    return resolveProfileImageUrl(this.existingPhotograph());
+  });
 
   protected readonly formError = signal<string | null>(null);
   protected readonly isLoadingDistricts = signal<boolean>(false);
@@ -324,6 +335,10 @@ export class CreateSpoc implements OnInit {
     this.blockId.set(resolvedBlockId);
     this.gramPanchayatId.set(resolvedGpId);
     this.villageIds.set(resolvedVillageIds);
+    this.existingPhotograph.set(record.photograph ?? null);
+    this.photographFile.set(null);
+    this.photoPreviewUrl.set('');
+    this.removePhotograph.set(false);
     this.status.set(record.status ?? true);
     this.password.set('');
     this.confirmPassword.set('');
@@ -430,6 +445,24 @@ export class CreateSpoc implements OnInit {
     return this.villageIds().includes(villageId);
   }
 
+  onPhotographSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.photographFile.set(file);
+    this.removePhotograph.set(false);
+    const reader = new FileReader();
+    reader.onload = () => this.photoPreviewUrl.set(String(reader.result || ''));
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
+  clearPhotograph(): void {
+    this.photographFile.set(null);
+    this.photoPreviewUrl.set('');
+    this.removePhotograph.set(true);
+  }
+
   onSubmit(event: Event): void {
     event.preventDefault();
     this.formError.set(null);
@@ -442,20 +475,41 @@ export class CreateSpoc implements OnInit {
 
     this.isSubmitting.set(true);
     const id = this.editingSpocId();
+    const hasPhotoChange = Boolean(this.photographFile() || this.removePhotograph());
 
     if (id) {
       const payload = this.buildUpdatePayload();
-      this.spocService.updateSpoc(id, payload).subscribe({
+      const body = hasPhotoChange ? this.toFormData(payload) : payload;
+      this.spocService.updateSpoc(id, body).subscribe({
         next: (res) => this.handleResponse(res, 'SPOC updated successfully.'),
         error: (err) => this.handleError(err, 'Failed to update SPOC.'),
       });
     } else {
       const payload = this.buildCreatePayload();
-      this.spocService.createSpoc(payload).subscribe({
+      const body = hasPhotoChange ? this.toFormData(payload) : payload;
+      this.spocService.createSpoc(body).subscribe({
         next: (res) => this.handleResponse(res, 'SPOC created successfully.'),
         error: (err) => this.handleError(err, 'Failed to create SPOC.'),
       });
     }
+  }
+
+  private toFormData(payload: SpocCreatePayload | SpocUpdatePayload): FormData {
+    const fd = new FormData();
+    Object.entries(payload).forEach(([key, val]) => {
+      if (val === undefined || val === null) return;
+      if (Array.isArray(val)) {
+        fd.append(key, JSON.stringify(val));
+      } else {
+        fd.append(key, String(val));
+      }
+    });
+    if (this.photographFile()) {
+      fd.append('photograph', this.photographFile()!);
+    } else if (this.removePhotograph()) {
+      fd.append('removePhotograph', 'true');
+    }
+    return fd;
   }
 
   private validateForm(): string | null {

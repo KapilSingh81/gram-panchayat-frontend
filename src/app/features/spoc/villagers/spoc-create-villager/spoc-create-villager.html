@@ -300,19 +300,28 @@
       <!-- Uploads -->
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <div>
-          <label class="gp-label" for="spoc-villager-photo">Photograph</label>
-          <input
-            id="spoc-villager-photo"
-            type="file"
-            accept="image/*"
-            (change)="onPhotographSelected($event)"
-            class="gp-input py-1.5 text-xs"
-          />
+          <label class="gp-label" for="spoc-villager-photo">Profile Image / Photograph</label>
+          <div class="flex items-center gap-2.5">
+            @if (displayPhotoUrl()) {
+              <img
+                [src]="displayPhotoUrl()"
+                alt="Villager Photo"
+                class="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-gp-border"
+              />
+            }
+            <input
+              id="spoc-villager-photo"
+              type="file"
+              accept="image/*"
+              (change)="onPhotographSelected($event)"
+              class="gp-input py-1.5 text-xs"
+            />
+          </div>
           @if (photographFile()) {
             <p class="mt-1 text-[11px] text-gp-primary-600">Selected: {{ photographFile()?.name }}</p>
           } @else if (existingPhotograph()) {
             <p class="mt-1 truncate text-[11px] text-gp-ink-muted">
-              Current: {{ existingPhotograph() }}
+              Current photo uploaded
             </p>
           }
         </div>

@@ -13,6 +13,7 @@ import {
   VillageDdlItem,
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
+import { resolveProfileImageUrl } from '../../../../../shared/services/auth-service/auth-service';
 import { VillagerMasterService, VillagerRecord } from '../../service/villager-master.service';
 import { CreateVillager } from '../create-villager/create-villager';
 
@@ -63,6 +64,7 @@ export class VillagerList implements OnInit, OnDestroy {
 
   protected readonly villagerToDelete = signal<VillagerRecord | null>(null);
   protected readonly isDeleting = signal<boolean>(false);
+  protected readonly resolveProfileImageUrl = resolveProfileImageUrl;
 
   protected readonly filteredVillagers = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();

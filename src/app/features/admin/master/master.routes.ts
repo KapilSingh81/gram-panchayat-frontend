@@ -44,4 +44,8 @@ export const routes: Routes = [
     path: 'villager',
     loadChildren: () => import('./villager-master/villager.routes').then((m) => m.routes),
   },
+  {
+    path: 'user',
+    loadChildren: () => import('./user-master/user.routes').then((m) => m.routes),
+  },
 ];

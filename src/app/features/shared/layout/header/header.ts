@@ -18,6 +18,7 @@ export class Header implements OnInit {
   protected readonly userRole = this.authService.currentUserRole;
   protected readonly userEmail = this.authService.currentUserEmail;
   protected readonly userInitials = this.authService.currentUserInitials;
+  protected readonly userPhotoUrl = this.authService.currentUserPhotoUrl;
 
   ngOnInit(): void {
     void this.authService.loadStoredUser();

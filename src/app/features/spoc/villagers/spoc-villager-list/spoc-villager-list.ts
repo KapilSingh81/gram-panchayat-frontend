@@ -4,6 +4,7 @@ import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { DeleteConfirmation } from '../../../shared/components/delete-confirmation/delete-confirmation';
 import { SearchableSelect } from '../../../shared/components/searchable-select/searchable-select';
 import { NotificationService } from '../../../shared/services/notification-service/notificaiton';
+import { resolveProfileImageUrl } from '../../../shared/services/auth-service/auth-service';
 import {
   VillagerMasterService,
   VillagerRecord,
@@ -44,6 +45,7 @@ export class SpocVillagerList implements OnInit, OnDestroy {
 
   protected readonly villagerToDelete = signal<VillagerRecord | null>(null);
   protected readonly isDeleting = signal<boolean>(false);
+  protected readonly resolveProfileImageUrl = resolveProfileImageUrl;
 
   protected readonly filteredVillagers = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();

@@ -19,6 +19,22 @@ import { StorageService } from '../storage-service/storage.service';
 import { CookieService } from 'ngx-cookie-service';
 import { NotificationService } from '../notification-service/notificaiton';
 import { API_CONSTANT } from '../../constant/api.constant';
+import { enviornment } from '../../../../../enviornment/enviornment';
+
+const BACKEND_ORIGIN = enviornment.baseUrl.replace(/\/api\/?$/, '');
+
+export function resolveProfileImageUrl(path?: string | null): string {
+  if (!path) return '';
+  if (
+    path.startsWith('http://') ||
+    path.startsWith('https://') ||
+    path.startsWith('data:') ||
+    path.startsWith('blob:')
+  ) {
+    return path;
+  }
+  return `${BACKEND_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
+}
 
 export interface SessionUserRole {
   id?: string;
@@ -94,6 +110,9 @@ export class AuthService {
   readonly currentUserInitials = computed(() =>
     getSessionUserInitials(getSessionUserDisplayName(this.currentUser())),
   );
+  readonly currentUserPhotoUrl = computed(() =>
+    resolveProfileImageUrl(this.currentUser()?.['photograph']),
+  );
 
   async loadStoredUser(): Promise<SessionUser | null> {
     if (typeof this.storage.getItem !== 'function') return this.currentUser();
@@ -102,6 +121,23 @@ export class AuthService {
       this.currentUser.set(user);
     }
     return user;
+  }
+
+  async updateStoredUser(user: SessionUser): Promise<void> {
+    if (typeof this.storage.setItem === 'function') {
+      await this.storage.setItem('gram-connect-user', user);
+    }
+    if (typeof this.storage.getItemSignal !== 'function') {
+      this.currentUser.set(user);
+    }
+  }
+
+  getMyProfile(): Observable<any> {
+    return this.apiService.get(API_CONSTANT.userProfile);
+  }
+
+  updateMyProfile(formData: FormData): Observable<any> {
+    return this.apiService.put(API_CONSTANT.userProfile, formData);
   }
 
   private isLoggingOut = false;

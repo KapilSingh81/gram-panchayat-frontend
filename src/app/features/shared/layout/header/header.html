@@ -88,14 +88,23 @@
       <!-- Divider -->
       <div class="mx-1 hidden h-6 w-px bg-gp-border sm:block"></div>
 
-      <!-- Profile Chip -->
-      <div
-        class="hidden items-center gap-2.5 rounded-xl border border-gp-border bg-gp-surface-alt py-1 pl-1.5 pr-3 sm:flex"
-        [title]="userEmail() ? userName() + ' (' + userEmail() + ')' : userName()"
+      <!-- Profile Chip (links to My Profile) -->
+      <a
+        routerLink="/user/profile"
+        class="hidden items-center gap-2.5 rounded-xl border border-gp-border bg-gp-surface-alt py-1 pl-1.5 pr-3 transition hover:border-gp-primary-400 hover:bg-gp-primary-50/50 dark:hover:bg-gp-primary-950/30 sm:flex"
+        [title]="'Update Profile — ' + (userEmail() ? userName() + ' (' + userEmail() + ')' : userName())"
       >
-        <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-gp-primary-700 to-gp-primary-500 font-display text-xs font-bold text-white">
-          {{ userInitials() }}
-        </div>
+        @if (userPhotoUrl()) {
+          <img
+            [src]="userPhotoUrl()"
+            [alt]="userName()"
+            class="h-7 w-7 shrink-0 rounded-lg object-cover ring-1 ring-gp-border"
+          />
+        } @else {
+          <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-gp-primary-700 to-gp-primary-500 font-display text-xs font-bold text-white">
+            {{ userInitials() }}
+          </div>
+        }
         <div class="max-w-44 text-left">
           <div class="truncate text-xs font-semibold leading-tight text-gp-ink">
             {{ userName() }}
@@ -107,7 +116,8 @@
             }
           </div>
         </div>
-      </div>
+        <i class="fa-solid fa-pen-to-square text-[10px] text-gp-ink-muted"></i>
+      </a>
 
       <!-- Logout Button -->
       <button
