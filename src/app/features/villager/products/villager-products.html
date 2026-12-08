@@ -1,0 +1,685 @@
+<div class="gp-page-container space-y-6">
+  <!-- Header -->
+  <div class="gp-page-header">
+    <div>
+      <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+        <a routerLink="/user/villager/dashboard" class="hover:text-gp-ink">Villager Portal</a>
+        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        <span class="text-gp-primary-700 dark:text-gp-primary-300">My Crops &amp; Stock</span>
+      </div>
+      <h1 class="gp-page-title">My Crops &amp; Stock Inventory</h1>
+      <p class="gp-page-subtitle">
+        Add your farm produce, set units (kg, g, quintal, ton), and define pack pricing (e.g., 5 kg ₹10, 10 kg ₹20).
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a routerLink="/marketplace" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-store text-xs"></i>
+        <span>Preview in E-Commerce</span>
+      </a>
+      <button type="button" (click)="openCreateModal()" class="gp-btn gp-btn-primary gp-btn-sm">
+        <i class="fa-solid fa-plus text-xs"></i>
+        <span>Add New Crop</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="gp-card">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <div class="sm:col-span-2">
+        <label class="gp-label" for="crop-search">Search Crops</label>
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+          <input
+            id="crop-search"
+            type="search"
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value); onFilterChange()"
+            placeholder="Search by crop name, variety..."
+            class="gp-input pl-9"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="gp-label" for="crop-cat-filter">Category</label>
+        <select
+          id="crop-cat-filter"
+          class="gp-input"
+          [value]="selectedCategory()"
+          (change)="selectedCategory.set($any($event.target).value); onFilterChange()"
+        >
+          <option value="">All Categories</option>
+          @for (cat of categoryOptions; track cat.value) {
+            <option [value]="cat.value">{{ cat.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="gp-label" for="crop-active-filter">Listing Status</label>
+        <select
+          id="crop-active-filter"
+          class="gp-input"
+          [value]="activeFilter()"
+          (change)="activeFilter.set($any($event.target).value); onFilterChange()"
+        >
+          <option value="">All Listings</option>
+          <option value="true">Active on Store</option>
+          <option value="false">Paused / Hidden</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Grid -->
+  @if (isLoading()) {
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="gp-card space-y-3">
+          <div class="gp-skeleton h-40 w-full rounded-xl"></div>
+          <div class="gp-skeleton h-5 w-2/3"></div>
+          <div class="gp-skeleton h-4 w-1/2"></div>
+        </div>
+      }
+    </div>
+  } @else if (products().length === 0) {
+    <div class="gp-card py-14 text-center">
+      <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+        <i class="fa-solid fa-seedling text-2xl"></i>
+      </div>
+      <h3 class="font-display text-lg font-bold text-gp-ink">No crop listings yet</h3>
+      <p class="mx-auto mt-1 max-w-md text-xs text-gp-ink-muted">
+        Start selling directly on Kisan Bazaar by adding your harvested crops, total available stock, and pack prices.
+      </p>
+      <button type="button" (click)="openCreateModal()" class="gp-btn gp-btn-primary gp-btn-sm mt-4">
+        <i class="fa-solid fa-plus text-xs"></i>
+        <span>Add Your First Crop</span>
+      </button>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      @for (product of products(); track product.id) {
+        <article class="gp-card flex flex-col justify-between gap-4 p-4">
+          <div class="space-y-3">
+            <!-- Image & Badges -->
+            <div class="relative h-44 overflow-hidden rounded-xl border border-gp-border bg-gp-surface-alt">
+              @if (product.images && product.images.length > 0) {
+                <img
+                  [src]="resolveCropImageUrl(product.images[0])"
+                  [alt]="product.cropName"
+                  class="h-full w-full object-cover"
+                />
+              } @else {
+                <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-emerald-50 to-lime-50 text-emerald-700 dark:from-emerald-950/60 dark:to-emerald-900/30 dark:text-emerald-300">
+                  <i class="fa-solid fa-wheat-awn text-3xl opacity-80"></i>
+                  <span class="mt-1.5 text-[11px] font-medium opacity-75">
+                    {{ getCategoryLabel(product.cropCategory) }}
+                  </span>
+                </div>
+              }
+
+              <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+                @if (product.isOrganic) {
+                  <span class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-xs">
+                    Organic
+                  </span>
+                }
+                <span class="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold text-slate-800 shadow-xs">
+                  {{ getCategoryLabel(product.cropCategory) }}
+                </span>
+              </div>
+
+              <div class="absolute top-2.5 right-2.5">
+                @if (!product.isActive) {
+                  <span class="rounded-full bg-slate-800/85 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                    Paused
+                  </span>
+                } @else if (product.stockQuantity <= 0) {
+                  <span class="rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                    Out of Stock
+                  </span>
+                } @else {
+                  <span class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                    Live
+                  </span>
+                }
+              </div>
+            </div>
+
+            <!-- Title & Stock -->
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-display text-base font-bold text-gp-ink">
+                    {{ product.cropName }}
+                  </h3>
+                  @if (product.variety) {
+                    <p class="text-xs text-gp-ink-muted">Variety: {{ product.variety }}</p>
+                  }
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-bold text-gp-primary-700 dark:text-gp-primary-300">
+                    {{ product.stockQuantity }} {{ getUnitDisplayLabel(product.stockUnit) }}
+                  </div>
+                  <div class="text-[10px] text-gp-ink-muted">Available Stock</div>
+                </div>
+              </div>
+
+              @if (product.description) {
+                <p class="mt-1.5 line-clamp-2 text-xs text-gp-ink-muted">
+                  {{ product.description }}
+                </p>
+              }
+            </div>
+
+            <!-- Pack / Price Tiers -->
+            <div class="rounded-xl border border-gp-border bg-gp-surface-alt p-2.5">
+              <div class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-gp-ink-muted">
+                Pack Pricing Tiers
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                @for (tier of product.priceTiers; track tier.id || $index) {
+                  <span class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-xs font-semibold text-gp-ink dark:border-emerald-800/60 dark:bg-gp-surface">
+                    <span>{{ tier.label }}</span>
+                    <span class="text-emerald-700 dark:text-emerald-300">₹{{ tier.price }}</span>
+                    @if (tier.mrp && tier.mrp > tier.price) {
+                      <span class="text-[10px] text-gp-ink-muted line-through">₹{{ tier.mrp }}</span>
+                    }
+                  </span>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gp-border pt-3">
+            <button
+              type="button"
+              (click)="openQuickStockModal(product)"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              <i class="fa-solid fa-boxes-stacked text-xs"></i>
+              <span>Stock</span>
+            </button>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                (click)="openEditModal(product)"
+                class="gp-btn gp-btn-secondary gp-btn-sm"
+              >
+                <i class="fa-solid fa-pen text-xs"></i>
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                (click)="confirmDelete(product)"
+                class="gp-btn gp-btn-ghost gp-btn-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                title="Delete listing"
+              >
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    <!-- Pagination -->
+    @if (totalPages() > 1) {
+      <div class="flex items-center justify-between pt-2 text-xs text-gp-ink-muted">
+        <span>Showing page {{ page() }} of {{ totalPages() }} ({{ totalItems() }} listings)</span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            [disabled]="page() <= 1"
+            (click)="loadProducts(page() - 1)"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            [disabled]="page() >= totalPages()"
+            (click)="loadProducts(page() + 1)"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- Add / Edit Crop Modal -->
+@if (isFormModalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="gp-card max-h-[90vh] w-full max-w-3xl overflow-y-auto shadow-gp-elevated">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">
+            {{ editingProduct() ? 'Edit Crop Listing' : 'Add New Crop to E-Commerce' }}
+          </h2>
+          <p class="text-xs text-gp-ink-muted">
+            Provide crop details, total stock with unit, and weight-wise pack pricing.
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="closeFormModal()"
+          [disabled]="isSubmitting()"
+          class="gp-btn gp-btn-ghost gp-btn-sm"
+        >
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <form (submit)="onSubmitProduct($event)" class="space-y-5">
+        @if (formError()) {
+          <div class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            {{ formError() }}
+          </div>
+        }
+
+        @if (isAdminUser() && !editingProduct()) {
+          <div>
+            <label class="gp-label" for="admin-villager-id">Villager User UUID (Admin Only)</label>
+            <input
+              id="admin-villager-id"
+              type="text"
+              class="gp-input"
+              placeholder="Enter Villager User ID"
+              [value]="villagerIdForAdmin()"
+              (input)="villagerIdForAdmin.set($any($event.target).value)"
+            />
+          </div>
+        }
+
+        <!-- Crop Identity -->
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <div class="sm:col-span-2">
+            <label class="gp-label" for="crop-name">Crop / Produce Name *</label>
+            <input
+              id="crop-name"
+              type="text"
+              class="gp-input"
+              placeholder="e.g., Sharbati Wheat, Fresh Tomatoes, Basmati Rice"
+              [value]="cropName()"
+              (input)="cropName.set($any($event.target).value)"
+              required
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="crop-category">Category *</label>
+            <select
+              id="crop-category"
+              class="gp-input"
+              [value]="cropCategory()"
+              (change)="cropCategory.set($any($event.target).value)"
+            >
+              @for (cat of categoryOptions; track cat.value) {
+                <option [value]="cat.value">{{ cat.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <div>
+            <label class="gp-label" for="crop-variety">Variety / Type</label>
+            <input
+              id="crop-variety"
+              type="text"
+              class="gp-input"
+              placeholder="e.g., Desi, Hybrid, Lokwan"
+              [value]="variety()"
+              (input)="variety.set($any($event.target).value)"
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="crop-grade">Quality Grade</label>
+            <select
+              id="crop-grade"
+              class="gp-input"
+              [value]="qualityGrade()"
+              (change)="qualityGrade.set($any($event.target).value)"
+            >
+              @for (g of qualityGradeOptions; track g.value) {
+                <option [value]="g.value">{{ g.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="gp-label" for="crop-harvest">Harvest Date</label>
+            <input
+              id="crop-harvest"
+              type="date"
+              class="gp-input"
+              [value]="harvestDate()"
+              (input)="harvestDate.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <!-- Stock & Unit -->
+        <div class="grid grid-cols-1 gap-3.5 rounded-2xl border border-gp-border bg-gp-surface-alt p-3.5 sm:grid-cols-4">
+          <div class="sm:col-span-2">
+            <label class="gp-label" for="stock-qty">Total Available Stock Quantity *</label>
+            <input
+              id="stock-qty"
+              type="number"
+              step="0.001"
+              min="0"
+              class="gp-input"
+              placeholder="e.g., 500"
+              [value]="stockQuantity()"
+              (input)="stockQuantity.set($any($event.target).value)"
+              required
+            />
+          </div>
+          <div>
+            <label class="gp-label" for="stock-unit">Stock Unit *</label>
+            <select
+              id="stock-unit"
+              class="gp-input"
+              [value]="stockUnit()"
+              (change)="stockUnit.set($any($event.target).value)"
+            >
+              @for (u of unitOptions; track u.value) {
+                <option [value]="u.value">{{ u.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="gp-label" for="shelf-life">Shelf Life (Days)</label>
+            <input
+              id="shelf-life"
+              type="number"
+              min="1"
+              class="gp-input"
+              placeholder="e.g., 15"
+              [value]="shelfLifeDays()"
+              (input)="shelfLifeDays.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <!-- Price Tiers -->
+        <div class="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-gp-ink">
+                Pack Sizes &amp; Pricing Tiers * (e.g., 5 kg ₹10, 10 kg ₹20)
+              </h3>
+              <p class="text-[11px] text-gp-ink-muted">
+                Customers select one of these pack options on the e-commerce store.
+              </p>
+            </div>
+            <button type="button" (click)="addTierRow()" class="gp-btn gp-btn-secondary gp-btn-sm">
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Add Tier</span>
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            @for (tier of priceTiers(); track tier.id; let idx = $index) {
+              <div class="grid grid-cols-1 gap-2 rounded-xl border border-gp-border bg-gp-surface p-2.5 sm:grid-cols-12">
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-[10px] font-semibold text-gp-ink-muted">Qty *</label>
+                  <input
+                    type="number"
+                    step="0.001"
+                    min="0.01"
+                    class="gp-input h-9 text-xs"
+                    [value]="tier.quantity"
+                    (input)="updateTierField(idx, 'quantity', $any($event.target).value)"
+                  />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="mb-1 block text-[10px] font-semibold text-gp-ink-muted">Unit *</label>
+                  <select
+                    class="gp-input h-9 text-xs"
+                    [value]="tier.unit"
+                    (change)="updateTierField(idx, 'unit', $any($event.target).value)"
+                  >
+                    @for (u of unitOptions; track u.value) {
+                      <option [value]="u.value">{{ u.label }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-[10px] font-semibold text-gp-ink-muted">Price (₹) *</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    class="gp-input h-9 text-xs"
+                    placeholder="10"
+                    [value]="tier.price"
+                    (input)="updateTierField(idx, 'price', $any($event.target).value)"
+                  />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-[10px] font-semibold text-gp-ink-muted">MRP (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    class="gp-input h-9 text-xs"
+                    placeholder="Optional"
+                    [value]="tier.mrp"
+                    (input)="updateTierField(idx, 'mrp', $any($event.target).value)"
+                  />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-[10px] font-semibold text-gp-ink-muted">Display Label</label>
+                  <input
+                    type="text"
+                    class="gp-input h-9 text-xs"
+                    placeholder="e.g. 5 kg"
+                    [value]="tier.label"
+                    (input)="updateTierField(idx, 'label', $any($event.target).value)"
+                  />
+                </div>
+                <div class="flex items-end justify-end sm:col-span-1">
+                  <button
+                    type="button"
+                    (click)="removeTierRow(idx)"
+                    [disabled]="priceTiers().length <= 1"
+                    class="gp-btn gp-btn-ghost gp-btn-sm h-9 text-red-600 disabled:opacity-30"
+                    title="Remove tier"
+                  >
+                    <i class="fa-solid fa-trash text-xs"></i>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Description & Notes -->
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div>
+            <label class="gp-label" for="crop-desc">Product Description</label>
+            <textarea
+              id="crop-desc"
+              rows="3"
+              class="gp-input"
+              placeholder="Describe freshness, farming practices, taste, storage tips..."
+              [value]="description()"
+              (input)="description.set($any($event.target).value)"
+            ></textarea>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="gp-label" for="min-order-note">Delivery / Packaging Note</label>
+              <input
+                id="min-order-note"
+                type="text"
+                class="gp-input"
+                placeholder="e.g., Packed in clean jute/eco bags"
+                [value]="minOrderNote()"
+                (input)="minOrderNote.set($any($event.target).value)"
+              />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-5 pt-1">
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-gp-ink">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 rounded accent-emerald-600"
+                  [checked]="isOrganic()"
+                  (change)="isOrganic.set($any($event.target).checked)"
+                />
+                <span>100% Organic Produce</span>
+              </label>
+
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-gp-ink">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 rounded accent-emerald-600"
+                  [checked]="isActive()"
+                  (change)="isActive.set($any($event.target).checked)"
+                />
+                <span>Publish Live on E-Commerce</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crop Images -->
+        <div>
+          <label class="gp-label">Crop Photos (up to 5 images)</label>
+          <div class="flex flex-wrap items-center gap-3">
+            @for (img of existingImages(); track img; let i = $index) {
+              <div class="relative h-20 w-20 overflow-hidden rounded-xl border border-gp-border">
+                <img [src]="resolveCropImageUrl(img)" alt="Crop" class="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  (click)="removeExistingImage(i)"
+                  class="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] text-white"
+                >
+                  ×
+                </button>
+              </div>
+            }
+
+            @for (preview of newImagePreviews(); track preview; let i = $index) {
+              <div class="relative h-20 w-20 overflow-hidden rounded-xl border border-emerald-400">
+                <img [src]="preview" alt="Preview" class="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  (click)="removeNewImage(i)"
+                  class="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] text-white"
+                >
+                  ×
+                </button>
+              </div>
+            }
+
+            @if (existingImages().length + newImageFiles().length < 5) {
+              <label class="flex h-20 w-28 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-gp-border bg-gp-surface-alt text-xs text-gp-ink-muted transition hover:border-emerald-500 hover:text-emerald-700">
+                <i class="fa-solid fa-camera mb-1 text-base"></i>
+                <span class="text-[11px]">Upload Photo</span>
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp"
+                  multiple
+                  class="hidden"
+                  (change)="onImagesSelected($event)"
+                />
+              </label>
+            }
+          </div>
+        </div>
+
+        <!-- Footer Buttons -->
+        <div class="flex items-center justify-end gap-2.5 border-t border-gp-border pt-4">
+          <button
+            type="button"
+            (click)="closeFormModal()"
+            [disabled]="isSubmitting()"
+            class="gp-btn gp-btn-secondary"
+          >
+            Cancel
+          </button>
+          <button type="submit" [disabled]="isSubmitting()" class="gp-btn gp-btn-primary">
+            @if (isSubmitting()) {
+              <i class="fa-solid fa-circle-notch animate-spin text-xs"></i>
+              <span>Saving...</span>
+            } @else {
+              <i class="fa-solid fa-check text-xs"></i>
+              <span>{{ editingProduct() ? 'Update Crop' : 'Publish Crop' }}</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Quick Stock Update Modal -->
+@if (stockModalProduct(); as prod) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="gp-card w-full max-w-md shadow-gp-elevated">
+      <div class="gp-card-header">
+        <div>
+          <h3 class="gp-section-title">Quick Stock Update</h3>
+          <p class="text-xs text-gp-ink-muted">{{ prod.cropName }}</p>
+        </div>
+        <button
+          type="button"
+          (click)="stockModalProduct.set(null)"
+          class="gp-btn gp-btn-ghost gp-btn-sm"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form (submit)="saveQuickStock($event)" class="space-y-4">
+        <div>
+          <label class="gp-label" for="quick-stock-qty">
+            Available Stock ({{ getUnitDisplayLabel(prod.stockUnit) }})
+          </label>
+          <input
+            id="quick-stock-qty"
+            type="number"
+            step="0.001"
+            min="0"
+            class="gp-input"
+            [value]="quickStockQty()"
+            (input)="quickStockQty.set($any($event.target).value)"
+            required
+          />
+        </div>
+
+        <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-gp-ink">
+          <input
+            type="checkbox"
+            class="h-4 w-4 rounded accent-emerald-600"
+            [checked]="quickStockActive()"
+            (change)="quickStockActive.set($any($event.target).checked)"
+          />
+          <span>Listing Active on E-Commerce Store</span>
+        </label>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="stockModalProduct.set(null)"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Cancel
+          </button>
+          <button type="submit" [disabled]="isUpdatingStock()" class="gp-btn gp-btn-primary gp-btn-sm">
+            {{ isUpdatingStock() ? 'Saving...' : 'Save Stock' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

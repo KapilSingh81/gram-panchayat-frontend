@@ -1,0 +1,329 @@
+<div class="gp-page-container space-y-6">
+  <!-- Header -->
+  <div class="gp-page-header">
+    <div>
+      <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+        <a routerLink="/user/villager/dashboard" class="hover:text-gp-ink">Villager Portal</a>
+        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        <span class="text-gp-primary-700 dark:text-gp-primary-300">Incoming Orders</span>
+      </div>
+      <h1 class="gp-page-title">Customer Orders &amp; Dispatch</h1>
+      <p class="gp-page-subtitle">
+        View customer delivery addresses, pack ordered crops, and update shipping/delivery status.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a routerLink="/user/villager/products" class="gp-btn gp-btn-secondary gp-btn-sm">
+        <i class="fa-solid fa-wheat-awn text-xs"></i>
+        <span>My Crops</span>
+      </a>
+      <a routerLink="/marketplace" class="gp-btn gp-btn-primary gp-btn-sm">
+        <i class="fa-solid fa-store text-xs"></i>
+        <span>Open E-Commerce</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="gp-card space-y-4">
+    <div class="flex flex-wrap gap-2">
+      @for (tab of statusTabs; track tab.value) {
+        <button
+          type="button"
+          (click)="selectStatusTab(tab.value)"
+          class="rounded-xl border px-3 py-1.5 text-xs font-semibold transition"
+          [class.border-gp-primary-600]="selectedStatus() === tab.value"
+          [class.bg-gp-primary-600]="selectedStatus() === tab.value"
+          [class.text-white]="selectedStatus() === tab.value"
+          [class.border-gp-border]="selectedStatus() !== tab.value"
+          [class.bg-gp-surface-alt]="selectedStatus() !== tab.value"
+          [class.text-gp-ink]="selectedStatus() !== tab.value"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    <div class="max-w-md">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+        <input
+          type="search"
+          [value]="searchQuery()"
+          (input)="onSearchChange($any($event.target).value)"
+          placeholder="Search by Order #, customer name, city, pincode..."
+          class="gp-input pl-9"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Orders List -->
+  @if (isLoading()) {
+    <div class="gp-card space-y-3">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="gp-skeleton h-16 w-full rounded-xl"></div>
+      }
+    </div>
+  } @else if (orders().length === 0) {
+    <div class="gp-card py-14 text-center">
+      <i class="fa-solid fa-truck-ramp-box mb-3 text-3xl text-gp-ink-muted"></i>
+      <h3 class="font-display text-lg font-bold text-gp-ink">No orders found</h3>
+      <p class="mt-1 text-xs text-gp-ink-muted">
+        Orders placed by customers on Kisan Bazaar will appear here with full shipping address.
+      </p>
+    </div>
+  } @else {
+    <div class="gp-card overflow-x-auto">
+      <table class="gp-table w-full">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer &amp; Delivery Place</th>
+            <th>Crops Ordered</th>
+            <th>Payment</th>
+            <th>Total</th>
+            <th>Order Status</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of orders(); track order.id) {
+            <tr>
+              <td>
+                <div class="font-mono text-xs font-bold text-gp-ink">{{ order.orderNumber }}</div>
+                <div class="text-[10px] text-gp-ink-muted">{{ order.createdAt | date: 'medium' }}</div>
+              </td>
+              <td>
+                <div class="text-xs font-semibold text-gp-ink">{{ order.shippingAddress.fullName }}</div>
+                <div class="text-[11px] text-gp-ink-muted">
+                  <i class="fa-solid fa-phone mr-1 text-[10px]"></i>{{ order.shippingAddress.phone }}
+                </div>
+                <div class="max-w-xs text-[11px] text-gp-ink-muted">
+                  {{ order.shippingAddress.addressLine1 }}, {{ order.shippingAddress.villageOrCity }},
+                  {{ order.shippingAddress.district }} ({{ order.shippingAddress.pincode }})
+                </div>
+              </td>
+              <td class="text-xs">
+                @for (it of order.items; track it.id) {
+                  <div class="font-medium text-gp-ink">
+                    {{ it.cropName }} · {{ it.tierLabel }} × {{ it.itemCount }}
+                  </div>
+                }
+              </td>
+              <td class="text-xs">
+                <span class="font-semibold">{{ order.paymentMethod }}</span>
+                <span class="block text-[10px] text-gp-ink-muted">{{ order.paymentStatus }}</span>
+              </td>
+              <td class="font-bold text-gp-ink">₹{{ order.totalAmount | number: '1.0-2' }}</td>
+              <td>
+                <span [class]="getOrderStatusBadgeClass(order.orderStatus)">
+                  {{ getOrderStatusLabel(order.orderStatus) }}
+                </span>
+              </td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  (click)="openOrderModal(order)"
+                  class="gp-btn gp-btn-primary gp-btn-sm"
+                >
+                  <i class="fa-solid fa-eye text-xs"></i>
+                  <span>Manage</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (totalPages() > 1) {
+        <div class="mt-4 flex items-center justify-between border-t border-gp-border pt-3 text-xs text-gp-ink-muted">
+          <span>Page {{ page() }} of {{ totalPages() }} ({{ totalItems() }} orders)</span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              [disabled]="page() <= 1"
+              (click)="loadOrders(page() - 1)"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              [disabled]="page() >= totalPages()"
+              (click)="loadOrders(page() + 1)"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Order Detail & Dispatch Modal -->
+@if (activeOrder(); as order) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="gp-card max-h-[90vh] w-full max-w-2xl overflow-y-auto shadow-gp-elevated">
+      <div class="gp-card-header">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="gp-section-title font-mono">{{ order.orderNumber }}</h2>
+            <span [class]="getOrderStatusBadgeClass(order.orderStatus)">
+              {{ getOrderStatusLabel(order.orderStatus) }}
+            </span>
+          </div>
+          <p class="text-xs text-gp-ink-muted">Placed on {{ order.createdAt | date: 'medium' }}</p>
+        </div>
+        <button type="button" (click)="closeOrderModal()" class="gp-btn gp-btn-ghost gp-btn-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-5">
+        <!-- Customer Shipping Address -->
+        <div class="rounded-2xl border border-sky-200 bg-sky-50/50 p-3.5 dark:border-sky-900/60 dark:bg-sky-950/20">
+          <div class="mb-1 flex items-center gap-2 text-xs font-bold text-gp-ink">
+            <i class="fa-solid fa-location-dot text-sky-600"></i>
+            <span>Customer Delivery Address</span>
+          </div>
+          <p class="text-xs font-semibold text-gp-ink">
+            {{ order.shippingAddress.fullName }} · {{ order.shippingAddress.phone }}
+          </p>
+          <p class="mt-0.5 text-xs text-gp-ink-muted">
+            {{ order.shippingAddress.addressLine1 }}
+            @if (order.shippingAddress.addressLine2) {
+              , {{ order.shippingAddress.addressLine2 }}
+            }
+            @if (order.shippingAddress.landmark) {
+              (Near {{ order.shippingAddress.landmark }})
+            }
+            <br />
+            {{ order.shippingAddress.villageOrCity }}, {{ order.shippingAddress.district }},
+            {{ order.shippingAddress.state }} - <strong>{{ order.shippingAddress.pincode }}</strong>
+          </p>
+        </div>
+
+        <!-- Ordered Items -->
+        <div class="rounded-2xl border border-gp-border bg-gp-surface-alt p-3.5">
+          <div class="mb-2 text-xs font-bold text-gp-ink">Ordered Produce</div>
+          <div class="space-y-2">
+            @for (item of order.items; track item.id) {
+              <div class="flex items-center justify-between gap-3 rounded-xl bg-gp-surface p-2.5 text-xs">
+                <div>
+                  <div class="font-semibold text-gp-ink">
+                    {{ item.cropName }}
+                    @if (item.variety) {
+                      <span class="font-normal text-gp-ink-muted">({{ item.variety }})</span>
+                    }
+                  </div>
+                  <div class="text-[11px] text-gp-ink-muted">
+                    Pack: {{ item.tierLabel }} × {{ item.itemCount }} · ₹{{ item.unitPrice }}/pack
+                  </div>
+                </div>
+                <div class="text-right font-bold text-gp-ink">
+                  ₹{{ item.lineTotal | number: '1.0-2' }}
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="mt-3 space-y-1 border-t border-gp-border pt-2.5 text-xs">
+            <div class="flex justify-between text-gp-ink-muted">
+              <span>Subtotal</span>
+              <span>₹{{ order.subtotal | number: '1.0-2' }}</span>
+            </div>
+            <div class="flex justify-between text-gp-ink-muted">
+              <span>Delivery Fee</span>
+              <span>{{ order.deliveryFee === 0 ? 'FREE' : '₹' + order.deliveryFee }}</span>
+            </div>
+            <div class="flex justify-between text-sm font-bold text-gp-ink">
+              <span>Total ({{ order.paymentMethod }} · {{ order.paymentStatus }})</span>
+              <span>₹{{ order.totalAmount | number: '1.0-2' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Update Order Status -->
+        @if (getNextOptions(order).length > 0) {
+          <form (submit)="submitStatusUpdate($event)" class="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+            <h3 class="text-xs font-bold text-gp-ink">Update Fulfillment / Dispatch Status</h3>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label class="gp-label" for="next-order-status">Next Status</label>
+                <select
+                  id="next-order-status"
+                  class="gp-input"
+                  [value]="nextStatus()"
+                  (change)="nextStatus.set($any($event.target).value)"
+                >
+                  @for (opt of getNextOptions(order); track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="gp-label" for="tracking-note">Dispatch / Courier Note</label>
+                <input
+                  id="tracking-note"
+                  type="text"
+                  class="gp-input"
+                  placeholder="e.g., Dispatched via Village Tempo #42"
+                  [value]="trackingNote()"
+                  (input)="trackingNote.set($any($event.target).value)"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="gp-label" for="status-note">Status Remark (optional)</label>
+              <input
+                id="status-note"
+                type="text"
+                class="gp-input"
+                placeholder="Note visible to customer on tracking timeline"
+                [value]="statusNote()"
+                (input)="statusNote.set($any($event.target).value)"
+              />
+            </div>
+
+            <div class="flex justify-end">
+              <button type="submit" [disabled]="isUpdating()" class="gp-btn gp-btn-primary gp-btn-sm">
+                @if (isUpdating()) {
+                  <i class="fa-solid fa-circle-notch animate-spin text-xs"></i>
+                  <span>Updating...</span>
+                } @else {
+                  <i class="fa-solid fa-check text-xs"></i>
+                  <span>Save Status Update</span>
+                }
+              </button>
+            </div>
+          </form>
+        }
+
+        <!-- Status Timeline -->
+        <div>
+          <h3 class="mb-2 text-xs font-bold text-gp-ink">Order Timeline</h3>
+          <div class="space-y-2 border-l-2 border-emerald-300 pl-3.5 dark:border-emerald-800">
+            @for (entry of order.statusHistory; track $index) {
+              <div class="relative text-xs">
+                <span class="absolute top-1.5 -left-[19px] h-2.5 w-2.5 rounded-full bg-emerald-600 ring-2 ring-gp-surface"></span>
+                <div class="font-semibold text-gp-ink">{{ getOrderStatusLabel(entry.status) }}</div>
+                @if (entry.note) {
+                  <div class="text-[11px] text-gp-ink-muted">{{ entry.note }}</div>
+                }
+                <div class="text-[10px] text-gp-ink-muted">
+                  {{ entry.timestamp | date: 'medium' }} · {{ entry.updatedBy }}
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

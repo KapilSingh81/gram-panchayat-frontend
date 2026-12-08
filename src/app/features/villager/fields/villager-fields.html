@@ -1,0 +1,710 @@
+<div class="gp-page-container space-y-6">
+  <!-- Header -->
+  <div class="gp-page-header">
+    <div>
+      <div class="mb-1 flex items-center gap-2 text-xs font-medium text-gp-ink-muted">
+        <a routerLink="/user/villager/dashboard" class="hover:text-gp-ink">Villager Portal</a>
+        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        <span class="text-gp-primary-700 dark:text-gp-primary-300">Field Geofence</span>
+      </div>
+      <h1 class="gp-page-title">My Field Geofence &amp; Land Records</h1>
+      <p class="gp-page-subtitle">
+        Draw or update your field boundary polygon on the map, add Plot, Khata, Area (Hectare) &amp; owner details, and hover any polygon to inspect.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <label class="gp-btn gp-btn-secondary gp-btn-sm cursor-pointer">
+        <i class="fa-solid fa-file-import text-xs"></i>
+        <span>Import GeoJSON</span>
+        <input
+          type="file"
+          accept=".geojson,.json,application/geo+json,application/json"
+          class="hidden"
+          (change)="onGeoJsonFileSelected($event)"
+        />
+      </label>
+      <button
+        type="button"
+        (click)="startNewFieldDrawing()"
+        class="gp-btn gp-btn-primary gp-btn-sm"
+      >
+        <i class="fa-solid fa-draw-polygon text-xs"></i>
+        <span>Draw New Field</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Workspace: Map + Editor -->
+  <div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+    <!-- Interactive Geofence Map -->
+    <div class="gp-card flex flex-col gap-3 xl:col-span-7">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="gp-section-title">Field Geofence Map</h2>
+            @if (isDrawing()) {
+              <span class="gp-badge gp-badge-warning">
+                <i class="fa-solid fa-pen-nib text-[10px]"></i>
+                Drawing Mode · Click map to place corners ({{ draftVertices().length }} pts)
+              </span>
+            } @else {
+              <span class="gp-badge gp-badge-success">
+                {{ fields().length }} {{ fields().length === 1 ? 'Field' : 'Fields' }} Saved
+              </span>
+            }
+            @if (villageBoundary(); as vb) {
+              <span class="gp-badge gp-badge-info">
+                Village: {{ vb.name }}
+              </span>
+            }
+          </div>
+          <p class="mt-0.5 text-xs text-gp-ink-muted">
+            @if (isDrawing()) {
+              Click corners on the map to trace your field boundary, then click <strong>Finish Polygon</strong>.
+            } @else {
+              Hover over any field polygon to view plot, khata, area &amp; owner info • Click a polygon to edit it.
+            }
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          @if (!isDrawing()) {
+            <button
+              type="button"
+              (click)="startDrawingPolygon()"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              <i class="fa-solid fa-draw-polygon text-xs"></i>
+              <span>{{ currentDraftPolygonGeometry() ? 'Redraw Polygon' : 'Draw Polygon' }}</span>
+            </button>
+          } @else {
+            <button
+              type="button"
+              [disabled]="draftVertices().length === 0"
+              (click)="undoLastVertex()"
+              class="gp-btn gp-btn-secondary gp-btn-sm disabled:opacity-45"
+            >
+              <i class="fa-solid fa-rotate-left text-xs"></i>
+              <span>Undo</span>
+            </button>
+            <button
+              type="button"
+              [disabled]="draftVertices().length < 3"
+              (click)="finishPolygonDrawing()"
+              class="gp-btn gp-btn-primary gp-btn-sm disabled:opacity-45"
+            >
+              <i class="fa-solid fa-check text-xs"></i>
+              <span>Finish Polygon</span>
+            </button>
+            <button
+              type="button"
+              (click)="cancelPolygonDrawing()"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              Cancel
+            </button>
+          }
+
+          <button
+            type="button"
+            [disabled]="isLocatingGps()"
+            (click)="useCurrentGpsLocation()"
+            title="Use current GPS location"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            <i
+              class="fa-solid text-xs"
+              [class.fa-location-crosshairs]="!isLocatingGps()"
+              [class.fa-circle-notch]="isLocatingGps()"
+              [class.animate-spin]="isLocatingGps()"
+            ></i>
+            <span>GPS</span>
+          </button>
+
+          @if (focusedFieldId()) {
+            <button
+              type="button"
+              (click)="showAllFieldsOnMap()"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              Show All
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Map Stage -->
+      <div
+        class="gp-field-map-stage relative min-h-[420px] flex-1 overflow-hidden rounded-xl border border-gp-border bg-slate-50/90 select-none dark:bg-slate-950/60"
+        [class.cursor-crosshair]="isDrawing()"
+        (wheel)="onWheel($event)"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp()"
+        (pointerleave)="onPointerUp(); onFieldLeave(); cursorSvgPoint.set(null)"
+        (click)="onStageClick($event)"
+      >
+        @if (isLoading()) {
+          <div class="flex h-full min-h-[420px] flex-col items-center justify-center gap-2 text-xs text-gp-ink-muted">
+            <i class="fa-solid fa-circle-notch animate-spin text-xl text-gp-primary-600"></i>
+            <span>Loading field geofences...</span>
+          </div>
+        } @else {
+          <svg
+            #mapSvg
+            viewBox="0 0 800 480"
+            preserveAspectRatio="xMidYMid meet"
+            class="h-full min-h-[420px] w-full"
+            [class.cursor-crosshair]="isDrawing()"
+            [class.cursor-grab]="!isDrawing()"
+            [class.active:cursor-grabbing]="!isDrawing()"
+            [style.transform]="mapTransform()"
+            style="transform-origin: center center; transition: transform 80ms ease-out;"
+          >
+            <!-- Subtle Survey Grid -->
+            <defs>
+              <pattern id="gpFieldGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path
+                  d="M 40 0 L 0 0 0 40"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-opacity="0.08"
+                  stroke-width="1"
+                />
+              </pattern>
+            </defs>
+            <rect width="800" height="480" fill="url(#gpFieldGrid)" class="text-slate-500" />
+
+            <!-- Village Boundary Reference Outline -->
+            @if (mapProjection().villagePath) {
+              <path
+                [attr.d]="mapProjection().villagePath"
+                fill="rgba(148, 163, 184, 0.08)"
+                stroke="#64748b"
+                stroke-width="2"
+                stroke-dasharray="6 4"
+                class="pointer-events-none"
+              />
+            }
+
+            <!-- Saved Field Polygons -->
+            @for (poly of mapProjection().polygons; track poly.id) {
+              <path
+                [attr.d]="poly.pathData"
+                [attr.fill]="poly.fillColor"
+                fill-rule="evenodd"
+                [attr.stroke]="hoveredField()?.id === poly.id ? '#f97316' : poly.strokeColor"
+                [attr.stroke-width]="hoveredField()?.id === poly.id || selectedFieldId() === poly.id ? 2.6 : 1.5"
+                class="cursor-pointer transition-opacity duration-150"
+                [style.opacity]="hoveredField() && hoveredField()?.id !== poly.id ? 0.72 : 0.96"
+                (mouseenter)="onFieldEnter(poly.field, $event)"
+                (mouseleave)="onFieldLeave()"
+                (click)="onFieldPolygonClick(poly.field, $event)"
+              />
+
+              @if (poly.centroid) {
+                <g class="pointer-events-none">
+                  <rect
+                    [attr.x]="poly.centroid.x - 28"
+                    [attr.y]="poly.centroid.y - 10"
+                    width="56"
+                    height="18"
+                    rx="5"
+                    fill="rgba(15, 23, 42, 0.75)"
+                  />
+                  <text
+                    [attr.x]="poly.centroid.x"
+                    [attr.y]="poly.centroid.y + 3"
+                    text-anchor="middle"
+                    fill="#ffffff"
+                    font-size="10"
+                    font-weight="600"
+                  >
+                    {{ poly.field.plot_no }}
+                  </text>
+                </g>
+              }
+            }
+
+            <!-- Draft / In-Progress Geofence Polygon -->
+            @if (mapProjection().draftPath) {
+              <path
+                [attr.d]="mapProjection().draftPath"
+                [attr.fill]="draftVertices().length >= 3 || draftGeometry() ? 'rgba(249, 115, 22, 0.25)' : 'none'"
+                fill-rule="evenodd"
+                stroke="#f97316"
+                stroke-width="2.4"
+                stroke-dasharray="5 3"
+                class="pointer-events-none"
+              />
+            }
+
+            <!-- Rubber-band Preview Segment while Drawing -->
+            @if (rubberBandPath()) {
+              <path
+                [attr.d]="rubberBandPath()"
+                fill="none"
+                stroke="#fb923c"
+                stroke-width="1.8"
+                stroke-dasharray="4 4"
+                class="pointer-events-none"
+              />
+            }
+
+            <!-- Draft Polygon Vertices -->
+            @for (pt of mapProjection().draftPts; track $index) {
+              <circle
+                [attr.cx]="pt.x"
+                [attr.cy]="pt.y"
+                [attr.r]="$index === 0 ? 6 : 4.5"
+                [attr.fill]="$index === 0 ? '#15803d' : '#f97316'"
+                stroke="#ffffff"
+                stroke-width="1.5"
+                class="pointer-events-none"
+              />
+            }
+
+            <!-- GPS Location Marker -->
+            @if (mapProjection().gpsPoint; as gps) {
+              <g class="pointer-events-none">
+                <circle [attr.cx]="gps.x" [attr.cy]="gps.y" r="10" fill="rgba(2, 132, 199, 0.2)" />
+                <circle [attr.cx]="gps.x" [attr.cy]="gps.y" r="4.5" fill="#0284c7" stroke="#fff" stroke-width="1.5" />
+              </g>
+            }
+          </svg>
+
+          <!-- Empty Overlay Hint when no saved fields & not drawing -->
+          @if (fields().length === 0 && !currentDraftPolygonGeometry() && !isDrawing()) {
+            <div class="pointer-events-none absolute inset-x-6 bottom-12 flex justify-center">
+              <div class="rounded-xl border border-gp-border bg-gp-surface/95 px-4 py-2.5 text-center shadow-gp-card backdrop-blur-xs">
+                <p class="text-xs font-semibold text-gp-ink">
+                  No field geofence saved yet
+                </p>
+                <p class="mt-0.5 text-[11px] text-gp-ink-muted">
+                  Click <strong>Draw Polygon</strong> above to outline your field on this map, or import a GeoJSON file.
+                </p>
+              </div>
+            </div>
+          }
+
+          <!-- Zoom Controls -->
+          <div class="absolute top-3 right-3 flex flex-col gap-1 rounded-xl border border-gp-border bg-gp-surface/95 p-1 shadow-gp-card backdrop-blur-xs">
+            <button
+              type="button"
+              aria-label="Zoom in"
+              (click)="zoomIn(); $event.stopPropagation()"
+              class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+            >
+              <i class="fa-solid fa-plus"></i>
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom out"
+              (click)="zoomOut(); $event.stopPropagation()"
+              class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+            >
+              <i class="fa-solid fa-minus"></i>
+            </button>
+            <button
+              type="button"
+              aria-label="Reset map view"
+              (click)="resetView(); $event.stopPropagation()"
+              class="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-gp-ink hover:bg-gp-surface-alt"
+            >
+              <i class="fa-solid fa-crosshairs"></i>
+            </button>
+          </div>
+
+          <!-- Legend -->
+          <div class="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-xl border border-gp-border bg-gp-surface/90 px-3 py-1.5 text-[11px] text-gp-ink-muted backdrop-blur-xs">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-3 rounded-xs border border-[#0f5132] bg-emerald-400/50"></span>
+              Saved Field
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-3 rounded-xs border border-[#ea580c] bg-orange-400/45"></span>
+              Selected / Draft
+            </span>
+            @if (villageBoundary()) {
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-0.5 w-3 border-t-2 border-dashed border-slate-500"></span>
+                Village Boundary
+              </span>
+            }
+          </div>
+
+          <!-- Hover Tooltip showing plot_no, khata_no, area_hectare, owner_name, guardian_name, residence -->
+          @if (hoveredField(); as hovered) {
+            <div
+              class="gp-field-tooltip pointer-events-none absolute z-20 w-64 rounded-xl border border-gp-border bg-gp-surface/95 p-3 text-xs shadow-gp-elevated backdrop-blur-xs"
+              [style.left.px]="tooltipPos().x"
+              [style.top.px]="tooltipPos().y"
+            >
+              <div class="flex items-center justify-between gap-2 border-b border-gp-border/70 pb-1.5">
+                <span class="font-display font-bold text-gp-ink">
+                  Plot No: {{ hovered.plot_no }}
+                </span>
+                <span class="gp-badge gp-badge-success text-[10px]">
+                  {{ hovered.area_hectare | number: '1.0-4' }} ha
+                </span>
+              </div>
+              <div class="mt-2 space-y-1 text-[11px] text-gp-ink-muted">
+                <div class="flex justify-between gap-2">
+                  <span>Khata No:</span>
+                  <strong class="text-right text-gp-ink">{{ hovered.khata_no }}</strong>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span>Area (Hectare):</span>
+                  <strong class="text-right text-gp-ink">{{ hovered.area_hectare | number: '1.0-4' }} ha</strong>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span>Owner Name:</span>
+                  <strong class="text-right text-gp-ink">{{ hovered.owner_name }}</strong>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span>Guardian Name:</span>
+                  <strong class="text-right text-gp-ink">{{ hovered.guardian_name }}</strong>
+                </div>
+                <div class="pt-0.5">
+                  <span class="block">Residence:</span>
+                  <strong class="block text-gp-ink">{{ hovered.residence }}</strong>
+                </div>
+              </div>
+              <div class="mt-2 border-t border-gp-border/60 pt-1 text-[10px] text-gp-primary-700 dark:text-gp-primary-300">
+                Click polygon to load &amp; update
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Field Form & Geofence Controls -->
+    <div class="gp-card space-y-4 xl:col-span-5">
+      <div class="flex items-center justify-between gap-2 border-b border-gp-border pb-3">
+        <div>
+          <h2 class="gp-section-title">
+            {{ editingField() ? 'Update Field & Geofence' : 'Add Field & Geofence' }}
+          </h2>
+          <p class="text-xs text-gp-ink-muted">
+            @if (editingField(); as ed) {
+              Editing Plot {{ ed.plot_no }} (Khata {{ ed.khata_no }})
+            } @else {
+              Enter land details and attach a geofence polygon.
+            }
+          </p>
+        </div>
+        @if (editingField()) {
+          <button
+            type="button"
+            (click)="resetForm()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            New Field
+          </button>
+        }
+      </div>
+
+      @if (formError()) {
+        <div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+          {{ formError() }}
+        </div>
+      }
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label class="gp-label" for="field-plot-no">Plot No. (plot_no) *</label>
+          <input
+            id="field-plot-no"
+            type="text"
+            class="gp-input"
+            placeholder="e.g. 142/2"
+            [value]="plotNo()"
+            (input)="plotNo.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="field-khata-no">Khata No. (khata_no) *</label>
+          <input
+            id="field-khata-no"
+            type="text"
+            class="gp-input"
+            placeholder="e.g. 45"
+            [value]="khataNo()"
+            (input)="khataNo.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="sm:col-span-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="gp-label" for="field-area-hectare">Area in Hectare (area_hectare) *</label>
+            @if (activeDraftAreaHectares() > 0) {
+              <button
+                type="button"
+                (click)="applyCalculatedArea()"
+                class="text-[11px] font-semibold text-gp-primary-700 hover:underline dark:text-gp-primary-300"
+              >
+                Use polygon area ({{ activeDraftAreaHectares() }} ha)
+              </button>
+            }
+          </div>
+          <input
+            id="field-area-hectare"
+            type="number"
+            min="0.0001"
+            step="0.0001"
+            class="gp-input"
+            placeholder="e.g. 1.2500"
+            [value]="areaHectare()"
+            (input)="areaHectare.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="field-owner-name">Owner Name (owner_name) *</label>
+          <input
+            id="field-owner-name"
+            type="text"
+            class="gp-input"
+            placeholder="Farmer full name"
+            [value]="ownerName()"
+            (input)="ownerName.set($any($event.target).value)"
+          />
+        </div>
+
+        <div>
+          <label class="gp-label" for="field-guardian-name">Guardian Name (guardian_name) *</label>
+          <input
+            id="field-guardian-name"
+            type="text"
+            class="gp-input"
+            placeholder="Father / Husband / Guardian"
+            [value]="guardianName()"
+            (input)="guardianName.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="gp-label" for="field-residence">Residence *</label>
+          <textarea
+            id="field-residence"
+            rows="2"
+            class="gp-input"
+            placeholder="Village / Ward / House address"
+            [value]="residence()"
+            (input)="residence.set($any($event.target).value)"
+          ></textarea>
+        </div>
+
+        @if (isAdminUser() && !editingField()) {
+          <div class="sm:col-span-2">
+            <label class="gp-label" for="field-villager-id">Villager ID (Admin only) *</label>
+            <input
+              id="field-villager-id"
+              type="text"
+              class="gp-input font-mono text-xs"
+              placeholder="UUID of villager"
+              [value]="villagerIdForAdmin()"
+              (input)="villagerIdForAdmin.set($any($event.target).value)"
+            />
+          </div>
+        }
+      </div>
+
+      <!-- Geofence Polygon Summary -->
+      <div class="rounded-xl border border-gp-border bg-gp-surface-alt p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs font-semibold text-gp-ink">
+            <i class="fa-solid fa-vector-square text-gp-primary-600"></i>
+            <span>Geofence Polygon</span>
+          </div>
+          @if (currentDraftPolygonGeometry()) {
+            <span class="gp-badge gp-badge-success text-[10px]">
+              Ready · {{ draftVertexCount() }} corners
+            </span>
+          } @else {
+            <span class="gp-badge gp-badge-warning text-[10px]">
+              Not set yet
+            </span>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="startDrawingPolygon()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            <i class="fa-solid fa-pen-to-square text-xs"></i>
+            <span>Draw on Map</span>
+          </button>
+          <button
+            type="button"
+            (click)="showGeoJsonEditor.set(!showGeoJsonEditor())"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            <i class="fa-solid fa-code text-xs"></i>
+            <span>{{ showGeoJsonEditor() ? 'Hide GeoJSON' : 'Paste GeoJSON' }}</span>
+          </button>
+          @if (currentDraftPolygonGeometry() || draftVertices().length > 0) {
+            <button
+              type="button"
+              (click)="clearDraftGeofence()"
+              class="gp-btn gp-btn-secondary gp-btn-sm text-red-600 dark:text-red-400"
+            >
+              Clear Polygon
+            </button>
+          }
+        </div>
+
+        @if (showGeoJsonEditor()) {
+          <div class="space-y-2 pt-1">
+            <textarea
+              rows="4"
+              class="gp-input font-mono text-[11px]"
+              placeholder='{"type":"Polygon","coordinates":[[[77.208,28.613],[77.210,28.613],[77.210,28.615],[77.208,28.615],[77.208,28.613]]]}'
+              [value]="rawGeoJsonInput()"
+              (input)="rawGeoJsonInput.set($any($event.target).value)"
+            ></textarea>
+            <button
+              type="button"
+              (click)="applyRawGeoJsonString()"
+              class="gp-btn gp-btn-secondary gp-btn-sm"
+            >
+              Apply GeoJSON to Map
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button
+          type="button"
+          (click)="resetForm()"
+          class="gp-btn gp-btn-secondary"
+        >
+          Reset
+        </button>
+        <button
+          type="button"
+          [disabled]="isSubmitting()"
+          (click)="saveField()"
+          class="gp-btn gp-btn-primary"
+        >
+          @if (isSubmitting()) {
+            <i class="fa-solid fa-circle-notch animate-spin text-xs"></i>
+            <span>Saving...</span>
+          } @else {
+            <i class="fa-solid fa-floppy-disk text-xs"></i>
+            <span>{{ editingField() ? 'Update Field Geofence' : 'Save Field Geofence' }}</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Fields Directory -->
+  <div class="gp-card space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="gp-section-title">Saved Field Geofences</h2>
+        <p class="text-xs text-gp-ink-muted">
+          Click any row to highlight or edit its land details and geofence polygon.
+        </p>
+      </div>
+      <div class="w-full sm:w-72">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+          <input
+            type="search"
+            class="gp-input pl-9"
+            placeholder="Search plot, khata, owner..."
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+    </div>
+
+    @if (filteredFields().length === 0) {
+      <div class="py-10 text-center">
+        <i class="fa-solid fa-map-location-dot mb-2 text-2xl text-gp-ink-muted"></i>
+        <p class="text-sm font-medium text-gp-ink">No matching field records found</p>
+        <p class="mt-1 text-xs text-gp-ink-muted">
+          Create your first field geofence above to display it on the map.
+        </p>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="gp-table w-full">
+          <thead>
+            <tr>
+              <th>Plot No.</th>
+              <th>Khata No.</th>
+              <th>Area (Hectare)</th>
+              <th>Owner Name</th>
+              <th>Guardian Name</th>
+              <th>Residence</th>
+              <th>Geofence</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (field of filteredFields(); track field.id) {
+              <tr
+                [class.bg-emerald-50/70]="selectedFieldId() === field.id"
+                [class.dark:bg-emerald-950/25]="selectedFieldId() === field.id"
+              >
+                <td class="font-semibold text-gp-ink">{{ field.plot_no }}</td>
+                <td class="text-xs">{{ field.khata_no }}</td>
+                <td class="font-semibold text-emerald-700 dark:text-emerald-300">
+                  {{ field.area_hectare | number: '1.0-4' }} ha
+                </td>
+                <td class="text-xs font-medium text-gp-ink">{{ field.owner_name }}</td>
+                <td class="text-xs text-gp-ink-muted">{{ field.guardian_name }}</td>
+                <td class="max-w-xs truncate text-xs text-gp-ink-muted" [title]="field.residence">
+                  {{ field.residence }}
+                </td>
+                <td>
+                  <span class="gp-badge gp-badge-success text-[10px]">
+                    {{ countGeometryVertices(field.geojson) }} pts
+                  </span>
+                </td>
+                <td class="text-right">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      (click)="focusFieldOnMap(field)"
+                      title="Focus on Map"
+                      class="gp-btn gp-btn-secondary gp-btn-sm"
+                    >
+                      <i class="fa-solid fa-crosshairs text-xs"></i>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="selectFieldForEdit(field)"
+                      title="Edit Field & Geofence"
+                      class="gp-btn gp-btn-secondary gp-btn-sm"
+                    >
+                      <i class="fa-solid fa-pen text-xs"></i>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="deleteField(field)"
+                      title="Delete Field"
+                      class="gp-btn gp-btn-secondary gp-btn-sm text-red-600 dark:text-red-400"
+                    >
+                      <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

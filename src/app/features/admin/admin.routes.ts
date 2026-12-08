@@ -9,18 +9,21 @@ const roleHomeRedirectGuard: CanActivateFn = async () => {
   const router = inject(Router);
   const user: any = await storage.getItem('gram-connect-user');
   const role = getSessionUserRoleName(user).toLowerCase();
-  return router.createUrlTree([
-    role === 'spoc' ? '/user/spoc/dashboard' : '/user/dashboard/home',
-  ]);
+  if (role === 'spoc') return router.createUrlTree(['/user/spoc/dashboard']);
+  if (role === 'villager') return router.createUrlTree(['/user/villager/dashboard']);
+  return router.createUrlTree(['/user/dashboard/home']);
 };
 
-const blockSpocFromAdminGuard: CanActivateFn = async () => {
+const blockNonAdminFromAdminGuard: CanActivateFn = async () => {
   const storage = inject(StorageService);
   const router = inject(Router);
   const user: any = await storage.getItem('gram-connect-user');
   const role = getSessionUserRoleName(user).toLowerCase();
   if (role === 'spoc') {
     return router.createUrlTree(['/user/spoc/dashboard']);
+  }
+  if (role === 'villager') {
+    return router.createUrlTree(['/user/villager/dashboard']);
   }
   return true;
 };
@@ -33,12 +36,12 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard',
-    canActivate: [blockSpocFromAdminGuard],
+    canActivate: [blockNonAdminFromAdminGuard],
     loadChildren: () => import('./dashboard/dashboard.routes').then((m) => m.routes),
   },
   {
     path: 'master',
-    canActivate: [blockSpocFromAdminGuard],
+    canActivate: [blockNonAdminFromAdminGuard],
     loadChildren: () => import('./master/master.routes').then((m) => m.routes),
   },
   {
@@ -46,5 +49,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { role: ['SPOC', 'Admin'] },
     loadChildren: () => import('../spoc/spoc.routes').then((m) => m.routes),
+  },
+  {
+    path: 'villager',
+    canActivate: [authGuard],
+    data: { role: ['Villager', 'Admin'] },
+    loadChildren: () => import('../villager/villager.routes').then((m) => m.routes),
   },
 ];

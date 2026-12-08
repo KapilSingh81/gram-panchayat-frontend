@@ -255,3 +255,87 @@ export function computeGeometryCentroid(
   if (!bounds) return null;
   return project((bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2);
 }
+
+export function createInverseGeoProjector(
+  bounds: GeoJsonBounds,
+  options: ProjectOptions = {},
+): (svgX: number, svgY: number) => [number, number] {
+  const width = options.width ?? 800;
+  const height = options.height ?? 480;
+  const padding = options.padding ?? 28;
+
+  const isLonLat =
+    bounds.minX >= -180 && bounds.maxX <= 180 && bounds.minY >= -90 && bounds.maxY <= 90;
+  const midLat = (bounds.minY + bounds.maxY) / 2;
+  const xFactor = isLonLat ? Math.max(0.2, Math.cos((midLat * Math.PI) / 180)) : 1;
+
+  const rawSpanX = Math.max(1e-6, (bounds.maxX - bounds.minX) * xFactor);
+  const rawSpanY = Math.max(1e-6, bounds.maxY - bounds.minY);
+
+  const drawWidth = width - padding * 2;
+  const drawHeight = height - padding * 2;
+  const scale = Math.min(drawWidth / rawSpanX, drawHeight / rawSpanY);
+
+  const offsetX = padding + (drawWidth - rawSpanX * scale) / 2;
+  const offsetY = padding + (drawHeight - rawSpanY * scale) / 2;
+
+  return (svgX: number, svgY: number): [number, number] => {
+    const lon = bounds.minX + (svgX - offsetX) / (xFactor * scale);
+    const lat = bounds.maxY - (svgY - offsetY) / scale;
+    return [Number(lon.toFixed(6)), Number(lat.toFixed(6))];
+  };
+}
+
+function ringAreaSqMeters(ring: Array<[number, number]>, isLonLat: boolean): number {
+  if (!Array.isArray(ring) || ring.length < 3) return 0;
+
+  let pts: Array<[number, number]> = ring;
+  if (isLonLat) {
+    const avgLat = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+    const latRad = (avgLat * Math.PI) / 180;
+    const mPerDegLat =
+      111132.92 - 559.82 * Math.cos(2 * latRad) + 1.175 * Math.cos(4 * latRad);
+    const mPerDegLon =
+      111412.84 * Math.cos(latRad) - 93.5 * Math.cos(3 * latRad);
+    pts = ring.map(([lon, lat]) => [lon * mPerDegLon, lat * mPerDegLat]);
+  }
+
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[(i + 1) % pts.length];
+    area += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(area) / 2;
+}
+
+export function calculatePolygonAreaHectares(raw: unknown): number {
+  const geom = parseGeometry(raw);
+  if (!geom) return 0;
+
+  const bounds = computeBounds([geom]);
+  if (!bounds) return 0;
+
+  const isLonLat =
+    bounds.minX >= -180 && bounds.maxX <= 180 && bounds.minY >= -90 && bounds.maxY <= 90;
+
+  const polyArea = (rings: any[]): number => {
+    if (!Array.isArray(rings) || rings.length === 0) return 0;
+    let total = ringAreaSqMeters(rings[0], isLonLat);
+    for (let i = 1; i < rings.length; i++) {
+      total -= ringAreaSqMeters(rings[i], isLonLat);
+    }
+    return Math.max(0, total);
+  };
+
+  let sqMeters = 0;
+  if (geom.type === 'Polygon' && Array.isArray(geom.coordinates)) {
+    sqMeters = polyArea(geom.coordinates);
+  } else if (geom.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+    for (const poly of geom.coordinates) {
+      sqMeters += polyArea(poly);
+    }
+  }
+
+  return Number((sqMeters / 10000).toFixed(4));
+}

@@ -92,3 +92,46 @@ export const SPOC_MENU: AdminMenuItem[] = [
     color: '#0284c7',
   },
 ];
+
+export const VILLAGER_MENU: AdminMenuItem[] = [
+  {
+    name: 'Dashboard',
+    iconPath:
+      'M4 13h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1zm0 8h6a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1zm10 0h6a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1zm0-18v4a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1z',
+    path: '/user/villager/dashboard',
+    subNav: [],
+    color: '#15803d',
+  },
+  {
+    name: 'My Crops & Stock',
+    iconPath:
+      'M12 2C7.03 2 3 6.03 3 11c0 3.74 2.28 6.95 5.53 8.31L12 22l3.47-2.69C18.72 17.95 21 14.74 21 11c0-4.97-4.03-9-9-9zm0 14c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z',
+    path: '/user/villager/products',
+    subNav: [],
+    color: '#16a34a',
+  },
+  {
+    name: 'Incoming Orders',
+    iconPath:
+      'M19 3H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2zm-4 8H7v-2h6v2z',
+    path: '/user/villager/orders',
+    subNav: [],
+    color: '#d97706',
+  },
+  {
+    name: 'Field Geofence',
+    iconPath:
+      'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z',
+    path: '/user/villager/fields',
+    subNav: [],
+    color: '#0d9488',
+  },
+  {
+    name: 'E-Commerce Store',
+    iconPath:
+      'M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z',
+    path: '/marketplace',
+    subNav: [],
+    color: '#0284c7',
+  },
+];

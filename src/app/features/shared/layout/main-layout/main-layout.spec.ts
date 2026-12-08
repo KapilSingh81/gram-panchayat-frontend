@@ -91,4 +91,46 @@ describe('MainLayout', () => {
     expect(text).toContain('Villagers');
     expect(text).not.toContain('State Master');
   });
+
+  it('should switch sidebar menu to Villager navigation including Field Geofence when role is Villager', async () => {
+    const villagerUserSignal = signal<any>({
+      fullName: 'Kisan Farmer',
+      username: 'VIL-001',
+      role: { id: 'role-villager', name: 'Villager' },
+    });
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [MainLayout],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideToastr(),
+        {
+          provide: StorageService,
+          useValue: {
+            getItemSignal: () => villagerUserSignal,
+            getItem: async () => villagerUserSignal(),
+            setItem: async () => {},
+            removeItem: async () => {},
+            clear: async () => {},
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const villagerFixture = TestBed.createComponent(MainLayout);
+    villagerFixture.detectChanges();
+    await villagerFixture.whenStable();
+
+    const el = villagerFixture.nativeElement as HTMLElement;
+    const text = el.textContent || '';
+    expect(text).toContain('Villager Portal');
+    expect(text).toContain('Dashboard');
+    expect(text).toContain('My Crops & Stock');
+    expect(text).toContain('Incoming Orders');
+    expect(text).toContain('Field Geofence');
+    expect(text).toContain('E-Commerce Store');
+    expect(el.querySelector('a[href="/user/villager/fields"]')).toBeTruthy();
+  });
 });

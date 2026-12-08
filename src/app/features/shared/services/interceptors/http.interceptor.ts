@@ -14,6 +14,29 @@ export const HttpInterceptorService: HttpInterceptorFn = (req, next) => {
   const storageService = inject(StorageService);
   const bsModalService = inject(BsModalService);
 
+  const isEcommerceRequest = req.url.includes('/ecommerce/');
+
+  if (isEcommerceRequest) {
+    const customerToken =
+      typeof localStorage !== 'undefined' ? localStorage.getItem('gram-bazaar-customer-token') : null;
+    if (customerToken) {
+      req = req.clone({
+        setHeaders: {
+          Authorization: `Bearer ${customerToken}`,
+        },
+      });
+    }
+    return next(req).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if ((error.status === 401 || error.status === 403) && typeof localStorage !== 'undefined') {
+          localStorage.removeItem('gram-bazaar-customer-token');
+          localStorage.removeItem('gram-bazaar-customer-profile');
+        }
+        return throwError(() => error);
+      }),
+    );
+  }
+
   const token = cookieService.get('gram-connect-token');
   if (token) {
     req = req.clone({

@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
-import { ADMIN_MENU, AdminMenuItem, SPOC_MENU } from '../../constant/menu';
+import { ADMIN_MENU, AdminMenuItem, SPOC_MENU, VILLAGER_MENU } from '../../constant/menu';
 import { AuthService } from '../../services/auth-service/auth-service';
 import { Footer } from '../footer/footer';
 import { Header } from '../header/header';
@@ -28,12 +28,19 @@ export class MainLayout implements OnInit {
   protected readonly isSpocUser = computed(
     () => this.userRole().trim().toLowerCase() === 'spoc',
   );
-  protected readonly menuItems = computed<AdminMenuItem[]>(() =>
-    this.isSpocUser() ? SPOC_MENU : ADMIN_MENU,
+  protected readonly isVillagerUser = computed(
+    () => this.userRole().trim().toLowerCase() === 'villager',
   );
-  protected readonly homePath = computed(() =>
-    this.isSpocUser() ? '/user/spoc/dashboard' : '/user/dashboard/home',
-  );
+  protected readonly menuItems = computed<AdminMenuItem[]>(() => {
+    if (this.isSpocUser()) return SPOC_MENU;
+    if (this.isVillagerUser()) return VILLAGER_MENU;
+    return ADMIN_MENU;
+  });
+  protected readonly homePath = computed(() => {
+    if (this.isSpocUser()) return '/user/spoc/dashboard';
+    if (this.isVillagerUser()) return '/user/villager/dashboard';
+    return '/user/dashboard/home';
+  });
   protected readonly portalLabel = computed(() => `${this.userRole()} Portal`);
 
   ngOnInit(): void {

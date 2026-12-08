@@ -1,0 +1,1340 @@
+<div class="min-h-screen bg-gp-canvas text-gp-ink">
+  <div class="gp-tricolor-bar sticky top-0 z-40"></div>
+
+  <!-- Top Storefront Navbar -->
+  <header class="sticky top-[3px] z-30 border-b border-gp-border bg-gp-surface/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <a
+          [routerLink]="portalBackLink()"
+          class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-gp-border bg-gp-surface-alt px-3 text-xs font-semibold text-gp-ink transition hover:border-gp-primary-500"
+          title="Back to Gram Connect Portal"
+        >
+          <i class="fa-solid fa-arrow-left text-xs"></i>
+          <span class="hidden sm:inline">
+            {{ isPanchayatUserLoggedIn() ? 'My Portal' : 'Panchayat Login' }}
+          </span>
+        </a>
+
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-500 text-white shadow-sm">
+            <i class="fa-solid fa-seedling text-base"></i>
+          </div>
+          <div>
+            <div class="font-display text-base font-bold leading-tight text-gp-ink sm:text-lg">
+              Kisan Bazaar
+            </div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              Gram Connect Direct Farm Store
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="order-3 w-full md:order-2 md:max-w-md md:flex-1">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+          <input
+            type="search"
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value); onFilterUpdate()"
+            placeholder="Search wheat, rice, organic vegetables, spices..."
+            class="gp-input h-10 bg-gp-surface-alt pl-9 text-xs"
+          />
+        </div>
+      </div>
+
+      <!-- Customer Actions -->
+      <div class="order-2 flex items-center gap-2 md:order-3">
+        @if (isCustomerLoggedIn()) {
+          <button
+            type="button"
+            (click)="openMyOrders()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            <i class="fa-solid fa-box text-xs text-emerald-700 dark:text-emerald-400"></i>
+            <span>My Orders</span>
+          </button>
+
+          <div class="hidden items-center gap-2 rounded-xl border border-gp-border bg-gp-surface-alt px-2.5 py-1.5 text-xs sm:flex">
+            <i class="fa-solid fa-mobile-screen text-emerald-600"></i>
+            <span class="font-semibold">{{ customerProfile()?.fullName || customerProfile()?.phoneNumber }}</span>
+            <button
+              type="button"
+              (click)="logoutCustomer()"
+              class="ml-1 text-[11px] font-semibold text-red-600 hover:underline"
+              title="Sign out customer"
+            >
+              Logout
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            (click)="openStandaloneOtpModal()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            <i class="fa-solid fa-mobile-screen-button text-xs"></i>
+            <span>Customer OTP Login</span>
+          </button>
+        }
+
+        <button
+          type="button"
+          (click)="isCartOpen.set(true)"
+          class="gp-btn gp-btn-primary gp-btn-sm relative"
+        >
+          <i class="fa-solid fa-cart-shopping text-xs"></i>
+          <span>Cart</span>
+          @if (cartCount() > 0) {
+            <span class="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gp-saffron-500 px-1.5 text-[10px] font-bold text-white">
+              {{ cartCount() }}
+            </span>
+          }
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+    <!-- Hero Banner -->
+    <section
+      class="relative overflow-hidden rounded-3xl p-6 text-white shadow-gp-elevated sm:p-8"
+      style="background: linear-gradient(135deg, #06351f 0%, #0f5132 52%, #15803d 100%);"
+    >
+      <div class="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+        <div class="max-w-2xl space-y-2.5">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-emerald-100">
+            <i class="fa-solid fa-handshake-angle text-gp-saffron-300"></i>
+            100% Direct from Gram Panchayat Farmers
+          </span>
+          <h1 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            Fresh Harvest Crops, Grains &amp; Organic Produce
+          </h1>
+          <p class="text-xs leading-relaxed text-emerald-100/85 sm:text-sm">
+            Choose exact pack weights (like 5 kg, 10 kg, Quintal), pay securely via UPI, Card or Cash on Delivery, and track delivery straight from the farmer's village.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-xs">
+            <div class="text-[11px] text-emerald-200">Free Delivery</div>
+            <div class="font-display text-base font-bold">Orders ₹499+</div>
+          </div>
+          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-xs">
+            <div class="text-[11px] text-emerald-200">Quick Checkout</div>
+            <div class="font-display text-base font-bold">Phone OTP Login</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Pills & Filters -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          (click)="selectCategory('')"
+          class="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
+          [class.border-emerald-700]="selectedCategory() === ''"
+          [class.bg-emerald-700]="selectedCategory() === ''"
+          [class.text-white]="selectedCategory() === ''"
+          [class.border-gp-border]="selectedCategory() !== ''"
+          [class.bg-gp-surface]="selectedCategory() !== ''"
+        >
+          All Crops
+        </button>
+
+        @for (cat of categoryOptions; track cat.value) {
+          <button
+            type="button"
+            (click)="selectCategory(cat.value)"
+            class="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
+            [class.border-emerald-700]="selectedCategory() === cat.value"
+            [class.bg-emerald-700]="selectedCategory() === cat.value"
+            [class.text-white]="selectedCategory() === cat.value"
+            [class.border-gp-border]="selectedCategory() !== cat.value"
+            [class.bg-gp-surface]="selectedCategory() !== cat.value"
+          >
+            {{ cat.label }}
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gp-border bg-gp-surface p-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-gp-ink">
+            <input
+              type="checkbox"
+              class="h-4 w-4 rounded accent-emerald-600"
+              [checked]="organicOnly()"
+              (change)="organicOnly.set($any($event.target).checked); onFilterUpdate()"
+            />
+            <span>Organic Only</span>
+          </label>
+
+          @if (villagesFilterList().length > 0) {
+            <select
+              class="gp-input h-9 w-auto min-w-44 text-xs"
+              [value]="selectedVillageId()"
+              (change)="selectedVillageId.set($any($event.target).value); onFilterUpdate()"
+            >
+              <option value="">All Villages</option>
+              @for (v of villagesFilterList(); track v.id) {
+                <option [value]="v.id">{{ v.name }}</option>
+              }
+            </select>
+          }
+        </div>
+
+        <select
+          class="gp-input h-9 w-auto min-w-44 text-xs"
+          [value]="sortBy()"
+          (change)="sortBy.set($any($event.target).value); onFilterUpdate()"
+        >
+          <option value="">Sort: Newest Harvest</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Product Grid -->
+    @if (isLoading()) {
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div class="gp-card space-y-3">
+            <div class="gp-skeleton h-44 w-full rounded-xl"></div>
+            <div class="gp-skeleton h-5 w-3/4"></div>
+            <div class="gp-skeleton h-4 w-1/2"></div>
+            <div class="gp-skeleton h-9 w-full rounded-xl"></div>
+          </div>
+        }
+      </div>
+    } @else if (products().length === 0) {
+      <div class="gp-card py-16 text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+          <i class="fa-solid fa-wheat-awn text-2xl"></i>
+        </div>
+        <h2 class="font-display text-lg font-bold text-gp-ink">No matching crops found</h2>
+        <p class="mx-auto mt-1 max-w-md text-xs text-gp-ink-muted">
+          Farmers have not listed matching produce yet, or try clearing your search &amp; category filters.
+        </p>
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        @for (product of products(); track product.id) {
+          @let activeTier = getActiveTier(product);
+          <article class="gp-card flex flex-col justify-between gap-3.5 p-4 transition hover:-translate-y-0.5 hover:shadow-gp-elevated">
+            <div class="space-y-3">
+              <!-- Image -->
+              <div
+                (click)="openProductDetail(product)"
+                class="relative h-44 cursor-pointer overflow-hidden rounded-xl border border-gp-border bg-gp-surface-alt"
+              >
+                @if (product.images && product.images.length > 0) {
+                  <img
+                    [src]="resolveCropImageUrl(product.images[0])"
+                    [alt]="product.cropName"
+                    class="h-full w-full object-cover transition duration-300 hover:scale-105"
+                  />
+                } @else {
+                  <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-emerald-50 to-amber-50 text-emerald-700 dark:from-emerald-950/60 dark:to-emerald-900/20 dark:text-emerald-300">
+                    <i class="fa-solid fa-wheat-awn text-4xl opacity-80"></i>
+                    <span class="mt-1.5 text-[11px] font-semibold opacity-75">
+                      {{ getCategoryLabel(product.cropCategory) }}
+                    </span>
+                  </div>
+                }
+
+                <div class="absolute top-2 left-2 flex flex-wrap gap-1.5">
+                  @if (product.isOrganic) {
+                    <span class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                      Organic
+                    </span>
+                  }
+                  <span class="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-800">
+                    {{ getCategoryLabel(product.cropCategory) }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Title & Farmer Origin -->
+              <div>
+                <h3
+                  (click)="openProductDetail(product)"
+                  class="cursor-pointer font-display text-base font-bold text-gp-ink hover:text-emerald-700 dark:hover:text-emerald-400"
+                >
+                  {{ product.cropName }}
+                </h3>
+                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-gp-ink-muted">
+                  @if (product.variety) {
+                    <span>{{ product.variety }}</span>
+                    <span>·</span>
+                  }
+                  <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                    <i class="fa-solid fa-user-check text-[10px]"></i>
+                    {{ product.villager?.fullName || 'Village Farmer' }}
+                  </span>
+                </div>
+                @if (product.village?.name) {
+                  <div class="mt-0.5 text-[11px] text-gp-ink-muted">
+                    <i class="fa-solid fa-location-dot mr-1 text-[10px]"></i>
+                    {{ product.village?.name }}
+                    @if (product.district?.name) {
+                      , {{ product.district?.name }}
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Interactive Weight / Price Tier Pills -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-semibold text-gp-ink-muted">Select Pack Size</span>
+                  <span class="font-semibold text-emerald-700 dark:text-emerald-400">
+                    Stock: {{ product.stockQuantity }} {{ getUnitDisplayLabel(product.stockUnit) }}
+                  </span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  @for (tier of product.priceTiers; track tier.id || $index; let idx = $index) {
+                    @let isSelected = (activeTier?.id || '') === (tier.id || '') && activeTier?.label === tier.label;
+                    <button
+                      type="button"
+                      (click)="selectTier(product, tier, idx)"
+                      class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition"
+                      [class.border-emerald-600]="isSelected"
+                      [class.bg-emerald-600]="isSelected"
+                      [class.text-white]="isSelected"
+                      [class.border-gp-border]="!isSelected"
+                      [class.bg-gp-surface-alt]="!isSelected"
+                      [class.text-gp-ink]="!isSelected"
+                    >
+                      {{ tier.label }} · ₹{{ tier.price }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Price & Add to Cart -->
+            <div class="flex items-center justify-between gap-2 border-t border-gp-border pt-3">
+              <div>
+                @if (activeTier) {
+                  <div class="flex items-baseline gap-1.5">
+                    <span class="font-display text-lg font-bold text-gp-ink">
+                      ₹{{ activeTier.price }}
+                    </span>
+                    @if (activeTier.mrp && activeTier.mrp > activeTier.price) {
+                      <span class="text-xs text-gp-ink-muted line-through">
+                        ₹{{ activeTier.mrp }}
+                      </span>
+                    }
+                  </div>
+                  <div class="text-[10px] text-gp-ink-muted">for {{ activeTier.label }}</div>
+                }
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  (click)="onAddToCart(product)"
+                  class="gp-btn gp-btn-primary gp-btn-sm"
+                >
+                  <i class="fa-solid fa-cart-plus text-xs"></i>
+                  <span>Add</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="onBuyNow(product)"
+                  class="gp-btn gp-btn-secondary gp-btn-sm"
+                  title="Buy Now"
+                >
+                  Buy
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-center gap-3 pt-4">
+          <button
+            type="button"
+            [disabled]="page() <= 1"
+            (click)="loadProducts(page() - 1)"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Previous
+          </button>
+          <span class="text-xs font-medium text-gp-ink-muted">
+            Page {{ page() }} of {{ totalPages() }}
+          </span>
+          <button
+            type="button"
+            [disabled]="page() >= totalPages()"
+            (click)="loadProducts(page() + 1)"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Next
+          </button>
+        </div>
+      }
+    }
+  </main>
+</div>
+
+<!-- Product Detail Modal -->
+@if (detailProduct(); as prod) {
+  @let detailTier = getActiveTier(prod);
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="gp-card max-h-[90vh] w-full max-w-2xl overflow-y-auto shadow-gp-elevated">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">{{ prod.cropName }}</h2>
+          <p class="text-xs text-gp-ink-muted">
+            Sold by {{ prod.villager?.fullName || 'Village Farmer' }}
+            @if (prod.village?.name) {
+              · {{ prod.village?.name }}
+            }
+          </p>
+        </div>
+        <button type="button" (click)="detailProduct.set(null)" class="gp-btn gp-btn-ghost gp-btn-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div class="h-60 overflow-hidden rounded-2xl border border-gp-border bg-gp-surface-alt">
+          @if (prod.images && prod.images.length > 0) {
+            <img
+              [src]="resolveCropImageUrl(prod.images[0])"
+              [alt]="prod.cropName"
+              class="h-full w-full object-cover"
+            />
+          } @else {
+            <div class="flex h-full w-full flex-col items-center justify-center text-emerald-700">
+              <i class="fa-solid fa-wheat-awn text-5xl"></i>
+            </div>
+          }
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap gap-1.5">
+            @if (prod.isOrganic) {
+              <span class="gp-badge gp-badge-success">100% Organic</span>
+            }
+            <span class="gp-badge bg-slate-100 text-slate-800">{{ getCategoryLabel(prod.cropCategory) }}</span>
+            <span class="gp-badge bg-amber-100 text-amber-800">{{ prod.qualityGrade }}</span>
+          </div>
+
+          @if (prod.description) {
+            <p class="text-xs leading-relaxed text-gp-ink-muted">{{ prod.description }}</p>
+          }
+
+          <div class="space-y-1 text-xs text-gp-ink-muted">
+            <div>
+              <strong>Available Stock:</strong> {{ prod.stockQuantity }}
+              {{ getUnitDisplayLabel(prod.stockUnit) }}
+            </div>
+            @if (prod.harvestDate) {
+              <div><strong>Harvested On:</strong> {{ prod.harvestDate }}</div>
+            }
+            @if (prod.shelfLifeDays) {
+              <div><strong>Shelf Life:</strong> {{ prod.shelfLifeDays }} days</div>
+            }
+            @if (prod.minOrderNote) {
+              <div><strong>Packaging:</strong> {{ prod.minOrderNote }}</div>
+            }
+          </div>
+
+          <div>
+            <div class="mb-1.5 text-xs font-bold text-gp-ink">Select Pack Size</div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (tier of prod.priceTiers; track tier.id || $index; let idx = $index) {
+                @let isSel = detailTier?.label === tier.label && detailTier?.price === tier.price;
+                <button
+                  type="button"
+                  (click)="selectTier(prod, tier, idx)"
+                  class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
+                  [class.border-emerald-600]="isSel"
+                  [class.bg-emerald-600]="isSel"
+                  [class.text-white]="isSel"
+                  [class.border-gp-border]="!isSel"
+                >
+                  {{ tier.label }} — ₹{{ tier.price }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pt-2">
+            <div class="inline-flex items-center rounded-xl border border-gp-border">
+              <button
+                type="button"
+                (click)="detailQty.set(detailQty() > 1 ? detailQty() - 1 : 1)"
+                class="px-3 py-1.5 text-sm font-bold"
+              >
+                -
+              </button>
+              <span class="px-3 text-xs font-bold">{{ detailQty() }}</span>
+              <button
+                type="button"
+                (click)="detailQty.set(detailQty() + 1)"
+                class="px-3 py-1.5 text-sm font-bold"
+              >
+                +
+              </button>
+            </div>
+
+            <button
+              type="button"
+              (click)="onAddToCart(prod, detailQty()); detailProduct.set(null)"
+              class="gp-btn gp-btn-primary flex-1"
+            >
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Slide-Over Shopping Cart Drawer -->
+@if (isCartOpen()) {
+  <div class="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs">
+    <div class="flex h-full w-full max-w-md flex-col bg-gp-surface shadow-gp-elevated">
+      <div class="flex items-center justify-between border-b border-gp-border px-5 py-4">
+        <div>
+          <h2 class="font-display text-lg font-bold text-gp-ink">Your Cart ({{ cartCount() }})</h2>
+          <p class="text-xs text-gp-ink-muted">Fresh farm produce selected from village farmers</p>
+        </div>
+        <button type="button" (click)="isCartOpen.set(false)" class="gp-btn gp-btn-ghost gp-btn-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-3 overflow-y-auto p-5">
+        @if (cartItems().length === 0) {
+          <div class="py-16 text-center">
+            <i class="fa-solid fa-basket-shopping mb-3 text-3xl text-gp-ink-muted"></i>
+            <p class="text-sm font-semibold text-gp-ink">Your cart is empty</p>
+            <p class="mt-1 text-xs text-gp-ink-muted">Add crops from Kisan Bazaar to place an order.</p>
+          </div>
+        } @else {
+          @for (item of cartItems(); track item.productId + '-' + item.tierId) {
+            <div class="flex gap-3 rounded-2xl border border-gp-border bg-gp-surface-alt p-3">
+              <div class="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-gp-border bg-gp-surface">
+                @if (item.image) {
+                  <img [src]="resolveCropImageUrl(item.image)" [alt]="item.cropName" class="h-full w-full object-cover" />
+                } @else {
+                  <div class="flex h-full w-full items-center justify-center text-emerald-700">
+                    <i class="fa-solid fa-wheat-awn"></i>
+                  </div>
+                }
+              </div>
+
+              <div class="flex-1">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-bold text-gp-ink">{{ item.cropName }}</div>
+                    <div class="text-[11px] text-gp-ink-muted">
+                      Pack: {{ item.tierLabel }} · Farmer: {{ item.villagerName }}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="marketService.removeFromCart(item.productId, item.tierId)"
+                    class="text-xs text-red-500 hover:text-red-700"
+                    title="Remove"
+                  >
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+
+                <div class="mt-2 flex items-center justify-between">
+                  <div class="inline-flex items-center rounded-lg border border-gp-border bg-gp-surface">
+                    <button
+                      type="button"
+                      (click)="marketService.updateCartQuantity(item.productId, item.tierId, item.quantity - 1)"
+                      class="px-2.5 py-1 text-xs font-bold"
+                    >
+                      -
+                    </button>
+                    <span class="px-2 text-xs font-semibold">{{ item.quantity }}</span>
+                    <button
+                      type="button"
+                      (click)="marketService.updateCartQuantity(item.productId, item.tierId, item.quantity + 1)"
+                      class="px-2.5 py-1 text-xs font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <div class="text-xs font-bold text-gp-ink">
+                    ₹{{ item.unitPrice * item.quantity | number: '1.0-2' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      @if (cartItems().length > 0) {
+        <div class="space-y-3 border-t border-gp-border bg-gp-surface-alt p-5">
+          <div class="space-y-1 text-xs">
+            <div class="flex justify-between text-gp-ink-muted">
+              <span>Subtotal</span>
+              <span>₹{{ cartSubtotal() | number: '1.0-2' }}</span>
+            </div>
+            <div class="flex justify-between text-gp-ink-muted">
+              <span>Delivery Fee (Free ₹499+/farmer)</span>
+              <span>{{ estimatedDeliveryFee() === 0 ? 'FREE' : '₹' + estimatedDeliveryFee() }}</span>
+            </div>
+            <div class="flex justify-between pt-1 text-sm font-bold text-gp-ink">
+              <span>Total Payable</span>
+              <span>₹{{ estimatedGrandTotal() | number: '1.0-2' }}</span>
+            </div>
+          </div>
+
+          <button type="button" (click)="openCheckout()" class="gp-btn gp-btn-primary w-full">
+            <span>Proceed to Checkout</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Standalone Customer OTP Login Modal -->
+@if (isAuthModalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="gp-card w-full max-w-md shadow-gp-elevated">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">Customer Phone OTP Login</h2>
+          <p class="text-xs text-gp-ink-muted">Sign in or register instantly with your mobile number</p>
+        </div>
+        <button type="button" (click)="isAuthModalOpen.set(false)" class="gp-btn gp-btn-ghost gp-btn-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <ng-container *ngTemplateOutlet="otpFormTpl; context: { advanceCheckout: false }" />
+    </div>
+  </div>
+}
+
+<!-- Multi-Step Checkout Modal (OTP -> Address -> Payment -> Gateway -> Confirmation) -->
+@if (isCheckoutOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="gp-card max-h-[92vh] w-full max-w-2xl overflow-y-auto shadow-gp-elevated">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">Kisan Bazaar Secure Checkout</h2>
+          <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-gp-ink-muted">
+            <span [class.text-emerald-600]="checkoutStep() === 'OTP'">1. OTP Login</span>
+            <span>→</span>
+            <span [class.text-emerald-600]="checkoutStep() === 'ADDRESS'">2. Address</span>
+            <span>→</span>
+            <span [class.text-emerald-600]="checkoutStep() === 'PAYMENT' || checkoutStep() === 'GATEWAY'">
+              3. Payment Gateway
+            </span>
+            <span>→</span>
+            <span [class.text-emerald-600]="checkoutStep() === 'SUCCESS'">4. Order Placed</span>
+          </div>
+        </div>
+        <button type="button" (click)="closeCheckoutModal()" class="gp-btn gp-btn-ghost gp-btn-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      @switch (checkoutStep()) {
+        @case ('OTP') {
+          <div class="space-y-4">
+            <p class="text-xs text-gp-ink-muted">
+              New or returning customer? Verify your 10-digit mobile number with OTP to enter your delivery address.
+            </p>
+            <ng-container *ngTemplateOutlet="otpFormTpl; context: { advanceCheckout: true }" />
+          </div>
+        }
+
+        @case ('ADDRESS') {
+          <div class="space-y-4">
+            @if (addressError()) {
+              <div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {{ addressError() }}
+              </div>
+            }
+
+            @if ((customerProfile()?.addresses?.length || 0) > 0 && !showNewAddressForm()) {
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold text-gp-ink">Select Delivery Address</h3>
+                  <button
+                    type="button"
+                    (click)="showNewAddressForm.set(true)"
+                    class="gp-btn gp-btn-secondary gp-btn-sm"
+                  >
+                    + Add New Address
+                  </button>
+                </div>
+
+                @for (addr of customerProfile()?.addresses || []; track addr.id) {
+                  <label
+                    class="flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition"
+                    [class.border-emerald-600]="selectedAddressId() === addr.id"
+                    [class.bg-emerald-50/40]="selectedAddressId() === addr.id"
+                    [class.border-gp-border]="selectedAddressId() !== addr.id"
+                  >
+                    <input
+                      type="radio"
+                      name="savedAddress"
+                      class="mt-1 accent-emerald-600"
+                      [checked]="selectedAddressId() === addr.id"
+                      (change)="selectedAddressId.set(addr.id)"
+                    />
+                    <div class="text-xs">
+                      <div class="font-bold text-gp-ink">{{ addr.fullName }} · {{ addr.phone }}</div>
+                      <div class="text-gp-ink-muted">
+                        {{ addr.addressLine1 }}
+                        @if (addr.landmark) {
+                          ({{ addr.landmark }})
+                        }
+                        , {{ addr.villageOrCity }}, {{ addr.district }}, {{ addr.state }} -
+                        <strong>{{ addr.pincode }}</strong>
+                      </div>
+                    </div>
+                  </label>
+                }
+
+                <div class="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    (click)="proceedFromSavedAddress()"
+                    class="gp-btn gp-btn-primary"
+                  >
+                    Continue to Payment
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <form (submit)="saveNewAddressAndContinue($event)" class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold text-gp-ink">Delivery Address</h3>
+                  @if ((customerProfile()?.addresses?.length || 0) > 0) {
+                    <button
+                      type="button"
+                      (click)="showNewAddressForm.set(false)"
+                      class="text-xs font-semibold text-emerald-700 hover:underline"
+                    >
+                      Choose Saved Address
+                    </button>
+                  }
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label class="gp-label">Full Name *</label>
+                    <input
+                      type="text"
+                      class="gp-input"
+                      placeholder="Recipient name"
+                      [value]="addrFullName()"
+                      (input)="addrFullName.set($any($event.target).value)"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label class="gp-label">Mobile Number *</label>
+                    <input
+                      type="tel"
+                      maxlength="10"
+                      class="gp-input"
+                      placeholder="10-digit phone"
+                      [value]="addrPhone()"
+                      (input)="addrPhone.set($any($event.target).value)"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="gp-label">House No., Street / Mohalla / Ward *</label>
+                  <input
+                    type="text"
+                    class="gp-input"
+                    placeholder="House / Street / Locality"
+                    [value]="addrLine1()"
+                    (input)="addrLine1.set($any($event.target).value)"
+                    required
+                  />
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label class="gp-label">Landmark (Optional)</label>
+                    <input
+                      type="text"
+                      class="gp-input"
+                      placeholder="Near temple, school, chowk..."
+                      [value]="addrLandmark()"
+                      (input)="addrLandmark.set($any($event.target).value)"
+                    />
+                  </div>
+                  <div>
+                    <label class="gp-label">Village / Town / City *</label>
+                    <input
+                      type="text"
+                      class="gp-input"
+                      placeholder="City or Village"
+                      [value]="addrCity()"
+                      (input)="addrCity.set($any($event.target).value)"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label class="gp-label">District *</label>
+                    <input
+                      type="text"
+                      class="gp-input"
+                      placeholder="District"
+                      [value]="addrDistrict()"
+                      (input)="addrDistrict.set($any($event.target).value)"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label class="gp-label">State *</label>
+                    <input
+                      type="text"
+                      class="gp-input"
+                      placeholder="State"
+                      [value]="addrState()"
+                      (input)="addrState.set($any($event.target).value)"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label class="gp-label">Pincode *</label>
+                    <input
+                      type="text"
+                      maxlength="6"
+                      class="gp-input"
+                      placeholder="6-digit pincode"
+                      [value]="addrPincode()"
+                      (input)="addrPincode.set($any($event.target).value)"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="flex justify-end pt-2">
+                  <button type="submit" [disabled]="addressBusy()" class="gp-btn gp-btn-primary">
+                    {{ addressBusy() ? 'Saving Address...' : 'Save Address & Continue' }}
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+        }
+
+        @case ('PAYMENT') {
+          <div class="space-y-4">
+            @if (checkoutError()) {
+              <div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {{ checkoutError() }}
+              </div>
+            }
+
+            <div class="rounded-2xl border border-gp-border bg-gp-surface-alt p-3.5 text-xs">
+              <div class="mb-2 font-bold text-gp-ink">Order Summary ({{ cartCount() }} items)</div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-gp-ink-muted">
+                  <span>Produce Subtotal</span>
+                  <span>₹{{ cartSubtotal() | number: '1.0-2' }}</span>
+                </div>
+                <div class="flex justify-between text-gp-ink-muted">
+                  <span>Delivery Charges</span>
+                  <span>{{ estimatedDeliveryFee() === 0 ? 'FREE' : '₹' + estimatedDeliveryFee() }}</span>
+                </div>
+                <div class="flex justify-between border-t border-gp-border pt-1.5 text-sm font-bold text-gp-ink">
+                  <span>Total Payable</span>
+                  <span>₹{{ estimatedGrandTotal() | number: '1.0-2' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-gp-ink">Choose Payment Method</div>
+
+              <label class="flex cursor-pointer items-center justify-between rounded-xl border border-gp-border p-3 text-xs">
+                <span class="flex items-center gap-2.5 font-semibold">
+                  <input
+                    type="radio"
+                    name="payMethod"
+                    class="accent-emerald-600"
+                    [checked]="paymentMethod() === 'UPI'"
+                    (change)="paymentMethod.set('UPI')"
+                  />
+                  <i class="fa-solid fa-qrcode text-emerald-600"></i>
+                  UPI (Google Pay, PhonePe, Paytm, BHIM)
+                </span>
+                <span class="gp-badge gp-badge-success">Instant</span>
+              </label>
+
+              <label class="flex cursor-pointer items-center justify-between rounded-xl border border-gp-border p-3 text-xs">
+                <span class="flex items-center gap-2.5 font-semibold">
+                  <input
+                    type="radio"
+                    name="payMethod"
+                    class="accent-emerald-600"
+                    [checked]="paymentMethod() === 'CARD'"
+                    (change)="paymentMethod.set('CARD')"
+                  />
+                  <i class="fa-regular fa-credit-card text-sky-600"></i>
+                  Debit / Credit Card
+                </span>
+              </label>
+
+              <label class="flex cursor-pointer items-center justify-between rounded-xl border border-gp-border p-3 text-xs">
+                <span class="flex items-center gap-2.5 font-semibold">
+                  <input
+                    type="radio"
+                    name="payMethod"
+                    class="accent-emerald-600"
+                    [checked]="paymentMethod() === 'NET_BANKING'"
+                    (change)="paymentMethod.set('NET_BANKING')"
+                  />
+                  <i class="fa-solid fa-building-columns text-indigo-600"></i>
+                  Net Banking
+                </span>
+              </label>
+
+              <label class="flex cursor-pointer items-center justify-between rounded-xl border border-gp-border p-3 text-xs">
+                <span class="flex items-center gap-2.5 font-semibold">
+                  <input
+                    type="radio"
+                    name="payMethod"
+                    class="accent-emerald-600"
+                    [checked]="paymentMethod() === 'COD'"
+                    (change)="paymentMethod.set('COD')"
+                  />
+                  <i class="fa-solid fa-money-bill-wave text-amber-600"></i>
+                  Cash on Delivery (Pay when crops arrive)
+                </span>
+              </label>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <button
+                type="button"
+                (click)="checkoutStep.set('ADDRESS')"
+                class="gp-btn gp-btn-secondary gp-btn-sm"
+              >
+                Back to Address
+              </button>
+              <button
+                type="button"
+                [disabled]="checkoutBusy()"
+                (click)="initiatePaymentOrCod()"
+                class="gp-btn gp-btn-primary"
+              >
+                @if (checkoutBusy()) {
+                  <i class="fa-solid fa-circle-notch animate-spin text-xs"></i>
+                  <span>Processing...</span>
+                } @else {
+                  <span>
+                    {{
+                      paymentMethod() === 'COD'
+                        ? 'Place Order (Cash on Delivery)'
+                        : 'Proceed to Payment Gateway'
+                    }}
+                  </span>
+                }
+              </button>
+            </div>
+          </div>
+        }
+
+        @case ('GATEWAY') {
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-950 to-emerald-800 p-4 text-white">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] uppercase tracking-wider text-emerald-200">KisanPay Secure Gateway</div>
+                  <div class="font-display text-2xl font-bold">₹{{ initiatedPayable() | number: '1.0-2' }}</div>
+                </div>
+                <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+                  {{ paymentMethod() }}
+                </span>
+              </div>
+              <div class="mt-2 text-[11px] text-emerald-200">
+                Checkout Ref: {{ initiatedCheckoutGroupId() }}
+              </div>
+            </div>
+
+            @if (checkoutError()) {
+              <div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {{ checkoutError() }}
+              </div>
+            }
+
+            @if (paymentMethod() === 'UPI') {
+              <div class="space-y-3">
+                @if (upiQrSvg(); as qr) {
+                  <div class="flex flex-col items-center rounded-2xl border border-gp-border bg-gp-surface-2 p-4 text-center">
+                    <div class="text-xs font-bold text-gp-ink">Scan QR with any UPI App</div>
+                    <div class="mt-0.5 text-[11px] text-gp-ink-muted">
+                      Google Pay · PhonePe · Paytm · BHIM
+                    </div>
+                    <div class="mt-3 rounded-xl border border-gp-border bg-white p-2.5 shadow-sm">
+                      <svg
+                        [attr.viewBox]="'0 0 ' + qr.size + ' ' + qr.size"
+                        class="h-44 w-44"
+                        role="img"
+                        aria-label="UPI Payment QR Code"
+                      >
+                        <rect width="100%" height="100%" fill="#ffffff" />
+                        <path [attr.d]="qr.path" fill="#0f172a" />
+                      </svg>
+                    </div>
+                    <div class="mt-2 font-mono text-[11px] font-semibold text-gp-ink">
+                      UPI ID: {{ merchantUpiId }} · ₹{{ initiatedPayable() | number: '1.0-2' }}
+                    </div>
+                  </div>
+                }
+
+                <div>
+                  <label class="gp-label">Or enter your UPI ID</label>
+                  <input
+                    type="text"
+                    class="gp-input"
+                    placeholder="yourname@okaxis"
+                    [value]="upiId()"
+                    (input)="upiId.set($any($event.target).value)"
+                  />
+                </div>
+              </div>
+            } @else if (paymentMethod() === 'CARD') {
+              <div class="space-y-3">
+                <div>
+                  <label class="gp-label">Card Number</label>
+                  <input
+                    type="text"
+                    maxlength="19"
+                    class="gp-input"
+                    placeholder="4111 1111 1111 1111"
+                    [value]="cardNumber()"
+                    (input)="cardNumber.set($any($event.target).value)"
+                  />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="gp-label">Expiry (MM/YY)</label>
+                    <input
+                      type="text"
+                      class="gp-input"
+                      placeholder="12/28"
+                      [value]="cardExpiry()"
+                      (input)="cardExpiry.set($any($event.target).value)"
+                    />
+                  </div>
+                  <div>
+                    <label class="gp-label">CVV</label>
+                    <input
+                      type="password"
+                      maxlength="4"
+                      class="gp-input"
+                      placeholder="123"
+                      [value]="cardCvv()"
+                      (input)="cardCvv.set($any($event.target).value)"
+                    />
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div>
+                <label class="gp-label">Select Bank</label>
+                <select
+                  class="gp-input"
+                  [value]="selectedBank()"
+                  (change)="selectedBank.set($any($event.target).value)"
+                >
+                  <option>State Bank of India</option>
+                  <option>HDFC Bank</option>
+                  <option>ICICI Bank</option>
+                  <option>Punjab National Bank</option>
+                  <option>Bank of Baroda</option>
+                </select>
+              </div>
+            }
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <button
+                type="button"
+                [disabled]="checkoutBusy()"
+                (click)="completeGatewayPayment('FAILED')"
+                class="gp-btn gp-btn-ghost gp-btn-sm text-red-600"
+              >
+                Simulate Payment Failure
+              </button>
+              <button
+                type="button"
+                [disabled]="checkoutBusy()"
+                (click)="completeGatewayPayment('SUCCESS')"
+                class="gp-btn gp-btn-primary"
+              >
+                @if (checkoutBusy()) {
+                  <i class="fa-solid fa-circle-notch animate-spin text-xs"></i>
+                  <span>Verifying Payment...</span>
+                } @else {
+                  <i class="fa-solid fa-shield-check text-xs"></i>
+                  <span>Pay ₹{{ initiatedPayable() | number: '1.0-2' }} Securely</span>
+                }
+              </button>
+            </div>
+          </div>
+        }
+
+        @case ('SUCCESS') {
+          <div class="space-y-4 py-4 text-center">
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+              <i class="fa-solid fa-circle-check text-3xl"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-xl font-bold text-gp-ink">Order Placed Successfully!</h3>
+              <p class="mt-1 text-xs text-gp-ink-muted">
+                Your order has been sent to the farmer's Villager Portal for packing and dispatch to your address.
+              </p>
+              @if (confirmedPaymentRef()) {
+                <p class="mt-2 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  Payment Reference: {{ confirmedPaymentRef() }}
+                </p>
+              }
+            </div>
+
+            <div class="space-y-2 rounded-2xl border border-gp-border bg-gp-surface-alt p-3.5 text-left text-xs">
+              @for (ord of placedOrders(); track ord.id) {
+                <div class="flex items-center justify-between border-b border-gp-border pb-2 last:border-b-0 last:pb-0">
+                  <div>
+                    <div class="font-mono font-bold text-gp-ink">{{ ord.orderNumber }}</div>
+                    <div class="text-[11px] text-gp-ink-muted">
+                      Farmer: {{ ord.villager?.fullName || 'Village Farmer' }} · Status:
+                      <strong>{{ getOrderStatusLabel(ord.orderStatus) }}</strong>
+                    </div>
+                  </div>
+                  <div class="font-bold text-gp-ink">₹{{ ord.totalAmount | number: '1.0-2' }}</div>
+                </div>
+              }
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+              <button type="button" (click)="closeCheckoutModal()" class="gp-btn gp-btn-secondary">
+                Continue Shopping
+              </button>
+              <button type="button" (click)="openMyOrders()" class="gp-btn gp-btn-primary">
+                Track in My Orders
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}
+
+<!-- Customer My Orders Modal -->
+@if (isMyOrdersOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div class="gp-card max-h-[90vh] w-full max-w-3xl overflow-y-auto shadow-gp-elevated">
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">My Orders &amp; Live Tracking</h2>
+          <p class="text-xs text-gp-ink-muted">
+            Track your produce from farmer confirmation to doorstep delivery
+          </p>
+        </div>
+        <button type="button" (click)="isMyOrdersOpen.set(false)" class="gp-btn gp-btn-ghost gp-btn-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      @if (myOrdersLoading()) {
+        <div class="space-y-3 py-4">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="gp-skeleton h-28 w-full rounded-2xl"></div>
+          }
+        </div>
+      } @else if (myOrders().length === 0) {
+        <div class="py-12 text-center">
+          <i class="fa-solid fa-box-open mb-2 text-3xl text-gp-ink-muted"></i>
+          <p class="text-sm font-semibold text-gp-ink">You haven't placed any orders yet</p>
+        </div>
+      } @else {
+        <div class="space-y-4">
+          @for (order of myOrders(); track order.id) {
+            <div class="rounded-2xl border border-gp-border bg-gp-surface-alt p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="font-mono text-xs font-bold text-gp-ink">{{ order.orderNumber }}</span>
+                  <span class="ml-2 text-[11px] text-gp-ink-muted">{{ order.createdAt | date: 'medium' }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span [class]="getOrderStatusBadgeClass(order.orderStatus)">
+                    {{ getOrderStatusLabel(order.orderStatus) }}
+                  </span>
+                  @if (order.orderStatus === 'ORDER_PLACED' || order.orderStatus === 'PAYMENT_PENDING') {
+                    <button
+                      type="button"
+                      (click)="cancelMyOrder(order)"
+                      class="text-xs font-semibold text-red-600 hover:underline"
+                    >
+                      Cancel
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Step Progress Bar (for non-cancelled orders) -->
+              @if (order.orderStatus !== 'CANCELLED' && order.orderStatus !== 'PAYMENT_PENDING') {
+                @let progressIdx = getOrderProgressIndex(order.orderStatus);
+                <div class="grid grid-cols-6 gap-1 pt-1 text-center text-[10px]">
+                  @for (step of ['Placed', 'Confirmed', 'Packed', 'Shipped', 'Out', 'Delivered']; track step; let idx = $index) {
+                    <div>
+                      <div
+                        class="mx-auto mb-1 h-1.5 w-full rounded-full"
+                        [class.bg-emerald-600]="progressIdx >= idx"
+                        [class.bg-slate-200]="progressIdx < idx"
+                      ></div>
+                      <span
+                        [class.font-bold]="progressIdx >= idx"
+                        [class.text-emerald-700]="progressIdx >= idx"
+                        [class.text-gp-ink-muted]="progressIdx < idx"
+                      >
+                        {{ step }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="space-y-1.5 rounded-xl bg-gp-surface p-3 text-xs">
+                @for (item of order.items; track item.id) {
+                  <div class="flex justify-between">
+                    <span>{{ item.cropName }} ({{ item.tierLabel }} × {{ item.itemCount }})</span>
+                    <span class="font-semibold">₹{{ item.lineTotal | number: '1.0-2' }}</span>
+                  </div>
+                }
+                <div class="flex justify-between border-t border-gp-border pt-1.5 font-bold">
+                  <span>
+                    Farmer: {{ order.villager?.fullName || 'Village Farmer' }} · {{ order.paymentMethod }} ({{ order.paymentStatus }})
+                  </span>
+                  <span>Total: ₹{{ order.totalAmount | number: '1.0-2' }}</span>
+                </div>
+              </div>
+
+              <div class="text-[11px] text-gp-ink-muted">
+                <strong>Deliver To:</strong> {{ order.shippingAddress.fullName }},
+                {{ order.shippingAddress.addressLine1 }}, {{ order.shippingAddress.villageOrCity }},
+                {{ order.shippingAddress.district }} - {{ order.shippingAddress.pincode }}
+                @if (order.trackingNote) {
+                  <div class="mt-0.5 text-emerald-700 dark:text-emerald-400">
+                    <strong>Dispatch Note:</strong> {{ order.trackingNote }}
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Shared Phone OTP Template -->
+<ng-template #otpFormTpl let-advanceCheckout="advanceCheckout">
+  @if (otpError()) {
+    <div class="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+      {{ otpError() }}
+    </div>
+  }
+
+  @if (!otpSent()) {
+    <form (submit)="requestOtp($event)" class="space-y-3.5">
+      <div>
+        <label class="gp-label" for="cust-phone">Mobile Number (10 digits) *</label>
+        <input
+          id="cust-phone"
+          type="tel"
+          maxlength="10"
+          class="gp-input"
+          placeholder="e.g., 9876543210"
+          [value]="otpPhone()"
+          (input)="otpPhone.set($any($event.target).value)"
+          required
+        />
+      </div>
+
+      <button type="submit" [disabled]="otpBusy()" class="gp-btn gp-btn-primary w-full">
+        {{ otpBusy() ? 'Sending OTP...' : 'Send OTP' }}
+      </button>
+    </form>
+  } @else {
+    <form (submit)="submitOtpVerification($event, advanceCheckout)" class="space-y-3.5">
+      @if (devOtpHint()) {
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          Demo OTP for testing: <strong class="font-mono text-sm">{{ devOtpHint() }}</strong>
+        </div>
+      }
+
+      <div>
+        <label class="gp-label" for="cust-otp">Enter 6-Digit OTP sent to {{ otpPhone() }} *</label>
+        <input
+          id="cust-otp"
+          type="text"
+          maxlength="6"
+          class="gp-input font-mono tracking-widest"
+          placeholder="123456"
+          [value]="otpCode()"
+          (input)="otpCode.set($any($event.target).value)"
+          required
+        />
+      </div>
+
+      <div>
+        <label class="gp-label" for="cust-name">Your Name (for new users)</label>
+        <input
+          id="cust-name"
+          type="text"
+          class="gp-input"
+          placeholder="Optional full name"
+          [value]="otpCustomerName()"
+          (input)="otpCustomerName.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          (click)="otpSent.set(false); otpCode.set('')"
+          class="gp-btn gp-btn-secondary gp-btn-sm"
+        >
+          Change Phone
+        </button>
+        <button type="submit" [disabled]="otpBusy()" class="gp-btn gp-btn-primary flex-1">
+          {{ otpBusy() ? 'Verifying...' : 'Verify OTP & Continue' }}
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

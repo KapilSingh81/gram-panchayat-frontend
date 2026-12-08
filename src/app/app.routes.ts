@@ -14,6 +14,10 @@ export const routes: Routes = [
     component: Login,
   },
   {
+    path: 'marketplace',
+    loadChildren: () => import('./features/marketplace/marketplace.routes').then((m) => m.routes),
+  },
+  {
     path: 'user',
     component: MainLayout,
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.routes),

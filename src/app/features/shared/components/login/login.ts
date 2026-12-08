@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Footer } from '../../layout/footer/footer';
 import {
   AuthService,
@@ -13,7 +13,7 @@ import { NotificationService } from '../../services/notification-service/notific
   selector: 'app-login',
   templateUrl: './login.html',
   styleUrl: './login.scss',
-  imports: [CommonModule, Footer],
+  imports: [CommonModule, Footer, RouterLink],
 })
 export class Login implements OnInit {
   currentYear = signal(new Date().getFullYear());
@@ -141,6 +141,10 @@ export class Login implements OnInit {
       this.router.navigateByUrl('/user/spoc/dashboard');
       return;
     }
+    if (role === 'villager') {
+      this.router.navigateByUrl('/user/villager/dashboard');
+      return;
+    }
     this.router.navigateByUrl('/user/dashboard/home');
   }
 
@@ -156,5 +160,9 @@ export class Login implements OnInit {
 
   clearSession() {
     this.loginService.logoutUser();
+  }
+
+  goToMarketplace() {
+    this.router.navigate(['/marketplace']);
   }
 }
