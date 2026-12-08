@@ -1,3 +1,56 @@
-.gp-field-map-stage {
+.gp-leaflet-map {
+  height: 480px;
   min-height: 420px;
+  z-index: 1;
+}
+
+.gp-drawing-cursor {
+  cursor: crosshair !important;
+}
+
+::ng-deep .gp-leaflet-field-tooltip {
+  padding: 0;
+  border: 1px solid var(--gp-border, #e2e8f0);
+  border-radius: 0.75rem;
+  background: var(--gp-surface, #ffffff);
+  color: var(--gp-ink, #0f172a);
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.2);
+}
+
+::ng-deep .gp-lf-tip-wrap {
+  min-width: 220px;
+  padding: 0.65rem 0.75rem;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+::ng-deep .gp-lf-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.35rem;
+  border-bottom: 1px solid var(--gp-border, #e2e8f0);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+::ng-deep .gp-lf-tip-area {
+  border-radius: 9999px;
+  background: #dcfce7;
+  color: #166534;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+::ng-deep .gp-lf-tip-body > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+::ng-deep .gp-lf-tip-body span {
+  color: var(--gp-ink-muted, #475569);
 }

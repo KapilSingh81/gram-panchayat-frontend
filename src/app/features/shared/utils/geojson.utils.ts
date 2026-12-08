@@ -339,3 +339,142 @@ export function calculatePolygonAreaHectares(raw: unknown): number {
 
   return Number((sqMeters / 10000).toFixed(4));
 }
+
+export interface SlippyTile {
+  key: string;
+  tx: number;
+  ty: number;
+  z: number;
+  left: number;
+  top: number;
+  url: string;
+  labelUrl?: string;
+}
+
+const MAX_MERCATOR_LAT = 85.05112878;
+
+export function isLonLatBounds(bounds: GeoJsonBounds | null): boolean {
+  if (!bounds) return false;
+  return (
+    bounds.minX >= -180 &&
+    bounds.maxX <= 180 &&
+    bounds.minY >= -90 &&
+    bounds.maxY <= 90
+  );
+}
+
+export function lonToWorldX(lon: number, zoom: number): number {
+  const worldSize = 256 * Math.pow(2, zoom);
+  return ((lon + 180) / 360) * worldSize;
+}
+
+export function latToWorldY(lat: number, zoom: number): number {
+  const clamped = Math.max(-MAX_MERCATOR_LAT, Math.min(MAX_MERCATOR_LAT, lat));
+  const sin = Math.sin((clamped * Math.PI) / 180);
+  const worldSize = 256 * Math.pow(2, zoom);
+  return (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * worldSize;
+}
+
+export function worldXToLon(worldX: number, zoom: number): number {
+  const worldSize = 256 * Math.pow(2, zoom);
+  return Number((((worldX / worldSize) * 360 - 180)).toFixed(6));
+}
+
+export function worldYToLat(worldY: number, zoom: number): number {
+  const worldSize = 256 * Math.pow(2, zoom);
+  const n = Math.PI - (2 * Math.PI * worldY) / worldSize;
+  const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  return Number(Math.max(-MAX_MERCATOR_LAT, Math.min(MAX_MERCATOR_LAT, lat)).toFixed(6));
+}
+
+export function createMercatorViewport(
+  centerLon: number,
+  centerLat: number,
+  zoom: number,
+  width: number,
+  height: number,
+): {
+  originX: number;
+  originY: number;
+  project: (lon: number, lat: number) => { x: number; y: number };
+  unproject: (px: number, py: number) => [number, number];
+} {
+  const originX = lonToWorldX(centerLon, zoom) - width / 2;
+  const originY = latToWorldY(centerLat, zoom) - height / 2;
+
+  return {
+    originX,
+    originY,
+    project: (lon: number, lat: number) => ({
+      x: Number((lonToWorldX(lon, zoom) - originX).toFixed(2)),
+      y: Number((latToWorldY(lat, zoom) - originY).toFixed(2)),
+    }),
+    unproject: (px: number, py: number) => [
+      worldXToLon(originX + px, zoom),
+      worldYToLat(originY + py, zoom),
+    ],
+  };
+}
+
+export function fitMercatorCenterAndZoom(
+  bounds: GeoJsonBounds,
+  width: number,
+  height: number,
+  padding = 60,
+): { centerLon: number; centerLat: number; zoom: number } {
+  const centerLon = (bounds.minX + bounds.maxX) / 2;
+  const centerLat = (bounds.minY + bounds.maxY) / 2;
+  const usableW = Math.max(120, width - padding * 2);
+  const usableH = Math.max(120, height - padding * 2);
+
+  for (let z = 18; z >= 4; z--) {
+    const dx = Math.abs(lonToWorldX(bounds.maxX, z) - lonToWorldX(bounds.minX, z));
+    const dy = Math.abs(latToWorldY(bounds.minY, z) - latToWorldY(bounds.maxY, z));
+    if (dx <= usableW && dy <= usableH) {
+      return { centerLon, centerLat, zoom: z };
+    }
+  }
+  return { centerLon, centerLat, zoom: 5 };
+}
+
+export function computeVisibleSlippyTiles(
+  originX: number,
+  originY: number,
+  zoom: number,
+  width: number,
+  height: number,
+  layer: 'street' | 'satellite',
+): SlippyTile[] {
+  const z = Math.max(1, Math.min(19, Math.round(zoom)));
+  const maxTile = Math.pow(2, z);
+  const txMin = Math.floor(originX / 256);
+  const txMax = Math.floor((originX + width) / 256);
+  const tyMin = Math.max(0, Math.floor(originY / 256));
+  const tyMax = Math.min(maxTile - 1, Math.floor((originY + height) / 256));
+
+  const tiles: SlippyTile[] = [];
+  for (let ty = tyMin; ty <= tyMax; ty++) {
+    for (let tx = txMin; tx <= txMax; tx++) {
+      const wrappedX = ((tx % maxTile) + maxTile) % maxTile;
+      const url =
+        layer === 'satellite'
+          ? `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${wrappedX}`
+          : `https://tile.openstreetmap.org/${z}/${wrappedX}/${ty}.png`;
+      const labelUrl =
+        layer === 'satellite'
+          ? `https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${ty}/${wrappedX}`
+          : undefined;
+      tiles.push({
+        key: `${layer}-${z}-${tx}-${ty}`,
+        tx,
+        ty,
+        z,
+        left: Math.round(tx * 256 - originX),
+        top: Math.round(ty * 256 - originY),
+        url,
+        labelUrl,
+      });
+    }
+  }
+  return tiles;
+}

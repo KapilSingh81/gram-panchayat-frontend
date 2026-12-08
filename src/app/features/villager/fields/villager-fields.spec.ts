@@ -7,7 +7,7 @@ import { NotificationService } from '../../shared/services/notification-service/
 import { VillagerField, VillagerPortalService } from '../services/villager-portal.service';
 import { VillagerFields } from './villager-fields';
 
-describe('VillagerFields', () => {
+describe('VillagerFields (Leaflet)', () => {
   let fixture: ComponentFixture<VillagerFields>;
   let component: VillagerFields;
 
@@ -118,25 +118,53 @@ describe('VillagerFields', () => {
     fixture.detectChanges();
   });
 
-  it('should render saved field polygon on map and show all field data on hover', () => {
+  it('should initialize Leaflet map with all 5 requested baseMaps and render field tooltip data', () => {
+    const baseMaps = (component as any).baseMaps as Record<string, any>;
+    expect(Object.keys(baseMaps)).toEqual([
+      'Google Map',
+      'Satellite',
+      'Hybrid (Sat+Road)',
+      'Terrain',
+      'OpenStreetMap',
+    ]);
+
     const el: HTMLElement = fixture.nativeElement;
-    const polygonPath = el.querySelector('svg path.cursor-pointer');
-    expect(polygonPath).toBeTruthy();
+    expect(el.querySelector('.leaflet-container')).toBeTruthy();
+    expect(el.querySelector('.leaflet-control-layers')).toBeTruthy();
 
-    polygonPath!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true, clientX: 120, clientY: 140 }));
-    fixture.detectChanges();
+    const tooltipHtml = (component as any).buildFieldTooltipHtml(sampleField) as string;
+    expect(tooltipHtml).toContain('142/2');
+    expect(tooltipHtml).toContain('45');
+    expect(tooltipHtml).toContain('1.75');
+    expect(tooltipHtml).toContain('Ramesh Kumar');
+    expect(tooltipHtml).toContain('Suresh Kumar');
+    expect(tooltipHtml).toContain('Ward 3, Rampur Village');
 
-    const tooltip = el.querySelector('.gp-field-tooltip');
-    expect(tooltip).toBeTruthy();
-    expect(tooltip!.textContent).toContain('142/2');
-    expect(tooltip!.textContent).toContain('45');
-    expect(tooltip!.textContent).toContain('1.75');
-    expect(tooltip!.textContent).toContain('Ramesh Kumar');
-    expect(tooltip!.textContent).toContain('Suresh Kumar');
-    expect(tooltip!.textContent).toContain('Ward 3, Rampur Village');
+    const fieldsLayerGroup = (component as any).fieldsLayerGroup;
+    expect(fieldsLayerGroup.getLayers().length).toBe(1);
   });
 
-  it('should create a new field geofence and display it on the map', () => {
+  it('should switch base map layers and jump to searched coordinates', async () => {
+    component.switchBaseMap('OpenStreetMap');
+    expect((component as any).activeBaseMap()).toBe('OpenStreetMap');
+
+    component.switchBaseMap('Terrain');
+    expect((component as any).activeBaseMap()).toBe('Terrain');
+
+    (component as any).placeSearchQuery.set('29.2183, 79.5130');
+    await component.searchPlace();
+    fixture.detectChanges();
+
+    expect((component as any).searchedPin()).toEqual({
+      lon: 79.513,
+      lat: 29.2183,
+      label: '29.21830, 79.51300',
+    });
+    const map = (component as any).map;
+    expect(map.getZoom()).toBe(17);
+  });
+
+  it('should create a new field geofence and add it to the Leaflet fields layer', () => {
     (component as any).plotNo.set('205/1');
     (component as any).khataNo.set('89');
     (component as any).areaHectare.set('2.45');
@@ -171,11 +199,11 @@ describe('VillagerFields', () => {
         residence: 'Ward 5, Rampur',
       }),
     );
-    const polygonPaths = fixture.nativeElement.querySelectorAll('svg path.cursor-pointer');
-    expect(polygonPaths.length).toBe(2);
+    const fieldsLayerGroup = (component as any).fieldsLayerGroup;
+    expect(fieldsLayerGroup.getLayers().length).toBe(2);
   });
 
-  it('should update an existing field geofence and refresh map data', () => {
+  it('should update an existing field geofence', () => {
     component.selectFieldForEdit(sampleField);
     (component as any).plotNo.set('142/2-A');
     (component as any).areaHectare.set('1.9');
