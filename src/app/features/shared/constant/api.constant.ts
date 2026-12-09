@@ -68,6 +68,7 @@ export const API_CONSTANT = {
   villagerProducts: 'villager-portal/products',
   villagerOrders: 'villager-portal/orders',
   villagerFields: 'villager-portal/fields',
+  villagerFamilyMembers: 'villager-portal/family-members',
   ecommerceFilters: 'ecommerce/filters',
   ecommerceProducts: 'ecommerce/products',
   ecommerceSendOtp: 'ecommerce/auth/send-otp',

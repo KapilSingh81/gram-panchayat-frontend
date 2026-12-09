@@ -224,6 +224,53 @@ export interface FarmerFieldProfile {
   villageName?: string | null;
 }
 
+export interface VillagerFamilyMember {
+  id: string;
+  villagerId: string;
+  name: string;
+  relation: string;
+  age: number;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  isInVillage: boolean;
+  residingStatus?: 'IN_VILLAGE' | 'OUT_OF_VILLAGE';
+  currentLocation?: string | null;
+  occupation?: string | null;
+  education?: string | null;
+  phoneNumber?: string | null;
+  notes?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface VillagerFamilyMemberPayload {
+  name: string;
+  relation: string;
+  age: number;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  isInVillage: boolean;
+  currentLocation?: string;
+  occupation?: string;
+  education?: string;
+  phoneNumber?: string;
+  notes?: string;
+  villagerId?: string;
+}
+
+export const FAMILY_RELATION_OPTIONS = [
+  'Father',
+  'Mother',
+  'Spouse',
+  'Son',
+  'Daughter',
+  'Brother',
+  'Sister',
+  'Grandfather',
+  'Grandmother',
+  'Uncle',
+  'Aunt',
+  'Other',
+];
+
 export const CROP_CATEGORY_OPTIONS: Array<{ value: CropCategory; label: string }> = [
   { value: 'GRAINS', label: 'Grains & Cereals' },
   { value: 'VEGETABLES', label: 'Fresh Vegetables' },
@@ -441,5 +488,27 @@ export class VillagerPortalService {
 
   deleteField(id: string): Observable<any> {
     return this.http.delete(`${API_CONSTANT.villagerFields}/${id}`);
+  }
+
+  getFamilyMembers(
+    filters: { residingStatus?: string; search?: string; villagerId?: string } = {},
+  ): Observable<any> {
+    let params = new HttpParams();
+    if (filters.residingStatus) params = params.set('residingStatus', filters.residingStatus);
+    if (filters.search?.trim()) params = params.set('search', filters.search.trim());
+    if (filters.villagerId) params = params.set('villagerId', filters.villagerId);
+    return this.http.get(API_CONSTANT.villagerFamilyMembers, { params });
+  }
+
+  createFamilyMember(payload: VillagerFamilyMemberPayload): Observable<any> {
+    return this.http.post(API_CONSTANT.villagerFamilyMembers, payload);
+  }
+
+  updateFamilyMember(id: string, payload: VillagerFamilyMemberPayload): Observable<any> {
+    return this.http.put(`${API_CONSTANT.villagerFamilyMembers}/${id}`, payload);
+  }
+
+  deleteFamilyMember(id: string): Observable<any> {
+    return this.http.delete(`${API_CONSTANT.villagerFamilyMembers}/${id}`);
   }
 }

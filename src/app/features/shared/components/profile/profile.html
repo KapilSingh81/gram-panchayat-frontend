@@ -351,5 +351,397 @@
         </div>
       </div>
     </form>
+
+    <!-- Villager Family Members Section -->
+    @if (isVillager()) {
+      <section class="gp-card space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gp-border pb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="gp-section-title">Family Members</h2>
+              <span class="gp-badge gp-badge-info">Total: {{ familySummary().total }}</span>
+              <span class="gp-badge gp-badge-success">In Village: {{ familySummary().inVillage }}</span>
+              <span class="gp-badge gp-badge-warning">Out of Village: {{ familySummary().outOfVillage }}</span>
+            </div>
+            <p class="mt-0.5 text-xs text-gp-ink-muted">
+              Maintain your household family list with relation, age, occupation, and whether each member currently lives in the village or outside.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            (click)="openAddFamilyMember()"
+            class="gp-btn gp-btn-primary gp-btn-sm"
+          >
+            <i class="fa-solid fa-user-plus text-xs"></i>
+            <span>Add Family Member</span>
+          </button>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              (click)="familyFilter.set('ALL')"
+              class="rounded-xl border px-3 py-1.5 text-xs font-semibold transition"
+              [class]="
+                familyFilter() === 'ALL'
+                  ? 'border-gp-primary-700 bg-gp-primary-700 text-white'
+                  : 'border-gp-border bg-gp-surface-alt text-gp-ink-muted hover:text-gp-ink'
+              "
+            >
+              All ({{ familySummary().total }})
+            </button>
+            <button
+              type="button"
+              (click)="familyFilter.set('IN_VILLAGE')"
+              class="rounded-xl border px-3 py-1.5 text-xs font-semibold transition"
+              [class]="
+                familyFilter() === 'IN_VILLAGE'
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-gp-border bg-gp-surface-alt text-gp-ink-muted hover:text-gp-ink'
+              "
+            >
+              In Village ({{ familySummary().inVillage }})
+            </button>
+            <button
+              type="button"
+              (click)="familyFilter.set('OUT_OF_VILLAGE')"
+              class="rounded-xl border px-3 py-1.5 text-xs font-semibold transition"
+              [class]="
+                familyFilter() === 'OUT_OF_VILLAGE'
+                  ? 'border-amber-600 bg-amber-600 text-white'
+                  : 'border-gp-border bg-gp-surface-alt text-gp-ink-muted hover:text-gp-ink'
+              "
+            >
+              Out of Village ({{ familySummary().outOfVillage }})
+            </button>
+          </div>
+
+          <div class="relative w-full sm:w-64">
+            <i class="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-gp-ink-muted"></i>
+            <input
+              type="search"
+              class="gp-input pl-9 text-xs"
+              placeholder="Search member, relation, place..."
+              [value]="familySearch()"
+              (input)="familySearch.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <!-- Family Members List Table -->
+        @if (isLoadingFamily()) {
+          <div class="space-y-2 py-4">
+            <div class="gp-skeleton h-10 w-full"></div>
+            <div class="gp-skeleton h-10 w-full"></div>
+          </div>
+        } @else if (filteredFamilyMembers().length === 0) {
+          <div class="py-10 text-center">
+            <i class="fa-solid fa-people-roof mb-2 text-2xl text-gp-ink-muted"></i>
+            <p class="text-sm font-medium text-gp-ink">No family members added yet</p>
+            <p class="mt-1 text-xs text-gp-ink-muted">
+              Click <strong>Add Family Member</strong> above to record family members living in or outside the village.
+            </p>
+          </div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="gp-table w-full">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Relation</th>
+                  <th>Age &amp; Gender</th>
+                  <th>Village Status</th>
+                  <th>Occupation &amp; Education</th>
+                  <th>Phone</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (member of filteredFamilyMembers(); track member.id) {
+                  <tr>
+                    <td>
+                      <p class="font-semibold text-gp-ink">{{ member.name }}</p>
+                      @if (member.notes) {
+                        <p class="text-[11px] text-gp-ink-muted">{{ member.notes }}</p>
+                      }
+                    </td>
+                    <td>
+                      <span class="gp-badge gp-badge-info">{{ member.relation }}</span>
+                    </td>
+                    <td class="text-xs text-gp-ink">
+                      {{ member.age }} yrs
+                      @if (member.gender) {
+                        · {{ member.gender }}
+                      }
+                    </td>
+                    <td>
+                      @if (member.isInVillage) {
+                        <span class="gp-badge gp-badge-success">
+                          <i class="fa-solid fa-house-chimney mr-1 text-[10px]"></i>
+                          In Village
+                        </span>
+                      } @else {
+                        <div>
+                          <span class="gp-badge gp-badge-warning">
+                            <i class="fa-solid fa-city mr-1 text-[10px]"></i>
+                            Out of Village
+                          </span>
+                          @if (member.currentLocation) {
+                            <p class="mt-0.5 text-[11px] text-gp-ink-muted">
+                              {{ member.currentLocation }}
+                            </p>
+                          }
+                        </div>
+                      }
+                    </td>
+                    <td class="text-xs text-gp-ink-muted">
+                      {{ member.occupation || '—' }}
+                      @if (member.education) {
+                        · {{ member.education }}
+                      }
+                    </td>
+                    <td class="text-xs text-gp-ink">{{ member.phoneNumber || '—' }}</td>
+                    <td class="text-right">
+                      <div class="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          (click)="openEditFamilyMember(member)"
+                          title="Edit Family Member"
+                          class="gp-btn gp-btn-secondary gp-btn-sm"
+                        >
+                          <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="deleteFamilyMember(member)"
+                          title="Remove Family Member"
+                          class="gp-btn gp-btn-secondary gp-btn-sm text-red-600 dark:text-red-400"
+                        >
+                          <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
   }
 </div>
+
+<!-- Add / Edit Family Member Modal -->
+@if (isFamilyFormOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    (click)="closeFamilyForm()"
+  >
+    <div
+      class="gp-card max-h-[90vh] w-full max-w-2xl overflow-y-auto shadow-gp-elevated"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="gp-card-header">
+        <div>
+          <h2 class="gp-section-title">
+            {{ editingMember() ? 'Edit Family Member' : 'Add Family Member' }}
+          </h2>
+          <p class="text-xs text-gp-ink-muted">
+            Record family member details and whether they live in or outside the village.
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="closeFamilyForm()"
+          [disabled]="isSavingFamily()"
+          aria-label="Close modal"
+          class="gp-btn gp-btn-ghost gp-btn-sm"
+        >
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <form (submit)="saveFamilyMember($event)" class="space-y-4">
+        @if (familyFormError()) {
+          <div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            {{ familyFormError() }}
+          </div>
+        }
+
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div>
+            <label class="gp-label" for="fm-name">Full Name *</label>
+            <input
+              id="fm-name"
+              type="text"
+              class="gp-input"
+              placeholder="Member name"
+              [value]="memberName()"
+              (input)="memberName.set($any($event.target).value); familyFormError.set(null)"
+            />
+          </div>
+
+          <div>
+            <label class="gp-label" for="fm-relation">Relation *</label>
+            <select
+              id="fm-relation"
+              class="gp-select"
+              [value]="memberRelation()"
+              (change)="memberRelation.set($any($event.target).value); familyFormError.set(null)"
+            >
+              @for (rel of relationOptions; track rel) {
+                <option [value]="rel">{{ rel }}</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label class="gp-label" for="fm-age">Age (Years) *</label>
+            <input
+              id="fm-age"
+              type="number"
+              min="0"
+              max="130"
+              class="gp-input"
+              placeholder="e.g. 24"
+              [value]="memberAge()"
+              (input)="memberAge.set($any($event.target).value); familyFormError.set(null)"
+            />
+          </div>
+
+          <div>
+            <label class="gp-label" for="fm-gender">Gender</label>
+            <select
+              id="fm-gender"
+              class="gp-select"
+              [value]="memberGender()"
+              (change)="memberGender.set($any($event.target).value)"
+            >
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+
+          <!-- In Village / Out of Village Toggle -->
+          <div class="sm:col-span-2">
+            <label class="gp-label">Current Residence Status *</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                (click)="memberIsInVillage.set(true)"
+                class="flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition"
+                [class]="
+                  memberIsInVillage()
+                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                    : 'border-gp-border bg-gp-surface-alt text-gp-ink-muted hover:text-gp-ink'
+                "
+              >
+                <i class="fa-solid fa-house-chimney text-xs"></i>
+                <span>In Village</span>
+              </button>
+              <button
+                type="button"
+                (click)="memberIsInVillage.set(false)"
+                class="flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition"
+                [class]="
+                  !memberIsInVillage()
+                    ? 'border-amber-600 bg-amber-600 text-white'
+                    : 'border-gp-border bg-gp-surface-alt text-gp-ink-muted hover:text-gp-ink'
+                "
+              >
+                <i class="fa-solid fa-city text-xs"></i>
+                <span>Out of Village</span>
+              </button>
+            </div>
+          </div>
+
+          @if (!memberIsInVillage()) {
+            <div class="sm:col-span-2">
+              <label class="gp-label" for="fm-location">Current City / Place (Out of Village)</label>
+              <input
+                id="fm-location"
+                type="text"
+                class="gp-input"
+                placeholder="e.g. Dehradun (Job / Study)"
+                [value]="memberCurrentLocation()"
+                (input)="memberCurrentLocation.set($any($event.target).value)"
+              />
+            </div>
+          }
+
+          <div>
+            <label class="gp-label" for="fm-occupation">Occupation</label>
+            <input
+              id="fm-occupation"
+              type="text"
+              class="gp-input"
+              placeholder="e.g. Farmer, Student, Service"
+              [value]="memberOccupation()"
+              (input)="memberOccupation.set($any($event.target).value)"
+            />
+          </div>
+
+          <div>
+            <label class="gp-label" for="fm-education">Education</label>
+            <input
+              id="fm-education"
+              type="text"
+              class="gp-input"
+              placeholder="e.g. 12th, Graduate"
+              [value]="memberEducation()"
+              (input)="memberEducation.set($any($event.target).value)"
+            />
+          </div>
+
+          <div>
+            <label class="gp-label" for="fm-phone">Phone Number (Optional)</label>
+            <input
+              id="fm-phone"
+              type="tel"
+              maxlength="10"
+              class="gp-input"
+              placeholder="10-digit mobile"
+              [value]="memberPhone()"
+              (input)="memberPhone.set($any($event.target).value)"
+            />
+          </div>
+
+          <div>
+            <label class="gp-label" for="fm-notes">Notes (Optional)</label>
+            <input
+              id="fm-notes"
+              type="text"
+              class="gp-input"
+              placeholder="Any additional detail"
+              [value]="memberNotes()"
+              (input)="memberNotes.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-gp-border pt-4">
+          <button
+            type="button"
+            (click)="closeFamilyForm()"
+            [disabled]="isSavingFamily()"
+            class="gp-btn gp-btn-secondary gp-btn-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="isSavingFamily()"
+            class="gp-btn gp-btn-primary gp-btn-sm"
+          >
+            {{ isSavingFamily() ? 'Saving...' : (editingMember() ? 'Update Member' : 'Save Member') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

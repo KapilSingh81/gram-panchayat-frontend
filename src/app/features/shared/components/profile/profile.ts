@@ -1,6 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import Swal from 'sweetalert2';
+import {
+  FAMILY_RELATION_OPTIONS,
+  VillagerFamilyMember,
+  VillagerFamilyMemberPayload,
+  VillagerPortalService,
+} from '../../../villager/services/villager-portal.service';
 import {
   AuthService,
   getSessionUserDisplayName,
@@ -18,10 +25,16 @@ const PHONE_REGEX = /^[0-9]{10}$/;
   imports: [CommonModule, RouterLink],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
+  host: {
+    '(document:keydown.escape)': 'onEscapeKey()',
+  },
 })
 export class UserProfile implements OnInit {
   private readonly authService = inject(AuthService);
+  private readonly portalService = inject(VillagerPortalService);
   private readonly notification = inject(NotificationService);
+
+  protected readonly relationOptions = FAMILY_RELATION_OPTIONS;
 
   protected readonly profile = signal<SessionUser | null>(null);
   protected readonly isLoading = signal<boolean>(false);
@@ -60,6 +73,50 @@ export class UserProfile implements OnInit {
   protected readonly photoPreviewUrl = signal<string>('');
   protected readonly existingPhotoPath = signal<string>('');
   protected readonly removePhotoFlag = signal<boolean>(false);
+
+  // Villager Family Members state
+  protected readonly familyMembers = signal<VillagerFamilyMember[]>([]);
+  protected readonly isLoadingFamily = signal<boolean>(false);
+  protected readonly familyFilter = signal<'ALL' | 'IN_VILLAGE' | 'OUT_OF_VILLAGE'>('ALL');
+  protected readonly familySearch = signal<string>('');
+  protected readonly isFamilyFormOpen = signal<boolean>(false);
+  protected readonly editingMember = signal<VillagerFamilyMember | null>(null);
+  protected readonly isSavingFamily = signal<boolean>(false);
+  protected readonly familyFormError = signal<string | null>(null);
+
+  protected readonly memberName = signal<string>('');
+  protected readonly memberRelation = signal<string>('Father');
+  protected readonly memberAge = signal<string>('');
+  protected readonly memberGender = signal<'MALE' | 'FEMALE' | 'OTHER'>('MALE');
+  protected readonly memberIsInVillage = signal<boolean>(true);
+  protected readonly memberCurrentLocation = signal<string>('');
+  protected readonly memberOccupation = signal<string>('');
+  protected readonly memberEducation = signal<string>('');
+  protected readonly memberPhone = signal<string>('');
+  protected readonly memberNotes = signal<string>('');
+
+  protected readonly familySummary = computed(() => {
+    const list = this.familyMembers();
+    const inVillage = list.filter((m) => m.isInVillage).length;
+    return {
+      total: list.length,
+      inVillage,
+      outOfVillage: list.length - inVillage,
+    };
+  });
+
+  protected readonly filteredFamilyMembers = computed(() => {
+    const filter = this.familyFilter();
+    const q = this.familySearch().trim().toLowerCase();
+    return this.familyMembers().filter((m) => {
+      if (filter === 'IN_VILLAGE' && !m.isInVillage) return false;
+      if (filter === 'OUT_OF_VILLAGE' && m.isInVillage) return false;
+      if (!q) return true;
+      return [m.name, m.relation, m.occupation, m.currentLocation, m.education]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
+  });
 
   private originalMaskedPhone = '';
 
@@ -110,11 +167,167 @@ export class UserProfile implements OnInit {
           const fallback = this.authService.currentUser();
           if (fallback) this.populateForm(fallback);
         }
+        if (this.isVillager()) {
+          this.loadFamilyMembers();
+        }
       },
       error: () => {
         this.isLoading.set(false);
         const fallback = this.authService.currentUser();
         if (fallback) this.populateForm(fallback);
+        if (this.isVillager()) {
+          this.loadFamilyMembers();
+        }
+      },
+    });
+  }
+
+  // ---- Family Members CRUD (Villager) ----
+
+  loadFamilyMembers(): void {
+    this.isLoadingFamily.set(true);
+    this.portalService.getFamilyMembers().subscribe({
+      next: (res: any) => {
+        this.isLoadingFamily.set(false);
+        if (res?.body?.success) {
+          this.familyMembers.set(res.body.data?.items || []);
+        }
+      },
+      error: () => {
+        this.isLoadingFamily.set(false);
+      },
+    });
+  }
+
+  openAddFamilyMember(): void {
+    this.editingMember.set(null);
+    this.familyFormError.set(null);
+    this.memberName.set('');
+    this.memberRelation.set('Father');
+    this.memberAge.set('');
+    this.memberGender.set('MALE');
+    this.memberIsInVillage.set(true);
+    this.memberCurrentLocation.set('');
+    this.memberOccupation.set('');
+    this.memberEducation.set('');
+    this.memberPhone.set('');
+    this.memberNotes.set('');
+    this.isFamilyFormOpen.set(true);
+  }
+
+  openEditFamilyMember(member: VillagerFamilyMember): void {
+    this.editingMember.set(member);
+    this.familyFormError.set(null);
+    this.memberName.set(member.name || '');
+    this.memberRelation.set(member.relation || 'Other');
+    this.memberAge.set(member.age !== undefined && member.age !== null ? String(member.age) : '');
+    this.memberGender.set(member.gender || 'MALE');
+    this.memberIsInVillage.set(Boolean(member.isInVillage));
+    this.memberCurrentLocation.set(member.currentLocation || '');
+    this.memberOccupation.set(member.occupation || '');
+    this.memberEducation.set(member.education || '');
+    this.memberPhone.set(member.phoneNumber || '');
+    this.memberNotes.set(member.notes || '');
+    this.isFamilyFormOpen.set(true);
+  }
+
+  closeFamilyForm(): void {
+    if (this.isSavingFamily()) return;
+    this.isFamilyFormOpen.set(false);
+    this.editingMember.set(null);
+    this.familyFormError.set(null);
+  }
+
+  protected onEscapeKey(): void {
+    if (this.isFamilyFormOpen()) {
+      this.closeFamilyForm();
+    }
+  }
+
+  saveFamilyMember(event?: Event): void {
+    event?.preventDefault();
+    this.familyFormError.set(null);
+
+    const name = this.memberName().trim();
+    const relation = this.memberRelation().trim();
+    const ageNum = Number(this.memberAge());
+    const phone = this.memberPhone().trim();
+
+    if (!name) return this.familyFormError.set('Member name is required.');
+    if (!relation) return this.familyFormError.set('Relation is required.');
+    if (this.memberAge().trim() === '' || !Number.isInteger(ageNum) || ageNum < 0 || ageNum > 130) {
+      return this.familyFormError.set('Age must be a whole number between 0 and 130.');
+    }
+    if (phone && !PHONE_REGEX.test(phone)) {
+      return this.familyFormError.set('Phone number must be 10 digits.');
+    }
+
+    const payload: VillagerFamilyMemberPayload = {
+      name,
+      relation,
+      age: ageNum,
+      gender: this.memberGender(),
+      isInVillage: this.memberIsInVillage(),
+      currentLocation: this.memberIsInVillage() ? '' : this.memberCurrentLocation().trim(),
+      occupation: this.memberOccupation().trim(),
+      education: this.memberEducation().trim(),
+      phoneNumber: phone,
+      notes: this.memberNotes().trim(),
+    };
+
+    const editing = this.editingMember();
+    this.isSavingFamily.set(true);
+    const req$ = editing
+      ? this.portalService.updateFamilyMember(editing.id, payload)
+      : this.portalService.createFamilyMember(payload);
+
+    req$.subscribe({
+      next: (res: any) => {
+        this.isSavingFamily.set(false);
+        if (res?.body?.success) {
+          this.notification.success(
+            editing ? 'Family member updated successfully' : 'Family member added successfully',
+          );
+          this.isFamilyFormOpen.set(false);
+          this.editingMember.set(null);
+          this.loadFamilyMembers();
+        } else {
+          const msg = res?.error?.message || res?.body?.message || 'Unable to save family member';
+          this.familyFormError.set(msg);
+          this.notification.error(msg);
+        }
+      },
+      error: (err) => {
+        this.isSavingFamily.set(false);
+        const msg = err?.error?.message || 'Unable to save family member';
+        this.familyFormError.set(msg);
+        this.notification.error(msg);
+      },
+    });
+  }
+
+  async deleteFamilyMember(member: VillagerFamilyMember): Promise<void> {
+    const result = await Swal.fire({
+      title: `Remove ${member.name}?`,
+      text: `Remove ${member.name} (${member.relation}) from your family member list?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#dc2626',
+      confirmButtonText: 'Yes, remove',
+    });
+    if (!result.isConfirmed) return;
+
+    this.portalService.deleteFamilyMember(member.id).subscribe({
+      next: (res: any) => {
+        if (res?.body?.success) {
+          this.notification.success('Family member removed');
+          this.loadFamilyMembers();
+        } else {
+          this.notification.error(res?.error?.message || 'Unable to remove family member');
+        }
+      },
+      error: (err) => {
+        this.notification.error(err?.error?.message || 'Unable to remove family member');
       },
     });
   }

@@ -3,6 +3,10 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import {
+  VillagerFamilyMember,
+  VillagerPortalService,
+} from '../../../villager/services/villager-portal.service';
 import { AuthService } from '../../services/auth-service/auth-service';
 import { NotificationService } from '../../services/notification-service/notificaiton';
 import { UserProfile } from './profile';
@@ -10,6 +14,13 @@ import { UserProfile } from './profile';
 describe('UserProfile', () => {
   let fixture: ComponentFixture<UserProfile>;
   let component: UserProfile;
+  let mockFamilyMembers: VillagerFamilyMember[];
+  let portalSpy: {
+    getFamilyMembers: ReturnType<typeof vi.fn>;
+    createFamilyMember: ReturnType<typeof vi.fn>;
+    updateFamilyMember: ReturnType<typeof vi.fn>;
+    deleteFamilyMember: ReturnType<typeof vi.fn>;
+  };
   let authSpy: {
     currentUser: ReturnType<typeof signal<any>>;
     currentUserName: () => string;
@@ -28,6 +39,49 @@ describe('UserProfile', () => {
       phoneNumber: 'xxxxxxx210',
       role: { id: 'role-1', name: roleName },
       ...extraUser,
+    };
+
+    mockFamilyMembers = [
+      {
+        id: 'fm-1',
+        villagerId: 'user-1',
+        name: 'Mohan Kumar',
+        relation: 'Father',
+        age: 58,
+        gender: 'MALE',
+        isInVillage: true,
+        occupation: 'Farmer',
+      },
+      {
+        id: 'fm-2',
+        villagerId: 'user-1',
+        name: 'Amit Kumar',
+        relation: 'Son',
+        age: 23,
+        gender: 'MALE',
+        isInVillage: false,
+        currentLocation: 'Dehradun - Software Job',
+        occupation: 'Engineer',
+      },
+    ];
+
+    portalSpy = {
+      getFamilyMembers: vi.fn(() =>
+        of({ body: { success: true, data: { items: mockFamilyMembers } } }),
+      ),
+      createFamilyMember: vi.fn((payload) => {
+        const created: VillagerFamilyMember = {
+          id: 'fm-3',
+          villagerId: 'user-1',
+          ...payload,
+        };
+        mockFamilyMembers = [created, ...mockFamilyMembers];
+        return of({ body: { success: true, data: created } });
+      }),
+      updateFamilyMember: vi.fn((id, payload) =>
+        of({ body: { success: true, data: { id, villagerId: 'user-1', ...payload } } }),
+      ),
+      deleteFamilyMember: vi.fn(() => of({ body: { success: true } })),
     };
 
     authSpy = {
@@ -58,6 +112,7 @@ describe('UserProfile', () => {
         provideHttpClient(),
         provideRouter([]),
         { provide: AuthService, useValue: authSpy },
+        { provide: VillagerPortalService, useValue: portalSpy },
         {
           provide: NotificationService,
           useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -112,5 +167,47 @@ describe('UserProfile', () => {
     expect(sentFd.get('firstName')).toBe('Ramesh');
     expect(sentFd.get('lastName')).toBe('Sharma');
     expect(sentFd.get('khasraNumber')).toBe('142/2');
+  });
+
+  it('should list, filter, and add Villager family members with In Village / Out of Village status', async () => {
+    await setupForRole('Villager', {
+      firstName: 'Ramesh',
+      lastName: 'Kumar',
+      fatherHusbandName: 'Mohan Kumar',
+    });
+
+    expect(portalSpy.getFamilyMembers).toHaveBeenCalled();
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('Mohan Kumar');
+    expect(text).toContain('Amit Kumar');
+    expect(text).toContain('In Village: 1');
+    expect(text).toContain('Out of Village: 1');
+
+    (component as any).familyFilter.set('OUT_OF_VILLAGE');
+    fixture.detectChanges();
+    expect((component as any).filteredFamilyMembers().length).toBe(1);
+    expect((component as any).filteredFamilyMembers()[0].name).toBe('Amit Kumar');
+
+    (component as any).familyFilter.set('ALL');
+    component.openAddFamilyMember();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.fixed.inset-0.z-50')).toBeTruthy();
+    (component as any).memberName.set('Sunita Devi');
+    (component as any).memberRelation.set('Spouse');
+    (component as any).memberAge.set('48');
+    (component as any).memberIsInVillage.set(true);
+    (component as any).memberOccupation.set('Homemaker');
+    component.saveFamilyMember();
+    fixture.detectChanges();
+
+    expect(portalSpy.createFamilyMember).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Sunita Devi',
+        relation: 'Spouse',
+        age: 48,
+        isInVillage: true,
+        occupation: 'Homemaker',
+      }),
+    );
   });
 });
