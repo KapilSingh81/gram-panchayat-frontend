@@ -1,3 +1,3 @@
 export const enviornment = {
-    baseUrl : 'http://localhost:3001/api/'
+    baseUrl : 'http://38.159.123.70:7707/api/'
 }
