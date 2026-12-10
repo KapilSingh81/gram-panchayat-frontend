@@ -23,9 +23,32 @@ export interface CartItem {
   tierLabel: string;
   packQuantity: number;
   packUnit: CropUnit;
+  stockQuantity?: number;
+  stockUnit?: CropUnit;
   unitPrice: number;
   mrp?: number | null;
   quantity: number;
+}
+
+const UNIT_FAMILY_FACTORS: Record<CropUnit, { family: string; factorToBase: number }> = {
+  G: { family: 'WEIGHT', factorToBase: 0.001 },
+  KG: { family: 'WEIGHT', factorToBase: 1 },
+  QUINTAL: { family: 'WEIGHT', factorToBase: 100 },
+  TON: { family: 'WEIGHT', factorToBase: 1000 },
+  ML: { family: 'VOLUME', factorToBase: 0.001 },
+  LITER: { family: 'VOLUME', factorToBase: 1 },
+  PIECE: { family: 'COUNT', factorToBase: 1 },
+  DOZEN: { family: 'COUNT', factorToBase: 12 },
+  BUNCH: { family: 'BUNCH', factorToBase: 1 },
+};
+
+export function convertCropUnit(quantity: number, fromUnit: CropUnit, toUnit: CropUnit): number | null {
+  const qty = Number(quantity);
+  if (!Number.isFinite(qty) || qty < 0) return null;
+  const fromMeta = UNIT_FAMILY_FACTORS[fromUnit];
+  const toMeta = UNIT_FAMILY_FACTORS[toUnit];
+  if (!fromMeta || !toMeta || fromMeta.family !== toMeta.family) return null;
+  return Number(((qty * fromMeta.factorToBase) / toMeta.factorToBase).toFixed(4));
 }
 
 export interface SavedCustomerAddress extends ShippingAddress {
@@ -130,8 +153,66 @@ export class MarketplaceService {
     }
   }
 
-  addToCart(product: CropProduct, tier: CropPriceTier, quantity = 1): void {
+  getCartUsedStock(productId: string, targetUnit: CropUnit, excludeTierId?: string): number {
+    let total = 0;
+    for (const item of this.cartItems()) {
+      if (item.productId !== productId) continue;
+      if (excludeTierId && item.tierId === excludeTierId) continue;
+      const converted = convertCropUnit(item.packQuantity * item.quantity, item.packUnit, targetUnit);
+      if (converted !== null) {
+        total += converted;
+      }
+    }
+    return Number(total.toFixed(4));
+  }
+
+  getRemainingStockForProduct(product: CropProduct): number {
+    const totalStock = Number(product.stockQuantity || 0);
+    if (totalStock <= 0) return 0;
+    const used = this.getCartUsedStock(product.id, product.stockUnit);
+    return Math.max(0, Number((totalStock - used).toFixed(4)));
+  }
+
+  isTierWithinTotalStock(product: CropProduct, tier: CropPriceTier): boolean {
+    const totalStock = Number(product.stockQuantity || 0);
+    if (totalStock <= 0) return false;
+    const perPack = convertCropUnit(tier.quantity, tier.unit, product.stockUnit);
+    if (perPack === null || perPack <= 0) return false;
+    return perPack <= totalStock + 1e-6;
+  }
+
+  getMaxAddablePacks(product: CropProduct, tier: CropPriceTier): number {
+    const remaining = this.getRemainingStockForProduct(product);
+    if (remaining <= 0) return 0;
+    const perPack = convertCropUnit(tier.quantity, tier.unit, product.stockUnit);
+    if (perPack === null || perPack <= 0) return 0;
+    return Math.max(0, Math.floor((remaining + 1e-6) / perPack));
+  }
+
+  getMaxQuantityForCartItem(item: CartItem): number | null {
+    if (item.stockQuantity === undefined || !item.stockUnit) return null;
+    const totalStock = Number(item.stockQuantity);
+    if (!Number.isFinite(totalStock) || totalStock <= 0) return 0;
+    const usedByOtherTiers = this.getCartUsedStock(item.productId, item.stockUnit, item.tierId);
+    const remaining = Math.max(0, Number((totalStock - usedByOtherTiers).toFixed(4)));
+    const perPack = convertCropUnit(item.packQuantity, item.packUnit, item.stockUnit);
+    if (perPack === null || perPack <= 0) return null;
+    return Math.max(0, Math.floor((remaining + 1e-6) / perPack));
+  }
+
+  addToCart(
+    product: CropProduct,
+    tier: CropPriceTier,
+    quantity = 1,
+  ): { added: number; capped: boolean; maxAllowed: number } {
     const tierId = tier.id || `${tier.quantity}-${tier.unit}`;
+    const maxAddable = this.getMaxAddablePacks(product, tier);
+    if (maxAddable <= 0) {
+      return { added: 0, capped: true, maxAllowed: 0 };
+    }
+
+    const actualAdd = Math.min(quantity, maxAddable);
+    const capped = actualAdd < quantity;
     const items = [...this.cartItems()];
     const existingIndex = items.findIndex(
       (i) => i.productId === product.id && i.tierId === tierId,
@@ -140,7 +221,9 @@ export class MarketplaceService {
     if (existingIndex >= 0) {
       items[existingIndex] = {
         ...items[existingIndex],
-        quantity: items[existingIndex].quantity + quantity,
+        stockQuantity: Number(product.stockQuantity),
+        stockUnit: product.stockUnit,
+        quantity: items[existingIndex].quantity + actualAdd,
       };
     } else {
       items.push({
@@ -155,23 +238,102 @@ export class MarketplaceService {
         tierLabel: tier.label,
         packQuantity: tier.quantity,
         packUnit: tier.unit,
+        stockQuantity: Number(product.stockQuantity),
+        stockUnit: product.stockUnit,
         unitPrice: tier.price,
         mrp: tier.mrp ?? null,
-        quantity,
+        quantity: actualAdd,
       });
     }
     this.persistCart(items);
+    return { added: actualAdd, capped, maxAllowed: maxAddable };
   }
 
-  updateCartQuantity(productId: string, tierId: string, quantity: number): void {
+  updateCartQuantity(
+    productId: string,
+    tierId: string,
+    quantity: number,
+  ): { updated: number; capped: boolean } {
     if (quantity <= 0) {
       this.removeFromCart(productId, tierId);
-      return;
+      return { updated: 0, capped: false };
     }
+    const target = this.cartItems().find((i) => i.productId === productId && i.tierId === tierId);
+    if (!target) return { updated: 0, capped: false };
+
+    const maxQty = this.getMaxQuantityForCartItem(target);
+    const nextQty = maxQty !== null ? Math.min(quantity, maxQty) : quantity;
+    const capped = maxQty !== null && nextQty < quantity;
+
+    if (nextQty <= 0) {
+      this.removeFromCart(productId, tierId);
+      return { updated: 0, capped: true };
+    }
+
     const items = this.cartItems().map((i) =>
-      i.productId === productId && i.tierId === tierId ? { ...i, quantity } : i,
+      i.productId === productId && i.tierId === tierId ? { ...i, quantity: nextQty } : i,
     );
     this.persistCart(items);
+    return { updated: nextQty, capped };
+  }
+
+  reconcileCartWithProducts(products: CropProduct[], isFullCatalog = false): boolean {
+    if (this.cartItems().length === 0) return false;
+    if (!isFullCatalog && products.length === 0) return false;
+    const productMap = new Map(products.map((p) => [p.id, p]));
+    let changed = false;
+    const nextItems: CartItem[] = [];
+    const usedByProduct = new Map<string, number>();
+
+    for (const item of this.cartItems()) {
+      const prod = productMap.get(item.productId);
+      if (!prod) {
+        if (isFullCatalog) {
+          changed = true;
+          continue;
+        }
+        nextItems.push(item);
+        continue;
+      }
+
+      const totalStock = Number(prod.stockQuantity || 0);
+      const alreadyUsed = usedByProduct.get(prod.id) || 0;
+      const remaining = Math.max(0, Number((totalStock - alreadyUsed).toFixed(4)));
+      const perPack = convertCropUnit(item.packQuantity, item.packUnit, prod.stockUnit);
+
+      if (totalStock <= 0 || perPack === null || perPack <= 0) {
+        changed = true;
+        continue;
+      }
+
+      const maxPacks = Math.max(0, Math.floor((remaining + 1e-6) / perPack));
+      if (maxPacks <= 0) {
+        changed = true;
+        continue;
+      }
+
+      const clampedQty = Math.min(item.quantity, maxPacks);
+      if (
+        clampedQty !== item.quantity ||
+        item.stockQuantity !== totalStock ||
+        item.stockUnit !== prod.stockUnit
+      ) {
+        changed = true;
+      }
+
+      usedByProduct.set(prod.id, Number((alreadyUsed + clampedQty * perPack).toFixed(4)));
+      nextItems.push({
+        ...item,
+        stockQuantity: totalStock,
+        stockUnit: prod.stockUnit,
+        quantity: clampedQty,
+      });
+    }
+
+    if (changed) {
+      this.persistCart(nextItems);
+    }
+    return changed;
   }
 
   removeFromCart(productId: string, tierId: string): void {

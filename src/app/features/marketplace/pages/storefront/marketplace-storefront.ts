@@ -15,7 +15,7 @@ import {
   resolveCropImageUrl,
   ShippingAddress,
 } from '../../../villager/services/villager-portal.service';
-import { MarketplaceService, SavedCustomerAddress } from '../../services/marketplace.service';
+import { CartItem, MarketplaceService, SavedCustomerAddress } from '../../services/marketplace.service';
 import { generateQrSvg } from '../../utils/qr-code.util';
 
 type CheckoutStep = 'OTP' | 'ADDRESS' | 'PAYMENT' | 'GATEWAY' | 'SUCCESS';
@@ -199,13 +199,31 @@ export class MarketplaceStorefront implements OnInit {
             const list: CropProduct[] = payload?.items || payload?.data || [];
             this.products.set(list);
             this.page.set(payload?.pagination?.page || 1);
-            this.totalPages.set(payload?.pagination?.totalPages ?? payload?.pagination?.total_pages ?? 1);
+            const loadedTotalPages =
+              payload?.pagination?.totalPages ?? payload?.pagination?.total_pages ?? 1;
+            this.totalPages.set(loadedTotalPages);
 
-            // Default each product to its first price tier
+            const isFullUnfilteredCatalog =
+              !this.searchQuery().trim() &&
+              !this.selectedCategory() &&
+              !this.organicOnly() &&
+              !this.selectedVillageId() &&
+              (payload?.pagination?.page || 1) === 1 &&
+              loadedTotalPages <= 1;
+
+            if (this.marketService.reconcileCartWithProducts(list, isFullUnfilteredCatalog)) {
+              this.notification.info('Cart quantities updated to match latest available farmer stock');
+            }
+
+            // Default each product to its first available price tier within stock
             const nextMap = { ...this.selectedTierByProduct() };
             for (const prod of list) {
               if (!nextMap[prod.id] && prod.priceTiers?.length > 0) {
-                nextMap[prod.id] = prod.priceTiers[0].id || '0';
+                const firstFitIdx = prod.priceTiers.findIndex((t) =>
+                  this.marketService.isTierWithinTotalStock(prod, t),
+                );
+                const chosenIdx = firstFitIdx >= 0 ? firstFitIdx : 0;
+                nextMap[prod.id] = prod.priceTiers[chosenIdx].id || String(chosenIdx);
               }
             }
             this.selectedTierByProduct.set(nextMap);
@@ -234,26 +252,94 @@ export class MarketplaceStorefront implements OnInit {
     const tiers = product.priceTiers || [];
     if (tiers.length === 0) return null;
     const selectedId = this.selectedTierByProduct()[product.id];
-    return tiers.find((t, idx) => (t.id || String(idx)) === selectedId) || tiers[0];
+    const selected = tiers.find((t, idx) => (t.id || String(idx)) === selectedId);
+    if (selected && this.marketService.isTierWithinTotalStock(product, selected)) {
+      return selected;
+    }
+    return tiers.find((t) => this.marketService.isTierWithinTotalStock(product, t)) || selected || tiers[0];
   }
 
   selectTier(product: CropProduct, tier: CropPriceTier, idx: number): void {
+    if (!this.marketService.isTierWithinTotalStock(product, tier)) {
+      this.notification.warning(
+        `Only ${product.stockQuantity} ${getUnitDisplayLabel(product.stockUnit)} available in stock`,
+      );
+      return;
+    }
     const key = tier.id || String(idx);
     this.selectedTierByProduct.update((prev) => ({ ...prev, [product.id]: key }));
+    if (this.detailProduct()?.id === product.id) {
+      const maxPacks = this.marketService.getMaxAddablePacks(product, tier);
+      this.detailQty.set(Math.max(1, Math.min(this.detailQty(), maxPacks || 1)));
+    }
   }
 
-  onAddToCart(product: CropProduct, qty = 1): void {
+  isTierWithinStock(product: CropProduct, tier: CropPriceTier): boolean {
+    return this.marketService.isTierWithinTotalStock(product, tier);
+  }
+
+  getRemainingStock(product: CropProduct): number {
+    return this.marketService.getRemainingStockForProduct(product);
+  }
+
+  getMaxAddablePacks(product: CropProduct, tier: CropPriceTier | null): number {
+    if (!tier) return 0;
+    return this.marketService.getMaxAddablePacks(product, tier);
+  }
+
+  getMaxCartQty(item: CartItem): number | null {
+    return this.marketService.getMaxQuantityForCartItem(item);
+  }
+
+  updateCartItemQty(item: CartItem, nextQty: number): void {
+    const result = this.marketService.updateCartQuantity(item.productId, item.tierId, nextQty);
+    if (result.capped) {
+      const stockInfo =
+        item.stockQuantity !== undefined && item.stockUnit
+          ? `${item.stockQuantity} ${getUnitDisplayLabel(item.stockUnit)}`
+          : 'available stock';
+      this.notification.warning(`Maximum ${stockInfo} available for ${item.cropName}`);
+    }
+  }
+
+  onAddToCart(product: CropProduct, qty = 1): boolean {
     const tier = this.getActiveTier(product);
     if (!tier) {
       this.notification.warning('No pack pricing available for this crop');
-      return;
+      return false;
     }
-    this.marketService.addToCart(product, tier, qty);
+    if (Number(product.stockQuantity || 0) <= 0) {
+      this.notification.warning(`${product.cropName} is currently out of stock`);
+      return false;
+    }
+    if (!this.marketService.isTierWithinTotalStock(product, tier)) {
+      this.notification.warning(
+        `Only ${product.stockQuantity} ${getUnitDisplayLabel(product.stockUnit)} left in stock`,
+      );
+      return false;
+    }
+
+    const res = this.marketService.addToCart(product, tier, qty);
+    if (res.added <= 0) {
+      this.notification.warning(
+        `You already added the maximum available stock (${product.stockQuantity} ${getUnitDisplayLabel(product.stockUnit)}) of ${product.cropName}`,
+      );
+      return false;
+    }
+    if (res.capped) {
+      this.notification.warning(
+        `Added ${res.added} × ${tier.label} (remaining stock limit reached: ${product.stockQuantity} ${getUnitDisplayLabel(product.stockUnit)})`,
+      );
+      return true;
+    }
     this.notification.success(`Added ${product.cropName} (${tier.label}) to cart`);
+    return true;
   }
 
   onBuyNow(product: CropProduct, qty = 1): void {
-    this.onAddToCart(product, qty);
+    const added = this.onAddToCart(product, qty);
+    const hasInCart = this.cartItems().some((i) => i.productId === product.id);
+    if (!added && !hasInCart) return;
     this.detailProduct.set(null);
     this.openCheckout();
   }
@@ -471,16 +557,21 @@ export class MarketplaceStorefront implements OnInit {
               this.confirmedPaymentRef.set(data.orders?.[0]?.paymentReference || 'COD');
               this.marketService.clearCart();
               this.loadProducts();
+              this.loadFilters();
               this.checkoutStep.set('SUCCESS');
               this.notification.success('Order placed successfully!');
             }
           } else {
             this.checkoutError.set(res?.error?.message || res?.body?.message || 'Checkout failed');
+            this.loadProducts();
+            this.loadFilters();
           }
         },
         error: (err) => {
           this.checkoutBusy.set(false);
           this.checkoutError.set(err?.error?.message || 'Unable to initiate checkout');
+          this.loadProducts();
+          this.loadFilters();
         },
       });
   }
@@ -506,15 +597,20 @@ export class MarketplaceStorefront implements OnInit {
             this.placedOrders.set(res.body.data?.orders || []);
             this.marketService.clearCart();
             this.loadProducts();
+            this.loadFilters();
             this.checkoutStep.set('SUCCESS');
             this.notification.success('Payment verified & order sent to farmer!');
           } else {
             this.checkoutError.set(res?.error?.message || res?.body?.message || 'Payment failed');
+            this.loadProducts();
+            this.loadFilters();
           }
         },
         error: (err) => {
           this.checkoutBusy.set(false);
           this.checkoutError.set(err?.error?.message || 'Payment failed at gateway. Please retry.');
+          this.loadProducts();
+          this.loadFilters();
         },
       });
   }

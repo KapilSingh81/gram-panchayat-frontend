@@ -223,7 +223,7 @@
         </p>
       </div>
     } @else {
-      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         @for (product of products(); track product.id) {
           @let activeTier = getActiveTier(product);
           <article class="gp-card flex flex-col justify-between gap-3.5 p-4 transition hover:-translate-y-0.5 hover:shadow-gp-elevated">
@@ -293,23 +293,30 @@
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between text-[11px]">
                   <span class="font-semibold text-gp-ink-muted">Select Pack Size</span>
-                  <span class="font-semibold text-emerald-700 dark:text-emerald-400">
-                    Stock: {{ product.stockQuantity }} {{ getUnitDisplayLabel(product.stockUnit) }}
-                  </span>
+                  @if (product.stockQuantity > 0) {
+                    <span class="font-semibold text-emerald-700 dark:text-emerald-400">
+                      Stock: {{ product.stockQuantity }} {{ getUnitDisplayLabel(product.stockUnit) }}
+                    </span>
+                  } @else {
+                    <span class="font-bold text-red-600 dark:text-red-400">Out of Stock</span>
+                  }
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   @for (tier of product.priceTiers; track tier.id || $index; let idx = $index) {
                     @let isSelected = (activeTier?.id || '') === (tier.id || '') && activeTier?.label === tier.label;
+                    @let tierAvailable = isTierWithinStock(product, tier);
                     <button
                       type="button"
                       (click)="selectTier(product, tier, idx)"
-                      class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition"
-                      [class.border-emerald-600]="isSelected"
-                      [class.bg-emerald-600]="isSelected"
-                      [class.text-white]="isSelected"
-                      [class.border-gp-border]="!isSelected"
-                      [class.bg-gp-surface-alt]="!isSelected"
-                      [class.text-gp-ink]="!isSelected"
+                      [disabled]="!tierAvailable"
+                      [title]="tierAvailable ? '' : 'Exceeds available stock'"
+                      class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40"
+                      [class.border-emerald-600]="isSelected && tierAvailable"
+                      [class.bg-emerald-600]="isSelected && tierAvailable"
+                      [class.text-white]="isSelected && tierAvailable"
+                      [class.border-gp-border]="!(isSelected && tierAvailable)"
+                      [class.bg-gp-surface-alt]="!(isSelected && tierAvailable)"
+                      [class.text-gp-ink]="!(isSelected && tierAvailable)"
                     >
                       {{ tier.label }} · ₹{{ tier.price }}
                     </button>
@@ -319,6 +326,7 @@
             </div>
 
             <!-- Price & Add to Cart -->
+            @let maxPacks = getMaxAddablePacks(product, activeTier);
             <div class="flex items-center justify-between gap-2 border-t border-gp-border pt-3">
               <div>
                 @if (activeTier) {
@@ -337,22 +345,30 @@
               </div>
 
               <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  (click)="onAddToCart(product)"
-                  class="gp-btn gp-btn-primary gp-btn-sm"
-                >
-                  <i class="fa-solid fa-cart-plus text-xs"></i>
-                  <span>Add</span>
-                </button>
-                <button
-                  type="button"
-                  (click)="onBuyNow(product)"
-                  class="gp-btn gp-btn-secondary gp-btn-sm"
-                  title="Buy Now"
-                >
-                  Buy
-                </button>
+                @if (product.stockQuantity <= 0 || !activeTier || !isTierWithinStock(product, activeTier)) {
+                  <span class="rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600 dark:bg-red-950/40 dark:text-red-300">
+                    Out of Stock
+                  </span>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="onAddToCart(product)"
+                    [disabled]="maxPacks <= 0"
+                    [title]="maxPacks <= 0 ? 'Max available stock already in cart' : 'Add to cart'"
+                    class="gp-btn gp-btn-primary gp-btn-sm disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <i class="fa-solid fa-cart-plus text-xs"></i>
+                    <span>{{ maxPacks <= 0 ? 'Max Added' : 'Add' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="onBuyNow(product)"
+                    class="gp-btn gp-btn-secondary gp-btn-sm"
+                    title="Buy Now"
+                  >
+                    Buy
+                  </button>
+                }
               </div>
             </div>
           </article>
@@ -455,14 +471,16 @@
             <div class="flex flex-wrap gap-1.5">
               @for (tier of prod.priceTiers; track tier.id || $index; let idx = $index) {
                 @let isSel = detailTier?.label === tier.label && detailTier?.price === tier.price;
+                @let detailTierAvailable = isTierWithinStock(prod, tier);
                 <button
                   type="button"
                   (click)="selectTier(prod, tier, idx)"
-                  class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
-                  [class.border-emerald-600]="isSel"
-                  [class.bg-emerald-600]="isSel"
-                  [class.text-white]="isSel"
-                  [class.border-gp-border]="!isSel"
+                  [disabled]="!detailTierAvailable"
+                  class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40"
+                  [class.border-emerald-600]="isSel && detailTierAvailable"
+                  [class.bg-emerald-600]="isSel && detailTierAvailable"
+                  [class.text-white]="isSel && detailTierAvailable"
+                  [class.border-gp-border]="!(isSel && detailTierAvailable)"
                 >
                   {{ tier.label }} — ₹{{ tier.price }}
                 </button>
@@ -470,20 +488,23 @@
             </div>
           </div>
 
+          @let maxDetailAddable = getMaxAddablePacks(prod, detailTier);
           <div class="flex items-center gap-3 pt-2">
             <div class="inline-flex items-center rounded-xl border border-gp-border">
               <button
                 type="button"
                 (click)="detailQty.set(detailQty() > 1 ? detailQty() - 1 : 1)"
-                class="px-3 py-1.5 text-sm font-bold"
+                [disabled]="detailQty() <= 1 || maxDetailAddable <= 0"
+                class="px-3 py-1.5 text-sm font-bold disabled:opacity-40"
               >
                 -
               </button>
-              <span class="px-3 text-xs font-bold">{{ detailQty() }}</span>
+              <span class="px-3 text-xs font-bold">{{ maxDetailAddable <= 0 ? 0 : detailQty() }}</span>
               <button
                 type="button"
-                (click)="detailQty.set(detailQty() + 1)"
-                class="px-3 py-1.5 text-sm font-bold"
+                (click)="detailQty.set(detailQty() < maxDetailAddable ? detailQty() + 1 : maxDetailAddable)"
+                [disabled]="detailQty() >= maxDetailAddable || maxDetailAddable <= 0"
+                class="px-3 py-1.5 text-sm font-bold disabled:opacity-40"
               >
                 +
               </button>
@@ -491,10 +512,11 @@
 
             <button
               type="button"
-              (click)="onAddToCart(prod, detailQty()); detailProduct.set(null)"
-              class="gp-btn gp-btn-primary flex-1"
+              (click)="onAddToCart(prod, detailQty()) && detailProduct.set(null)"
+              [disabled]="maxDetailAddable <= 0"
+              class="gp-btn gp-btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Add to Cart
+              {{ prod.stockQuantity <= 0 ? 'Out of Stock' : maxDetailAddable <= 0 ? 'Max Stock in Cart' : 'Add to Cart' }}
             </button>
           </div>
         </div>
@@ -556,10 +578,11 @@
                 </div>
 
                 <div class="mt-2 flex items-center justify-between">
+                  @let maxCartQty = getMaxCartQty(item);
                   <div class="inline-flex items-center rounded-lg border border-gp-border bg-gp-surface">
                     <button
                       type="button"
-                      (click)="marketService.updateCartQuantity(item.productId, item.tierId, item.quantity - 1)"
+                      (click)="updateCartItemQty(item, item.quantity - 1)"
                       class="px-2.5 py-1 text-xs font-bold"
                     >
                       -
@@ -567,15 +590,23 @@
                     <span class="px-2 text-xs font-semibold">{{ item.quantity }}</span>
                     <button
                       type="button"
-                      (click)="marketService.updateCartQuantity(item.productId, item.tierId, item.quantity + 1)"
-                      class="px-2.5 py-1 text-xs font-bold"
+                      (click)="updateCartItemQty(item, item.quantity + 1)"
+                      [disabled]="maxCartQty !== null && item.quantity >= maxCartQty"
+                      class="px-2.5 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       +
                     </button>
                   </div>
 
-                  <div class="text-xs font-bold text-gp-ink">
-                    ₹{{ item.unitPrice * item.quantity | number: '1.0-2' }}
+                  <div class="text-right">
+                    <div class="text-xs font-bold text-gp-ink">
+                      ₹{{ item.unitPrice * item.quantity | number: '1.0-2' }}
+                    </div>
+                    @if (maxCartQty !== null && item.quantity >= maxCartQty) {
+                      <div class="text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                        Max stock reached
+                      </div>
+                    }
                   </div>
                 </div>
               </div>

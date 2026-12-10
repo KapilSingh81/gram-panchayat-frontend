@@ -262,7 +262,7 @@
                   (change)="nextStatus.set($any($event.target).value)"
                 >
                   @for (opt of getNextOptions(order); track opt.value) {
-                    <option [value]="opt.value">{{ opt.label }}</option>
+                    <option [value]="opt.value" [selected]="opt.value === nextStatus()">{{ opt.label }}</option>
                   }
                 </select>
               </div>

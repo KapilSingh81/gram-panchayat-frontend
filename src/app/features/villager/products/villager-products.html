@@ -51,9 +51,9 @@
           [value]="selectedCategory()"
           (change)="selectedCategory.set($any($event.target).value); onFilterChange()"
         >
-          <option value="">All Categories</option>
+          <option value="" [selected]="selectedCategory() === ''">All Categories</option>
           @for (cat of categoryOptions; track cat.value) {
-            <option [value]="cat.value">{{ cat.label }}</option>
+            <option [value]="cat.value" [selected]="cat.value === selectedCategory()">{{ cat.label }}</option>
           }
         </select>
       </div>
@@ -265,7 +265,7 @@
             {{ editingProduct() ? 'Edit Crop Listing' : 'Add New Crop to E-Commerce' }}
           </h2>
           <p class="text-xs text-gp-ink-muted">
-            Provide crop details, total stock with unit, and weight-wise pack pricing.
+            Fill manually or switch to Voice Q&amp;A mode (बोलकर फसल जोड़ें).
           </p>
         </div>
         <button
@@ -278,6 +278,402 @@
         </button>
       </div>
 
+      <!-- Entry Mode Switcher: Standard Form vs Voice Q&A -->
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gp-border bg-gp-surface-alt p-2">
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            (click)="setFormEntryMode('FORM')"
+            class="gp-btn gp-btn-sm"
+            [class.gp-btn-primary]="formEntryMode() === 'FORM'"
+            [class.gp-btn-ghost]="formEntryMode() !== 'FORM'"
+          >
+            <i class="fa-solid fa-pen-to-square text-xs"></i>
+            <span>Standard Form</span>
+          </button>
+          <button
+            type="button"
+            (click)="setFormEntryMode('VOICE')"
+            class="gp-btn gp-btn-sm"
+            [class.gp-btn-primary]="formEntryMode() === 'VOICE'"
+            [class.gp-btn-ghost]="formEntryMode() !== 'VOICE'"
+          >
+            <i class="fa-solid fa-microphone text-xs"></i>
+            <span>Voice Q&amp;A (बोलकर जोड़ें)</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-medium text-gp-ink-muted">Voice:</span>
+          <button
+            type="button"
+            (click)="setVoiceLang('hi-IN')"
+            class="rounded-lg px-2.5 py-1 text-xs font-semibold transition"
+            [class.bg-emerald-600]="voiceLang() === 'hi-IN'"
+            [class.text-white]="voiceLang() === 'hi-IN'"
+            [class.bg-gp-surface]="voiceLang() !== 'hi-IN'"
+            [class.text-gp-ink-muted]="voiceLang() !== 'hi-IN'"
+          >
+            हिंदी
+          </button>
+          <button
+            type="button"
+            (click)="setVoiceLang('en-IN')"
+            class="rounded-lg px-2.5 py-1 text-xs font-semibold transition"
+            [class.bg-emerald-600]="voiceLang() === 'en-IN'"
+            [class.text-white]="voiceLang() === 'en-IN'"
+            [class.bg-gp-surface]="voiceLang() !== 'en-IN'"
+            [class.text-gp-ink-muted]="voiceLang() !== 'en-IN'"
+          >
+            English
+          </button>
+        </div>
+      </div>
+
+      @if (formEntryMode() === 'VOICE') {
+        <!-- Step-by-Step Voice Guided Wizard -->
+        <div class="space-y-4">
+          <!-- Step Pills & Audio Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              @for (step of voiceSteps; track step.key; let idx = $index) {
+                <button
+                  type="button"
+                  (click)="goToVoiceStep(idx)"
+                  class="rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
+                  [class.border-emerald-600]="voiceStepIndex() === idx"
+                  [class.bg-emerald-600]="voiceStepIndex() === idx"
+                  [class.text-white]="voiceStepIndex() === idx"
+                  [class.border-gp-border]="voiceStepIndex() !== idx"
+                  [class.bg-gp-surface]="voiceStepIndex() !== idx"
+                  [class.text-gp-ink-muted]="voiceStepIndex() !== idx"
+                >
+                  {{ idx + 1 }}. {{ voiceLang() === 'hi-IN' ? step.titleHi : step.titleEn }}
+                </button>
+              }
+            </div>
+
+            @if (speechSynthesisSupported) {
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  (click)="speakCurrentQuestion()"
+                  class="gp-btn gp-btn-secondary gp-btn-sm"
+                >
+                  <i class="fa-solid fa-volume-high text-xs"></i>
+                  <span>{{ voiceLang() === 'hi-IN' ? 'सुनें' : 'Listen' }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="toggleVoiceAutoSpeak()"
+                  class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition"
+                  [class.border-emerald-500]="voiceAutoSpeak()"
+                  [class.bg-emerald-50]="voiceAutoSpeak()"
+                  [class.text-emerald-700]="voiceAutoSpeak()"
+                  [class.border-gp-border]="!voiceAutoSpeak()"
+                  [class.text-gp-ink-muted]="!voiceAutoSpeak()"
+                >
+                  {{ voiceAutoSpeak() ? (voiceLang() === 'hi-IN' ? 'ऑटो बोलना चालू' : 'Auto-Speak ON') : (voiceLang() === 'hi-IN' ? 'ऑटो बोलना बंद' : 'Auto-Speak OFF') }}
+                </button>
+              </div>
+            }
+          </div>
+
+          @if (!speechRecognitionSupported) {
+            <div class="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+              <i class="fa-solid fa-triangle-exclamation mr-1.5"></i>
+              {{
+                voiceLang() === 'hi-IN'
+                  ? 'इस ब्राउज़र में माइक द्वारा बोलना उपलब्ध नहीं है (Chrome उपयोग करें)। आप नीचे हर प्रश्न का उत्तर टाइप या चुन भी सकते हैं।'
+                  : 'Browser voice recognition is not supported here (works best in Google Chrome). You can still type or select answers for each question below.'
+              }}
+            </div>
+          }
+
+          <!-- Question Card -->
+          @if (currentVoiceStep(); as activeStep) {
+            <div class="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
+                    {{ voiceLang() === 'hi-IN' ? 'प्रश्न' : 'Question' }} {{ voiceStepIndex() + 1 }} / {{ voiceSteps.length }}
+                    @if (!activeStep.required) {
+                      · {{ voiceLang() === 'hi-IN' ? 'वैकल्पिक' : 'Optional' }}
+                    }
+                  </span>
+                  <h3 class="mt-2 text-base font-bold text-gp-ink sm:text-lg">
+                    {{ voiceLang() === 'hi-IN' ? activeStep.questionHi : activeStep.questionEn }}
+                  </h3>
+                  <p class="mt-1 text-xs text-gp-ink-muted">
+                    {{ voiceLang() === 'hi-IN' ? activeStep.hintHi : activeStep.hintEn }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Mic Trigger -->
+              <div class="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-gp-border bg-gp-surface p-4 text-center">
+                <button
+                  type="button"
+                  (click)="toggleVoiceStepListening()"
+                  [disabled]="!speechRecognitionSupported"
+                  class="flex h-16 w-16 items-center justify-center rounded-full text-white shadow-md transition disabled:cursor-not-allowed disabled:opacity-40"
+                  [class.animate-pulse]="isVoiceListening()"
+                  [class.bg-red-600]="isVoiceListening()"
+                  [class.bg-emerald-600]="!isVoiceListening()"
+                  [class.hover:bg-emerald-700]="!isVoiceListening()"
+                >
+                  <i class="fa-solid text-xl" [class.fa-stop]="isVoiceListening()" [class.fa-microphone]="!isVoiceListening()"></i>
+                </button>
+                <p class="text-xs font-semibold text-gp-ink">
+                  @if (isVoiceListening()) {
+                    {{ voiceLang() === 'hi-IN' ? 'सुन रहा है... अभी बोलें (बंद करने के लिए दबाएं)' : 'Listening... Speak now (tap to stop)' }}
+                  } @else {
+                    {{ voiceLang() === 'hi-IN' ? 'बोलने के लिए माइक दबाएं' : 'Tap microphone and speak your answer' }}
+                  }
+                </p>
+
+                @if (voiceTranscript()) {
+                  <div class="rounded-lg bg-gp-surface-alt px-3 py-1.5 text-xs text-gp-ink">
+                    <span class="font-semibold text-gp-ink-muted">
+                      {{ voiceLang() === 'hi-IN' ? 'आपने बोला:' : 'You said:' }}
+                    </span>
+                    "{{ voiceTranscript() }}"
+                  </div>
+                }
+
+                @if (voiceFeedback()) {
+                  <div class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    <i class="fa-solid fa-circle-check mr-1"></i>{{ voiceFeedback() }}
+                  </div>
+                }
+
+                @if (voiceError()) {
+                  <div class="text-xs font-medium text-red-600 dark:text-red-400">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i>{{ voiceError() }}
+                  </div>
+                }
+              </div>
+
+              <!-- Live Editable Answer for Active Step -->
+              <div class="rounded-xl border border-gp-border bg-gp-surface p-3.5">
+                @switch (activeStep.key) {
+                  @case ('cropName') {
+                    <label class="gp-label" for="voice-crop-name">
+                      {{ voiceLang() === 'hi-IN' ? 'फसल / उत्पाद का नाम *' : 'Crop / Produce Name *' }}
+                    </label>
+                    <input
+                      id="voice-crop-name"
+                      type="text"
+                      class="gp-input"
+                      placeholder="e.g., Wheat (गेहूँ), Rice (चावल)"
+                      [value]="cropName()"
+                      (input)="cropName.set($any($event.target).value)"
+                    />
+                  }
+                  @case ('cropCategory') {
+                    <label class="gp-label" for="voice-crop-category">
+                      {{ voiceLang() === 'hi-IN' ? 'फसल श्रेणी *' : 'Category *' }}
+                    </label>
+                    <select
+                      id="voice-crop-category"
+                      class="gp-input"
+                      [value]="cropCategory()"
+                      (change)="cropCategory.set($any($event.target).value)"
+                    >
+                      @for (cat of categoryOptions; track cat.value) {
+                        <option [value]="cat.value" [selected]="cat.value === cropCategory()">{{ cat.label }}</option>
+                      }
+                    </select>
+                  }
+                  @case ('variety') {
+                    <label class="gp-label" for="voice-crop-variety">
+                      {{ voiceLang() === 'hi-IN' ? 'किस्म / प्रकार' : 'Variety / Type' }}
+                    </label>
+                    <input
+                      id="voice-crop-variety"
+                      type="text"
+                      class="gp-input"
+                      placeholder="e.g., Sharbati, Desi, Basmati"
+                      [value]="variety()"
+                      (input)="variety.set($any($event.target).value)"
+                    />
+                  }
+                  @case ('stock') {
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label class="gp-label" for="voice-stock-qty">
+                          {{ voiceLang() === 'hi-IN' ? 'कुल स्टॉक मात्रा *' : 'Total Stock Quantity *' }}
+                        </label>
+                        <input
+                          id="voice-stock-qty"
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          class="gp-input"
+                          [value]="stockQuantity()"
+                          (input)="stockQuantity.set($any($event.target).value)"
+                        />
+                      </div>
+                      <div>
+                        <label class="gp-label" for="voice-stock-unit">
+                          {{ voiceLang() === 'hi-IN' ? 'इकाई *' : 'Unit *' }}
+                        </label>
+                        <select
+                          id="voice-stock-unit"
+                          class="gp-input"
+                          [value]="stockUnit()"
+                          (change)="onStockUnitChange($any($event.target).value)"
+                        >
+                          @for (u of unitOptions; track u.value) {
+                            <option [value]="u.value" [selected]="u.value === stockUnit()">{{ u.label }}</option>
+                          }
+                        </select>
+                      </div>
+                    </div>
+                  }
+                  @case ('packTier') {
+                    @if (priceTiers()[0]; as firstTier) {
+                      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div>
+                          <label class="gp-label" for="voice-tier-qty">
+                            {{ voiceLang() === 'hi-IN' ? 'पैक मात्रा *' : 'Pack Qty *' }}
+                          </label>
+                          <input
+                            id="voice-tier-qty"
+                            type="number"
+                            step="0.001"
+                            min="0.01"
+                            class="gp-input"
+                            [value]="firstTier.quantity"
+                            (input)="updateTierField(0, 'quantity', $any($event.target).value)"
+                          />
+                        </div>
+                        <div>
+                          <label class="gp-label" for="voice-tier-unit">
+                            {{ voiceLang() === 'hi-IN' ? 'पैक इकाई *' : 'Pack Unit *' }}
+                          </label>
+                          <select
+                            id="voice-tier-unit"
+                            class="gp-input"
+                            [value]="firstTier.unit"
+                            (change)="updateTierField(0, 'unit', $any($event.target).value)"
+                          >
+                            @for (u of unitOptions; track u.value) {
+                              <option [value]="u.value" [selected]="u.value === firstTier.unit">{{ u.label }}</option>
+                            }
+                          </select>
+                        </div>
+                        <div>
+                          <label class="gp-label" for="voice-tier-price">
+                            {{ voiceLang() === 'hi-IN' ? 'कीमत (₹) *' : 'Price (₹) *' }}
+                          </label>
+                          <input
+                            id="voice-tier-price"
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            class="gp-input"
+                            [value]="firstTier.price"
+                            (input)="updateTierField(0, 'price', $any($event.target).value)"
+                          />
+                        </div>
+                      </div>
+                    }
+                  }
+                  @case ('qualityAndOrganic') {
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label class="gp-label" for="voice-grade">
+                          {{ voiceLang() === 'hi-IN' ? 'गुणवत्ता ग्रेड' : 'Quality Grade' }}
+                        </label>
+                        <select
+                          id="voice-grade"
+                          class="gp-input"
+                          [value]="qualityGrade()"
+                          (change)="qualityGrade.set($any($event.target).value)"
+                        >
+                          @for (g of qualityGradeOptions; track g.value) {
+                            <option [value]="g.value" [selected]="g.value === qualityGrade()">{{ g.label }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="flex items-end pb-2">
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-gp-ink">
+                          <input
+                            type="checkbox"
+                            class="h-4 w-4 rounded accent-emerald-600"
+                            [checked]="isOrganic()"
+                            (change)="isOrganic.set($any($event.target).checked)"
+                          />
+                          <span>{{ voiceLang() === 'hi-IN' ? '100% जैविक (Organic)' : '100% Organic Produce' }}</span>
+                        </label>
+                      </div>
+                    </div>
+                  }
+                  @case ('description') {
+                    <label class="gp-label" for="voice-desc">
+                      {{ voiceLang() === 'hi-IN' ? 'उत्पाद विवरण' : 'Product Description' }}
+                    </label>
+                    <textarea
+                      id="voice-desc"
+                      rows="3"
+                      class="gp-input"
+                      placeholder="Describe freshness, farming practices..."
+                      [value]="description()"
+                      (input)="description.set($any($event.target).value)"
+                    ></textarea>
+                  }
+                }
+              </div>
+
+              <!-- Wizard Navigation -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  (click)="prevVoiceStep()"
+                  [disabled]="voiceStepIndex() === 0"
+                  class="gp-btn gp-btn-secondary gp-btn-sm disabled:opacity-40"
+                >
+                  <i class="fa-solid fa-arrow-left text-xs"></i>
+                  <span>{{ voiceLang() === 'hi-IN' ? 'पिछला' : 'Previous' }}</span>
+                </button>
+
+                <div class="flex items-center gap-2">
+                  @if (!activeStep.required) {
+                    <button
+                      type="button"
+                      (click)="skipVoiceStep()"
+                      class="gp-btn gp-btn-ghost gp-btn-sm"
+                    >
+                      {{ voiceLang() === 'hi-IN' ? 'छोड़ें' : 'Skip' }}
+                    </button>
+                  }
+
+                  @if (voiceStepIndex() < voiceSteps.length - 1) {
+                    <button
+                      type="button"
+                      (click)="nextVoiceStep()"
+                      class="gp-btn gp-btn-primary gp-btn-sm"
+                    >
+                      <span>{{ voiceLang() === 'hi-IN' ? 'अगला प्रश्न' : 'Next Question' }}</span>
+                      <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="finishVoiceWizard()"
+                      class="gp-btn gp-btn-primary gp-btn-sm"
+                    >
+                      <i class="fa-solid fa-check text-xs"></i>
+                      <span>{{ voiceLang() === 'hi-IN' ? 'फॉर्म देखें व फोटो जोड़ें' : 'Review Form & Add Photos' }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
       <form (submit)="onSubmitProduct($event)" class="space-y-5">
         @if (formError()) {
           <div class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
@@ -302,7 +698,23 @@
         <!-- Crop Identity -->
         <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div class="sm:col-span-2">
-            <label class="gp-label" for="crop-name">Crop / Produce Name *</label>
+            <div class="flex items-center justify-between">
+              <label class="gp-label" for="crop-name">Crop / Produce Name *</label>
+              @if (speechRecognitionSupported) {
+                <button
+                  type="button"
+                  (click)="startInlineFieldMic('cropName')"
+                  class="mb-1 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition"
+                  [class.bg-red-100]="isVoiceListening() && activeInlineMicField() === 'cropName'"
+                  [class.text-red-700]="isVoiceListening() && activeInlineMicField() === 'cropName'"
+                  [class.text-emerald-700]="!(isVoiceListening() && activeInlineMicField() === 'cropName')"
+                  [class.hover:bg-emerald-50]="!(isVoiceListening() && activeInlineMicField() === 'cropName')"
+                >
+                  <i class="fa-solid fa-microphone text-[10px]"></i>
+                  <span>{{ isVoiceListening() && activeInlineMicField() === 'cropName' ? 'Listening...' : 'Speak' }}</span>
+                </button>
+              }
+            </div>
             <input
               id="crop-name"
               type="text"
@@ -322,7 +734,7 @@
               (change)="cropCategory.set($any($event.target).value)"
             >
               @for (cat of categoryOptions; track cat.value) {
-                <option [value]="cat.value">{{ cat.label }}</option>
+                <option [value]="cat.value" [selected]="cat.value === cropCategory()">{{ cat.label }}</option>
               }
             </select>
           </div>
@@ -330,7 +742,22 @@
 
         <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
-            <label class="gp-label" for="crop-variety">Variety / Type</label>
+            <div class="flex items-center justify-between">
+              <label class="gp-label" for="crop-variety">Variety / Type</label>
+              @if (speechRecognitionSupported) {
+                <button
+                  type="button"
+                  (click)="startInlineFieldMic('variety')"
+                  class="mb-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition"
+                  [class.bg-red-100]="isVoiceListening() && activeInlineMicField() === 'variety'"
+                  [class.text-red-700]="isVoiceListening() && activeInlineMicField() === 'variety'"
+                  [class.text-emerald-700]="!(isVoiceListening() && activeInlineMicField() === 'variety')"
+                >
+                  <i class="fa-solid fa-microphone text-[10px]"></i>
+                  <span>{{ isVoiceListening() && activeInlineMicField() === 'variety' ? 'Listening...' : 'Speak' }}</span>
+                </button>
+              }
+            </div>
             <input
               id="crop-variety"
               type="text"
@@ -349,7 +776,7 @@
               (change)="qualityGrade.set($any($event.target).value)"
             >
               @for (g of qualityGradeOptions; track g.value) {
-                <option [value]="g.value">{{ g.label }}</option>
+                <option [value]="g.value" [selected]="g.value === qualityGrade()">{{ g.label }}</option>
               }
             </select>
           </div>
@@ -387,10 +814,10 @@
               id="stock-unit"
               class="gp-input"
               [value]="stockUnit()"
-              (change)="stockUnit.set($any($event.target).value)"
+              (change)="onStockUnitChange($any($event.target).value)"
             >
               @for (u of unitOptions; track u.value) {
-                <option [value]="u.value">{{ u.label }}</option>
+                <option [value]="u.value" [selected]="u.value === stockUnit()">{{ u.label }}</option>
               }
             </select>
           </div>
@@ -447,7 +874,7 @@
                     (change)="updateTierField(idx, 'unit', $any($event.target).value)"
                   >
                     @for (u of unitOptions; track u.value) {
-                      <option [value]="u.value">{{ u.label }}</option>
+                      <option [value]="u.value" [selected]="u.value === tier.unit">{{ u.label }}</option>
                     }
                   </select>
                 </div>
@@ -504,7 +931,22 @@
         <!-- Description & Notes -->
         <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label class="gp-label" for="crop-desc">Product Description</label>
+            <div class="flex items-center justify-between">
+              <label class="gp-label" for="crop-desc">Product Description</label>
+              @if (speechRecognitionSupported) {
+                <button
+                  type="button"
+                  (click)="startInlineFieldMic('description')"
+                  class="mb-1 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition"
+                  [class.bg-red-100]="isVoiceListening() && activeInlineMicField() === 'description'"
+                  [class.text-red-700]="isVoiceListening() && activeInlineMicField() === 'description'"
+                  [class.text-emerald-700]="!(isVoiceListening() && activeInlineMicField() === 'description')"
+                >
+                  <i class="fa-solid fa-microphone text-[10px]"></i>
+                  <span>{{ isVoiceListening() && activeInlineMicField() === 'description' ? 'Listening...' : 'Speak' }}</span>
+                </button>
+              }
+            </div>
             <textarea
               id="crop-desc"
               rows="3"
@@ -618,6 +1060,7 @@
           </button>
         </div>
       </form>
+      }
     </div>
   </div>
 }
