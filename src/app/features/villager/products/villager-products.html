@@ -558,6 +558,7 @@
                             [value]="firstTier.unit"
                             (change)="updateTierField(0, 'unit', $any($event.target).value)"
                           >
+                            <option value="" disabled [selected]="!firstTier.unit">Select Unit</option>
                             @for (u of unitOptions; track u.value) {
                               <option [value]="u.value" [selected]="u.value === firstTier.unit">{{ u.label }}</option>
                             }
@@ -862,8 +863,10 @@
                     step="0.001"
                     min="0.01"
                     class="gp-input h-9 text-xs"
+                    placeholder="e.g. 5"
                     [value]="tier.quantity"
                     (input)="updateTierField(idx, 'quantity', $any($event.target).value)"
+                    required
                   />
                 </div>
                 <div class="sm:col-span-3">
@@ -872,7 +875,9 @@
                     class="gp-input h-9 text-xs"
                     [value]="tier.unit"
                     (change)="updateTierField(idx, 'unit', $any($event.target).value)"
+                    required
                   >
+                    <option value="" disabled [selected]="!tier.unit">Select Unit</option>
                     @for (u of unitOptions; track u.value) {
                       <option [value]="u.value" [selected]="u.value === tier.unit">{{ u.label }}</option>
                     }
@@ -885,9 +890,10 @@
                     step="0.01"
                     min="0.01"
                     class="gp-input h-9 text-xs"
-                    placeholder="10"
+                    placeholder="e.g. 10"
                     [value]="tier.price"
                     (input)="updateTierField(idx, 'price', $any($event.target).value)"
+                    required
                   />
                 </div>
                 <div class="sm:col-span-2">
