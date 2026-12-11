@@ -3,6 +3,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import Swal from 'sweetalert2';
 import { SearchableSelect } from '../../../../../shared/components/searchable-select/searchable-select';
 import { resolveProfileImageUrl } from '../../../../../shared/services/auth-service/auth-service';
+import { fileToBase64 } from '../../../../../shared/utils/file-base64.util';
 import {
   BlockDdlItem,
   CommonService,
@@ -484,62 +485,58 @@ export class UserList implements OnInit {
       }
     }
 
-    const fd = new FormData();
-    fd.append('roleId', roleId);
-    fd.append('phoneNumber', phone);
-    if (mail) fd.append('email', mail);
-    if (this.username().trim()) fd.append('username', this.username().trim());
+    const payload: Record<string, any> = {
+      roleId,
+      phoneNumber: phone,
+      status: this.status(),
+    };
+    if (mail) payload['email'] = mail;
+    if (this.username().trim()) payload['username'] = this.username().trim();
     if (pwd) {
-      fd.append('password', pwd);
-      fd.append('confirmPassword', cpwd || pwd);
+      payload['password'] = pwd;
+      payload['confirmPassword'] = cpwd || pwd;
     }
-    fd.append('status', String(this.status()));
 
     if (roleKey === 'villager') {
-      fd.append('firstName', this.firstName().trim());
-      fd.append('lastName', this.lastName().trim());
-      fd.append('fatherHusbandName', this.fatherHusbandName().trim());
-      fd.append('gender', this.gender());
-      fd.append('category', this.category().trim() || 'General');
-      fd.append('aadharNumber', this.aadharNumber().trim());
-      if (this.khasraNumber().trim()) fd.append('khasraNumber', this.khasraNumber().trim());
-      if (this.address().trim()) fd.append('address', this.address().trim());
-      fd.append('stateId', this.stateId());
-      fd.append('districtId', this.districtId());
-      fd.append('subDistrictId', this.subDistrictId());
-      fd.append('blockId', this.blockId());
-      if (this.gramPanchayatId()) fd.append('gramPanchayatId', this.gramPanchayatId());
-      fd.append('villageId', this.villageId());
+      payload['firstName'] = this.firstName().trim();
+      payload['lastName'] = this.lastName().trim();
+      payload['fatherHusbandName'] = this.fatherHusbandName().trim();
+      payload['gender'] = this.gender();
+      payload['category'] = this.category().trim() || 'General';
+      payload['aadharNumber'] = this.aadharNumber().trim();
+      if (this.khasraNumber().trim()) payload['khasraNumber'] = this.khasraNumber().trim();
+      if (this.address().trim()) payload['address'] = this.address().trim();
+      payload['stateId'] = this.stateId();
+      payload['districtId'] = this.districtId();
+      payload['subDistrictId'] = this.subDistrictId();
+      payload['blockId'] = this.blockId();
+      if (this.gramPanchayatId()) payload['gramPanchayatId'] = this.gramPanchayatId();
+      payload['villageId'] = this.villageId();
     } else {
-      fd.append('fullName', this.fullName().trim());
-      if (this.organization().trim()) fd.append('organization', this.organization().trim());
-      if (this.designation().trim()) fd.append('designation', this.designation().trim());
-      if (this.address().trim()) fd.append('address', this.address().trim());
-      if (this.stateId()) fd.append('stateId', this.stateId());
-      if (this.districtId()) fd.append('districtId', this.districtId());
-      if (this.subDistrictId()) fd.append('subDistrictId', this.subDistrictId());
-      if (this.blockId()) fd.append('blockId', this.blockId());
-      if (this.gramPanchayatId()) fd.append('gramPanchayatId', this.gramPanchayatId());
+      payload['fullName'] = this.fullName().trim();
+      if (this.organization().trim()) payload['organization'] = this.organization().trim();
+      if (this.designation().trim()) payload['designation'] = this.designation().trim();
+      if (this.address().trim()) payload['address'] = this.address().trim();
+      if (this.stateId()) payload['stateId'] = this.stateId();
+      if (this.districtId()) payload['districtId'] = this.districtId();
+      if (this.subDistrictId()) payload['subDistrictId'] = this.subDistrictId();
+      if (this.blockId()) payload['blockId'] = this.blockId();
+      if (this.gramPanchayatId()) payload['gramPanchayatId'] = this.gramPanchayatId();
       if (roleKey === 'spoc') {
-        fd.append('spocType', this.spocType());
-        fd.append('villageIds', JSON.stringify(this.villageIds()));
+        payload['spocType'] = this.spocType();
+        payload['villageIds'] = [...this.villageIds()];
       }
-    }
-
-    if (this.photographFile()) {
-      fd.append('photograph', this.photographFile()!);
-    } else if (this.removePhotograph()) {
-      fd.append('removePhotograph', 'true');
     }
 
     const editing = this.editingUser();
     this.isSubmitting.set(true);
 
-    const req$ = editing
-      ? this.userService.updateUser(editing.id, fd)
-      : this.userService.createUser(fd);
+    const submitPayload = (body: Record<string, any>) => {
+      const req$ = editing
+        ? this.userService.updateUser(editing.id, body)
+        : this.userService.createUser(body);
 
-    req$.subscribe({
+      req$.subscribe({
       next: (res: any) => {
         this.isSubmitting.set(false);
         if (res?.body?.success) {
@@ -561,6 +558,30 @@ export class UserList implements OnInit {
         this.notification.error(msg);
       },
     });
+    };
+
+    if (this.photoPreviewUrl()) {
+      payload['photograph'] = this.photoPreviewUrl();
+      submitPayload(payload);
+      return;
+    }
+    const photoFile = this.photographFile();
+    if (photoFile) {
+      void fileToBase64(photoFile)
+        .then((b64) => {
+          payload['photograph'] = b64;
+          submitPayload(payload);
+        })
+        .catch(() => {
+          this.isSubmitting.set(false);
+          this.formError.set('Unable to read selected photograph');
+        });
+      return;
+    }
+    if (this.removePhotograph()) {
+      payload['removePhotograph'] = true;
+    }
+    submitPayload(payload);
   }
 
   async deleteUser(user: AnyUserRecord): Promise<void> {

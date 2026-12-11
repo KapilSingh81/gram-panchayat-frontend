@@ -53,6 +53,7 @@ export interface SpocCreatePayload {
   blockId: string;
   gramPanchayatId?: string;
   villageIds: string[];
+  photograph?: string | null;
   status: boolean;
 }
 
@@ -70,6 +71,8 @@ export interface SpocUpdatePayload {
   blockId: string;
   gramPanchayatId?: string;
   villageIds: string[];
+  photograph?: string | null;
+  removePhotograph?: boolean;
   status: boolean;
 }
 
@@ -118,14 +121,14 @@ export class SpocMasterService {
   }
 
   createSpoc(
-    payload: SpocCreatePayload | FormData,
+    payload: SpocCreatePayload,
   ): Observable<HttpResponse<SpocApiResponse<SpocRecord>> | any> {
     return this.apiService.post(API_CONSTANT.spocCreate, payload);
   }
 
   updateSpoc(
     id: string,
-    payload: SpocUpdatePayload | FormData,
+    payload: SpocUpdatePayload,
   ): Observable<HttpResponse<SpocApiResponse<SpocRecord>> | any> {
     return this.apiService.put(`${API_CONSTANT.spocUpdate}/${id}`, payload);
   }

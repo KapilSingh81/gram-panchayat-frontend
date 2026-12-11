@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { enviornment } from '../../../../enviornment/enviornment';
 import { API_CONSTANT } from '../../shared/constant/api.constant';
 import { HttpService } from '../../shared/services/http.services.ts/http.services';
+import { resolveMediaUrl } from '../../shared/utils/file-base64.util';
 
 export type CropCategory =
   | 'GRAINS'
@@ -304,11 +305,7 @@ export const QUALITY_GRADE_OPTIONS: Array<{ value: QualityGrade; label: string }
 const BACKEND_ORIGIN = enviornment.baseUrl.replace(/\/api\/?$/, '');
 
 export function resolveCropImageUrl(path?: string | null): string {
-  if (!path) return '';
-  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
-    return path;
-  }
-  return `${BACKEND_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
+  return resolveMediaUrl(path, BACKEND_ORIGIN);
 }
 
 export function getUnitDisplayLabel(unit?: string | null): string {
@@ -421,12 +418,12 @@ export class VillagerPortalService {
     return this.http.get(`${API_CONSTANT.villagerProducts}/${id}`);
   }
 
-  createProduct(formData: FormData): Observable<any> {
-    return this.http.post(API_CONSTANT.villagerProducts, formData);
+  createProduct(payload: Record<string, any>): Observable<any> {
+    return this.http.post(API_CONSTANT.villagerProducts, payload);
   }
 
-  updateProduct(id: string, formData: FormData): Observable<any> {
-    return this.http.put(`${API_CONSTANT.villagerProducts}/${id}`, formData);
+  updateProduct(id: string, payload: Record<string, any>): Observable<any> {
+    return this.http.put(`${API_CONSTANT.villagerProducts}/${id}`, payload);
   }
 
   updateStock(

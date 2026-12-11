@@ -73,8 +73,8 @@ export interface VillagerFormPayload {
   gramPanchayatId?: string;
   villageId: string;
   documentType?: string;
-  photograph?: File | null;
-  documentFile?: File | null;
+  photograph?: string | null;
+  documentFile?: string | null;
   password?: string;
   status: boolean;
 }
@@ -124,16 +124,16 @@ export class VillagerMasterService {
   }
 
   createVillager(
-    formData: FormData,
+    payload: VillagerFormPayload | Record<string, any>,
   ): Observable<HttpResponse<VillagerApiResponse<VillagerRecord>> | any> {
-    return this.apiService.post(API_CONSTANT.villagerCreate, formData);
+    return this.apiService.post(API_CONSTANT.villagerCreate, payload);
   }
 
   updateVillager(
     id: string,
-    formData: FormData,
+    payload: Partial<VillagerFormPayload> | Record<string, any>,
   ): Observable<HttpResponse<VillagerApiResponse<VillagerRecord>> | any> {
-    return this.apiService.put(`${API_CONSTANT.villagerUpdate}/${id}`, formData);
+    return this.apiService.put(`${API_CONSTANT.villagerUpdate}/${id}`, payload);
   }
 
   deleteVillager(id: string): Observable<HttpResponse<VillagerApiResponse<unknown>> | any> {

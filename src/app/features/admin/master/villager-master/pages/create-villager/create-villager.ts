@@ -14,7 +14,9 @@ import {
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
 import { resolveProfileImageUrl } from '../../../../../shared/services/auth-service/auth-service';
+import { fileToBase64 } from '../../../../../shared/utils/file-base64.util';
 import {
+  VillagerFormPayload,
   VillagerGender,
   VillagerIdFormat,
   VillagerMasterService,
@@ -114,6 +116,7 @@ export class CreateVillager implements OnInit {
   protected readonly documentType = signal<string>('');
   protected readonly photographFile = signal<File | null>(null);
   protected readonly documentFile = signal<File | null>(null);
+  protected readonly documentBase64 = signal<string>('');
   protected readonly existingPhotograph = signal<string | null>(null);
   protected readonly existingDocumentFile = signal<string | null>(null);
   protected readonly photoPreviewUrl = signal<string>('');
@@ -379,6 +382,7 @@ export class CreateVillager implements OnInit {
     this.photographFile.set(null);
     this.photoPreviewUrl.set('');
     this.documentFile.set(null);
+    this.documentBase64.set('');
     this.password.set('');
     this.status.set(record.status ?? true);
 
@@ -484,6 +488,13 @@ export class CreateVillager implements OnInit {
     const file = input.files && input.files.length > 0 ? input.files[0] : null;
     this.documentFile.set(file);
     this.formError.set(null);
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => this.documentBase64.set(String(reader.result || ''));
+      reader.readAsDataURL(file);
+    } else {
+      this.documentBase64.set('');
+    }
   }
 
   onSubmit(event: Event): void {
@@ -496,21 +507,44 @@ export class CreateVillager implements OnInit {
       return;
     }
 
-    const formData = this.buildFormData();
+    const payload = this.buildPayload();
     this.isSubmitting.set(true);
     const id = this.editingVillagerId();
 
-    if (id) {
-      this.villagerService.updateVillager(id, formData).subscribe({
-        next: (res) => this.handleResponse(res, 'Villager updated successfully.'),
-        error: (err) => this.handleError(err, 'Failed to update villager.'),
-      });
-    } else {
-      this.villagerService.createVillager(formData).subscribe({
-        next: (res) => this.handleResponse(res, 'Villager registered successfully.'),
-        error: (err) => this.handleError(err, 'Failed to register villager.'),
-      });
+    const submitPayload = (body: VillagerFormPayload) => {
+      if (id) {
+        this.villagerService.updateVillager(id, body).subscribe({
+          next: (res) => this.handleResponse(res, 'Villager updated successfully.'),
+          error: (err) => this.handleError(err, 'Failed to update villager.'),
+        });
+      } else {
+        this.villagerService.createVillager(body).subscribe({
+          next: (res) => this.handleResponse(res, 'Villager registered successfully.'),
+          error: (err) => this.handleError(err, 'Failed to register villager.'),
+        });
+      }
+    };
+
+    const needsPhotoRead = Boolean(this.photographFile() && !this.photoPreviewUrl());
+    const needsDocRead = Boolean(this.documentFile() && !this.documentBase64());
+    if (needsPhotoRead || needsDocRead) {
+      void Promise.all([
+        needsPhotoRead ? fileToBase64(this.photographFile()!) : Promise.resolve(this.photoPreviewUrl()),
+        needsDocRead ? fileToBase64(this.documentFile()!) : Promise.resolve(this.documentBase64()),
+      ])
+        .then(([photoB64, docB64]) => {
+          if (photoB64) payload.photograph = photoB64;
+          if (docB64) payload.documentFile = docB64;
+          submitPayload(payload);
+        })
+        .catch(() => {
+          this.isSubmitting.set(false);
+          this.formError.set('Failed to read selected file.');
+        });
+      return;
     }
+
+    submitPayload(payload);
   }
 
   private validateForm(): string | null {
@@ -558,67 +592,65 @@ export class CreateVillager implements OnInit {
     return null;
   }
 
-  // Build strict Villager-only FormData payload
-  buildFormData(): FormData {
-    const fd = new FormData();
+  // Build strict Villager-only JSON payload with Base64 files
+  buildPayload(): VillagerFormPayload {
+    const payload: VillagerFormPayload = {
+      villagerIdFormat: this.villagerIdFormat(),
+      firstName: this.firstName().trim(),
+      lastName: this.lastName().trim(),
+      fatherHusbandName: this.fatherHusbandName().trim(),
+      gender: this.gender() as VillagerGender,
+      category: this.category().trim(),
+      aadharNumber: this.aadharNumber().trim(),
+      phoneNumber: this.phoneNumber().trim(),
+      stateId: this.stateId(),
+      districtId: this.districtId(),
+      blockId: this.blockId(),
+      villageId: this.villageId(),
+      status: this.status(),
+    };
 
-    fd.append('villagerIdFormat', this.villagerIdFormat());
     if (this.villagerIdFormat() === 'MANUAL' && this.villagerCode().trim()) {
-      fd.append('villagerCode', this.villagerCode().trim());
+      payload.villagerCode = this.villagerCode().trim();
     }
-
-    fd.append('firstName', this.firstName().trim());
-    fd.append('lastName', this.lastName().trim());
-    fd.append('fatherHusbandName', this.fatherHusbandName().trim());
-    fd.append('gender', this.gender());
-    fd.append('category', this.category().trim());
-    fd.append('aadharNumber', this.aadharNumber().trim());
-    fd.append('phoneNumber', this.phoneNumber().trim());
 
     if (this.dateOfBirth().trim()) {
-      fd.append('dateOfBirth', this.dateOfBirth().trim());
+      payload.dateOfBirth = this.dateOfBirth().trim();
     } else if (this.age().trim()) {
-      fd.append('age', this.age().trim());
+      payload.age = Number(this.age().trim());
     }
 
-    if (this.religion().trim()) fd.append('religion', this.religion().trim());
-    if (this.caste().trim()) fd.append('caste', this.caste().trim());
-    if (this.voterId().trim()) fd.append('voterId', this.voterId().trim());
-    if (this.email().trim()) fd.append('email', this.email().trim());
-    if (this.address().trim()) fd.append('address', this.address().trim());
-    if (this.khasraNumber().trim()) fd.append('khasraNumber', this.khasraNumber().trim());
+    if (this.religion().trim()) payload.religion = this.religion().trim();
+    if (this.caste().trim()) payload.caste = this.caste().trim();
+    if (this.voterId().trim()) payload.voterId = this.voterId().trim();
+    if (this.email().trim()) payload.email = this.email().trim();
+    if (this.address().trim()) payload.address = this.address().trim();
+    if (this.khasraNumber().trim()) payload.khasraNumber = this.khasraNumber().trim();
 
-    fd.append('stateId', this.stateId());
-    fd.append('districtId', this.districtId());
     if (this.subDistrictId()) {
-      fd.append('subDistrictId', this.subDistrictId());
+      payload.subDistrictId = this.subDistrictId();
     }
-    fd.append('blockId', this.blockId());
     if (this.gramPanchayatId()) {
-      fd.append('gramPanchayatId', this.gramPanchayatId());
+      payload.gramPanchayatId = this.gramPanchayatId();
     }
-    fd.append('villageId', this.villageId());
 
     if (this.documentType().trim()) {
-      fd.append('documentType', this.documentType().trim());
+      payload.documentType = this.documentType().trim();
     }
 
-    const photo = this.photographFile();
-    if (photo) {
-      fd.append('photograph', photo);
+    if (this.photoPreviewUrl()) {
+      payload.photograph = this.photoPreviewUrl();
     }
 
-    const doc = this.documentFile();
-    if (doc) {
-      fd.append('documentFile', doc);
+    if (this.documentBase64()) {
+      payload.documentFile = this.documentBase64();
     }
 
     if (this.password()) {
-      fd.append('password', this.password());
+      payload.password = this.password();
     }
 
-    fd.append('status', String(this.status()));
-    return fd;
+    return payload;
   }
 
   private handleResponse(res: any, successMsg: string): void {

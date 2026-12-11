@@ -45,7 +45,7 @@ describe('CreateVillager', () => {
     fixture.detectChanges();
   });
 
-  it('should build strict Villager FormData payload without SPOC/Stakeholder fields', () => {
+  it('should build strict Villager JSON payload without SPOC/Stakeholder fields', () => {
     expect(component).toBeTruthy();
 
     component['villagerIdFormat'].set('AUTO');
@@ -62,13 +62,13 @@ describe('CreateVillager', () => {
     component['gramPanchayatId'].set('gp-1');
     component['villageId'].set('v-1');
 
-    const fd = component.buildFormData();
-    expect(fd.get('villagerIdFormat')).toBe('AUTO');
-    expect(fd.get('villagerCode')).toBeNull();
-    expect(fd.get('firstName')).toBe('Kamlesh');
-    expect(fd.get('organization')).toBeNull();
-    expect(fd.get('spocType')).toBeNull();
-    expect(fd.get('villageIds')).toBeNull();
+    const payload: Record<string, any> = component.buildPayload();
+    expect(payload['villagerIdFormat']).toBe('AUTO');
+    expect(payload['villagerCode']).toBeUndefined();
+    expect(payload['firstName']).toBe('Kamlesh');
+    expect(payload['organization']).toBeUndefined();
+    expect(payload['spocType']).toBeUndefined();
+    expect(payload['villageIds']).toBeUndefined();
   });
 
   it('should pre-select all 6 location dropdowns when editing villager', () => {

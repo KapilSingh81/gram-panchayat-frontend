@@ -64,12 +64,12 @@ export class UserMasterService {
     return this.apiService.get(API_CONSTANT.userList, { params });
   }
 
-  createUser(formData: FormData): Observable<any> {
-    return this.apiService.post(API_CONSTANT.userCreate, formData);
+  createUser(payload: Record<string, any>): Observable<any> {
+    return this.apiService.post(API_CONSTANT.userCreate, payload);
   }
 
-  updateUser(id: string, formData: FormData): Observable<any> {
-    return this.apiService.put(`${API_CONSTANT.userUpdate}/${id}`, formData);
+  updateUser(id: string, payload: Record<string, any>): Observable<any> {
+    return this.apiService.put(`${API_CONSTANT.userUpdate}/${id}`, payload);
   }
 
   deleteUser(id: string): Observable<any> {

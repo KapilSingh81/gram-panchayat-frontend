@@ -20,20 +20,12 @@ import { CookieService } from 'ngx-cookie-service';
 import { NotificationService } from '../notification-service/notificaiton';
 import { API_CONSTANT } from '../../constant/api.constant';
 import { enviornment } from '../../../../../enviornment/enviornment';
+import { resolveMediaUrl } from '../../utils/file-base64.util';
 
 const BACKEND_ORIGIN = enviornment.baseUrl.replace(/\/api\/?$/, '');
 
 export function resolveProfileImageUrl(path?: string | null): string {
-  if (!path) return '';
-  if (
-    path.startsWith('http://') ||
-    path.startsWith('https://') ||
-    path.startsWith('data:') ||
-    path.startsWith('blob:')
-  ) {
-    return path;
-  }
-  return `${BACKEND_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
+  return resolveMediaUrl(path, BACKEND_ORIGIN);
 }
 
 export interface SessionUserRole {
@@ -136,8 +128,8 @@ export class AuthService {
     return this.apiService.get(API_CONSTANT.userProfile);
   }
 
-  updateMyProfile(formData: FormData): Observable<any> {
-    return this.apiService.put(API_CONSTANT.userProfile, formData);
+  updateMyProfile(payload: Record<string, any>): Observable<any> {
+    return this.apiService.put(API_CONSTANT.userProfile, payload);
   }
 
   private isLoggingOut = false;

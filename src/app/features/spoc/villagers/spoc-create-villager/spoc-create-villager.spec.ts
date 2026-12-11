@@ -47,7 +47,7 @@ describe('SpocCreateVillager', () => {
     fixture.detectChanges();
   });
 
-  it('should auto-select single assigned village and create villager FormData', () => {
+  it('should auto-select single assigned village and create villager JSON payload', () => {
     expect(component).toBeTruthy();
     expect(component['villageId']()).toBe('v-1');
 
@@ -61,9 +61,10 @@ describe('SpocCreateVillager', () => {
 
     component.onSubmit(new Event('submit'));
     expect(villagerServiceSpy.createVillager).toHaveBeenCalled();
-    const fd: FormData = villagerServiceSpy.createVillager.mock.calls[0][0];
-    expect(fd.get('villageId')).toBe('v-1');
-    expect(fd.get('firstName')).toBe('Sita');
+    const payload = villagerServiceSpy.createVillager.mock.calls[0][0] as Record<string, any>;
+    expect(payload instanceof FormData).toBe(false);
+    expect(payload['villageId']).toBe('v-1');
+    expect(payload['firstName']).toBe('Sita');
   });
 
   it('should allow unchanged masked aadhar and phone when editing villager', () => {

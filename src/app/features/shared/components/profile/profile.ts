@@ -16,6 +16,7 @@ import {
   SessionUser,
 } from '../../services/auth-service/auth-service';
 import { NotificationService } from '../../services/notification-service/notificaiton';
+import { fileToBase64 } from '../../utils/file-base64.util';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[0-9]{10}$/;
@@ -444,50 +445,47 @@ export class UserProfile implements OnInit {
       }
     }
 
-    const fd = new FormData();
-    fd.append('phoneNumber', phone);
-    fd.append('email', emailVal);
-    fd.append('username', this.username().trim());
+    const payload: Record<string, any> = {
+      phoneNumber: phone,
+      email: emailVal,
+      username: this.username().trim(),
+    };
 
     if (this.isVillager()) {
-      fd.append('firstName', this.firstName().trim());
-      fd.append('lastName', this.lastName().trim());
-      fd.append('fatherHusbandName', this.fatherHusbandName().trim());
-      fd.append('gender', this.gender());
-      if (this.dateOfBirth().trim()) fd.append('dateOfBirth', this.dateOfBirth().trim());
-      if (this.religion().trim()) fd.append('religion', this.religion().trim());
-      if (this.category().trim()) fd.append('category', this.category().trim());
-      if (this.caste().trim()) fd.append('caste', this.caste().trim());
-      if (this.voterId().trim()) fd.append('voterId', this.voterId().trim());
-      if (this.khasraNumber().trim()) fd.append('khasraNumber', this.khasraNumber().trim());
-      fd.append('address', this.address().trim());
+      payload['firstName'] = this.firstName().trim();
+      payload['lastName'] = this.lastName().trim();
+      payload['fatherHusbandName'] = this.fatherHusbandName().trim();
+      payload['gender'] = this.gender();
+      if (this.dateOfBirth().trim()) payload['dateOfBirth'] = this.dateOfBirth().trim();
+      if (this.religion().trim()) payload['religion'] = this.religion().trim();
+      if (this.category().trim()) payload['category'] = this.category().trim();
+      if (this.caste().trim()) payload['caste'] = this.caste().trim();
+      if (this.voterId().trim()) payload['voterId'] = this.voterId().trim();
+      if (this.khasraNumber().trim()) payload['khasraNumber'] = this.khasraNumber().trim();
+      payload['address'] = this.address().trim();
     } else {
-      fd.append('fullName', this.fullName().trim());
+      payload['fullName'] = this.fullName().trim();
       if (this.organization().trim() || this.isStakeholder()) {
-        fd.append('organization', this.organization().trim());
+        payload['organization'] = this.organization().trim();
       }
       if (this.designation().trim() || this.isStakeholder()) {
-        fd.append('designation', this.designation().trim());
+        payload['designation'] = this.designation().trim();
       }
       if (!this.isSpoc() && !this.isStakeholder()) {
-        fd.append('address', this.address().trim());
+        payload['address'] = this.address().trim();
       }
-    }
-
-    if (this.photoFile()) {
-      fd.append('photograph', this.photoFile()!);
-    } else if (this.removePhotoFlag()) {
-      fd.append('removePhotograph', 'true');
     }
 
     if (nextPwd) {
-      if (this.currentPassword()) fd.append('currentPassword', this.currentPassword());
-      fd.append('newPassword', nextPwd);
-      fd.append('confirmPassword', confirmPwd);
+      if (this.currentPassword()) payload['currentPassword'] = this.currentPassword();
+      payload['newPassword'] = nextPwd;
+      payload['confirmPassword'] = confirmPwd;
     }
 
     this.isSubmitting.set(true);
-    this.authService.updateMyProfile(fd).subscribe({
+
+    const submitProfile = (body: Record<string, any>) => {
+      this.authService.updateMyProfile(body).subscribe({
       next: (res: any) => {
         this.isSubmitting.set(false);
         if (res?.body?.success && res.body.data) {
@@ -510,5 +508,29 @@ export class UserProfile implements OnInit {
         this.notification.error(msg);
       },
     });
+    };
+
+    if (this.photoPreviewUrl()) {
+      payload['photograph'] = this.photoPreviewUrl();
+      submitProfile(payload);
+      return;
+    }
+    const photoFile = this.photoFile();
+    if (photoFile) {
+      void fileToBase64(photoFile)
+        .then((b64) => {
+          payload['photograph'] = b64;
+          submitProfile(payload);
+        })
+        .catch(() => {
+          this.isSubmitting.set(false);
+          this.formError.set('Unable to read selected photograph');
+        });
+      return;
+    }
+    if (this.removePhotoFlag()) {
+      payload['removePhotograph'] = true;
+    }
+    submitProfile(payload);
   }
 }

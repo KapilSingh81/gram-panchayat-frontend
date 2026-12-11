@@ -14,6 +14,7 @@ import {
 } from '../../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../../shared/services/notification-service/notificaiton';
 import { resolveProfileImageUrl } from '../../../../../shared/services/auth-service/auth-service';
+import { fileToBase64 } from '../../../../../shared/utils/file-base64.util';
 import {
   SpocCreatePayload,
   SpocMasterService,
@@ -475,41 +476,42 @@ export class CreateSpoc implements OnInit {
 
     this.isSubmitting.set(true);
     const id = this.editingSpocId();
-    const hasPhotoChange = Boolean(this.photographFile() || this.removePhotograph());
 
-    if (id) {
-      const payload = this.buildUpdatePayload();
-      const body = hasPhotoChange ? this.toFormData(payload) : payload;
-      this.spocService.updateSpoc(id, body).subscribe({
-        next: (res) => this.handleResponse(res, 'SPOC updated successfully.'),
-        error: (err) => this.handleError(err, 'Failed to update SPOC.'),
-      });
-    } else {
-      const payload = this.buildCreatePayload();
-      const body = hasPhotoChange ? this.toFormData(payload) : payload;
-      this.spocService.createSpoc(body).subscribe({
-        next: (res) => this.handleResponse(res, 'SPOC created successfully.'),
-        error: (err) => this.handleError(err, 'Failed to create SPOC.'),
-      });
-    }
-  }
-
-  private toFormData(payload: SpocCreatePayload | SpocUpdatePayload): FormData {
-    const fd = new FormData();
-    Object.entries(payload).forEach(([key, val]) => {
-      if (val === undefined || val === null) return;
-      if (Array.isArray(val)) {
-        fd.append(key, JSON.stringify(val));
+    const sendPayload = (photoFields: { photograph?: string; removePhotograph?: boolean }) => {
+      if (id) {
+        const payload: SpocUpdatePayload = { ...this.buildUpdatePayload(), ...photoFields };
+        this.spocService.updateSpoc(id, payload).subscribe({
+          next: (res) => this.handleResponse(res, 'SPOC updated successfully.'),
+          error: (err) => this.handleError(err, 'Failed to update SPOC.'),
+        });
       } else {
-        fd.append(key, String(val));
+        const payload: SpocCreatePayload = { ...this.buildCreatePayload(), ...photoFields };
+        this.spocService.createSpoc(payload).subscribe({
+          next: (res) => this.handleResponse(res, 'SPOC created successfully.'),
+          error: (err) => this.handleError(err, 'Failed to create SPOC.'),
+        });
       }
-    });
-    if (this.photographFile()) {
-      fd.append('photograph', this.photographFile()!);
-    } else if (this.removePhotograph()) {
-      fd.append('removePhotograph', 'true');
+    };
+
+    if (this.photoPreviewUrl()) {
+      sendPayload({ photograph: this.photoPreviewUrl() });
+      return;
     }
-    return fd;
+    const photoFile = this.photographFile();
+    if (photoFile) {
+      void fileToBase64(photoFile)
+        .then((b64) => sendPayload({ photograph: b64 }))
+        .catch(() => {
+          this.isSubmitting.set(false);
+          this.formError.set('Failed to read selected photograph.');
+        });
+      return;
+    }
+    if (this.removePhotograph()) {
+      sendPayload({ removePhotograph: true });
+      return;
+    }
+    sendPayload({});
   }
 
   private validateForm(): string | null {

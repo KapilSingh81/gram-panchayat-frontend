@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
 import { AuthService } from '../../shared/services/auth-service/auth-service';
 import { NotificationService } from '../../shared/services/notification-service/notificaiton';
+import { fileToBase64 } from '../../shared/utils/file-base64.util';
 import {
   BrowserSpeechRecognition,
   buildLocalizedSummaryLines,
@@ -861,16 +862,21 @@ export class VillagerProducts implements OnInit, OnDestroy {
     const currentTotal = this.existingImages().length + this.newImageFiles().length;
     const remainingSlots = Math.max(0, 5 - currentTotal);
     const chosen = Array.from(input.files).slice(0, remainingSlots);
+    input.value = '';
 
     if (chosen.length === 0) {
       this.notification.warning('Maximum 5 crop photos allowed per listing');
       return;
     }
 
-    const previews = chosen.map((file) => URL.createObjectURL(file));
-    this.newImageFiles.update((prev) => [...prev, ...chosen]);
-    this.newImagePreviews.update((prev) => [...prev, ...previews]);
-    input.value = '';
+    void Promise.all(chosen.map((file) => fileToBase64(file)))
+      .then((base64List) => {
+        this.newImageFiles.update((prev) => [...prev, ...chosen]);
+        this.newImagePreviews.update((prev) => [...prev, ...base64List]);
+      })
+      .catch(() => {
+        this.notification.error('Failed to read selected crop image(s)');
+      });
   }
 
   removeExistingImage(index: number): void {
@@ -878,14 +884,11 @@ export class VillagerProducts implements OnInit, OnDestroy {
   }
 
   removeNewImage(index: number): void {
-    const previews = this.newImagePreviews();
-    if (previews[index]) URL.revokeObjectURL(previews[index]);
     this.newImagePreviews.update((prev) => prev.filter((_, i) => i !== index));
     this.newImageFiles.update((prev) => prev.filter((_, i) => i !== index));
   }
 
   private clearNewImagePreviews(): void {
-    this.newImagePreviews().forEach((url) => URL.revokeObjectURL(url));
     this.newImagePreviews.set([]);
     this.newImageFiles.set([]);
   }
@@ -943,55 +946,77 @@ export class VillagerProducts implements OnInit, OnDestroy {
       });
     }
 
-    const formData = new FormData();
-    formData.append('cropName', name);
-    formData.append('cropCategory', this.cropCategory());
-    formData.append('variety', this.variety().trim());
-    formData.append('description', this.description().trim());
-    formData.append('qualityGrade', this.qualityGrade());
-    formData.append('isOrganic', String(this.isOrganic()));
-    if (this.harvestDate()) formData.append('harvestDate', this.harvestDate());
-    if (this.shelfLifeDays().trim()) formData.append('shelfLifeDays', this.shelfLifeDays().trim());
-    if (this.minOrderNote().trim()) formData.append('minOrderNote', this.minOrderNote().trim());
-    formData.append('stockQuantity', String(qty));
-    formData.append('stockUnit', this.stockUnit());
-    formData.append('isActive', String(this.isActive()));
-    formData.append('priceTiers', JSON.stringify(parsedTiers));
+    const payload: Record<string, any> = {
+      cropName: name,
+      cropCategory: this.cropCategory(),
+      variety: this.variety().trim(),
+      description: this.description().trim(),
+      qualityGrade: this.qualityGrade(),
+      isOrganic: this.isOrganic(),
+      stockQuantity: qty,
+      stockUnit: this.stockUnit(),
+      isActive: this.isActive(),
+      priceTiers: parsedTiers,
+    };
+    if (this.harvestDate()) payload['harvestDate'] = this.harvestDate();
+    if (this.shelfLifeDays().trim()) payload['shelfLifeDays'] = this.shelfLifeDays().trim();
+    if (this.minOrderNote().trim()) payload['minOrderNote'] = this.minOrderNote().trim();
     if (this.isAdminUser() && this.villagerIdForAdmin().trim()) {
-      formData.append('villagerId', this.villagerIdForAdmin().trim());
+      payload['villagerId'] = this.villagerIdForAdmin().trim();
     }
 
     if (this.editingProduct()) {
-      formData.append('existingImages', JSON.stringify(this.existingImages()));
-    }
-    for (const file of this.newImageFiles()) {
-      formData.append('images', file);
+      payload['existingImages'] = [...this.existingImages()];
     }
 
     this.isSubmitting.set(true);
     const editing = this.editingProduct();
-    const request$ = editing
-      ? this.portalService.updateProduct(editing.id, formData)
-      : this.portalService.createProduct(formData);
 
-    request$.subscribe({
-      next: (res: any) => {
-        this.isSubmitting.set(false);
-        if (res?.body?.success) {
-          this.notification.success(
-            res.body.message || (editing ? 'Crop updated successfully' : 'Crop added successfully'),
-          );
-          this.closeFormModal();
-          this.loadProducts();
-        } else {
-          this.formError.set(res?.error?.message || res?.body?.message || 'Unable to save crop');
-        }
-      },
-      error: (err) => {
-        this.isSubmitting.set(false);
-        this.formError.set(err?.error?.message || 'Server error while saving crop');
-      },
-    });
+    const submitProduct = (body: Record<string, any>) => {
+      const request$ = editing
+        ? this.portalService.updateProduct(editing.id, body)
+        : this.portalService.createProduct(body);
+
+      request$.subscribe({
+        next: (res: any) => {
+          this.isSubmitting.set(false);
+          if (res?.body?.success) {
+            this.notification.success(
+              res.body.message || (editing ? 'Crop updated successfully' : 'Crop added successfully'),
+            );
+            this.closeFormModal();
+            this.loadProducts();
+          } else {
+            this.formError.set(res?.error?.message || res?.body?.message || 'Unable to save crop');
+          }
+        },
+        error: (err) => {
+          this.isSubmitting.set(false);
+          this.formError.set(err?.error?.message || 'Server error while saving crop');
+        },
+      });
+    };
+
+    if (
+      this.newImageFiles().length > 0 &&
+      this.newImagePreviews().length !== this.newImageFiles().length
+    ) {
+      void Promise.all(this.newImageFiles().map((file) => fileToBase64(file)))
+        .then((base64List) => {
+          payload['images'] = base64List;
+          submitProduct(payload);
+        })
+        .catch(() => {
+          this.isSubmitting.set(false);
+          this.formError.set('Failed to read selected crop image(s)');
+        });
+      return;
+    }
+
+    if (this.newImagePreviews().length > 0) {
+      payload['images'] = [...this.newImagePreviews()];
+    }
+    submitProduct(payload);
   }
 
   openQuickStockModal(product: CropProduct): void {

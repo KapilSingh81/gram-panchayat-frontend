@@ -89,14 +89,15 @@ describe('UserProfile', () => {
       currentUserName: () => userObj.fullName,
       currentUserRole: () => roleName,
       getMyProfile: vi.fn(() => of({ body: { success: true, data: userObj } })),
-      updateMyProfile: vi.fn((fd: FormData) =>
+      updateMyProfile: vi.fn((payload: Record<string, any>) =>
         of({
           body: {
             success: true,
             message: 'Profile updated successfully',
             data: {
               ...userObj,
-              fullName: fd.get('fullName') || `${fd.get('firstName')} ${fd.get('lastName')}`,
+              fullName:
+                payload['fullName'] || `${payload['firstName']} ${payload['lastName']}`,
               photograph: '/uploads/profiles/avatar.png',
             },
           },
@@ -125,17 +126,18 @@ describe('UserProfile', () => {
     fixture.detectChanges();
   };
 
-  it('should allow Admin to update profile and profile image', async () => {
+  it('should allow Admin to update profile and profile image as Base64', async () => {
     await setupForRole('Admin', { organization: 'GP HQ', designation: 'Administrator' });
     (component as any).fullName.set('Updated Admin');
-    const file = new File(['img'], 'avatar.png', { type: 'image/png' });
-    (component as any).photoFile.set(file);
+    const b64Photo = 'data:image/png;base64,iVBORw0KGgo=';
+    (component as any).photoPreviewUrl.set(b64Photo);
 
     component.saveProfile(new Event('submit'));
     expect(authSpy.updateMyProfile).toHaveBeenCalled();
-    const sentFd = authSpy.updateMyProfile.mock.calls[0][0] as FormData;
-    expect(sentFd.get('fullName')).toBe('Updated Admin');
-    expect(sentFd.get('photograph')).toBe(file);
+    const sentPayload = authSpy.updateMyProfile.mock.calls[0][0] as Record<string, any>;
+    expect(sentPayload instanceof FormData).toBe(false);
+    expect(sentPayload['fullName']).toBe('Updated Admin');
+    expect(sentPayload['photograph']).toBe(b64Photo);
     expect(authSpy.updateStoredUser).toHaveBeenCalled();
   });
 
@@ -163,10 +165,10 @@ describe('UserProfile', () => {
     component.saveProfile(new Event('submit'));
 
     expect(authSpy.updateMyProfile).toHaveBeenCalled();
-    const sentFd = authSpy.updateMyProfile.mock.calls[0][0] as FormData;
-    expect(sentFd.get('firstName')).toBe('Ramesh');
-    expect(sentFd.get('lastName')).toBe('Sharma');
-    expect(sentFd.get('khasraNumber')).toBe('142/2');
+    const sentPayload = authSpy.updateMyProfile.mock.calls[0][0] as Record<string, any>;
+    expect(sentPayload['firstName']).toBe('Ramesh');
+    expect(sentPayload['lastName']).toBe('Sharma');
+    expect(sentPayload['khasraNumber']).toBe('142/2');
   });
 
   it('should list, filter, and add Villager family members with In Village / Out of Village status', async () => {

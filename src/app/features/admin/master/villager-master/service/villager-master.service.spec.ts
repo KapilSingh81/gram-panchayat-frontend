@@ -35,16 +35,19 @@ describe('VillagerMasterService', () => {
     req.flush({ success: true, data: [] });
   });
 
-  it('should post FormData to user/villager/create', () => {
-    const fd = new FormData();
-    fd.append('firstName', 'Kamlesh');
-    fd.append('lastName', 'Rawat');
+  it('should post JSON payload with Base64 image to user/villager/create', () => {
+    const payload = {
+      firstName: 'Kamlesh',
+      lastName: 'Rawat',
+      photograph: 'data:image/png;base64,iVBORw0KGgo=',
+    };
 
-    service.createVillager(fd).subscribe();
+    service.createVillager(payload).subscribe();
 
     const req = httpMock.expectOne((r) => r.url.endsWith('user/villager/create'));
     expect(req.request.method).toBe('POST');
-    expect(req.request.body instanceof FormData).toBe(true);
+    expect(req.request.body instanceof FormData).toBe(false);
+    expect(req.request.body).toEqual(payload);
     req.flush({ success: true, data: { id: 'vil-1' } });
   });
 });

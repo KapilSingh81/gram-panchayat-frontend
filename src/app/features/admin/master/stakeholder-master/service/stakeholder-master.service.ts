@@ -51,6 +51,7 @@ export interface StakeholderUpdatePayload {
   stateId: string | null;
   districtId: string | null;
   photograph?: string | null;
+  removePhotograph?: boolean;
   status: boolean;
 }
 
@@ -89,14 +90,14 @@ export class StakeholderMasterService {
   }
 
   createStakeholder(
-    payload: StakeholderCreatePayload | FormData,
+    payload: StakeholderCreatePayload,
   ): Observable<HttpResponse<StakeholderApiResponse<StakeholderRecord>> | any> {
     return this.apiService.post(API_CONSTANT.stakeholderCreate, payload);
   }
 
   updateStakeholder(
     id: string,
-    payload: StakeholderUpdatePayload | FormData,
+    payload: StakeholderUpdatePayload,
   ): Observable<HttpResponse<StakeholderApiResponse<StakeholderRecord>> | any> {
     return this.apiService.put(`${API_CONSTANT.stakeholderUpdate}/${id}`, payload);
   }

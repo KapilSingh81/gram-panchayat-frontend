@@ -914,7 +914,7 @@
         <div>
           <label class="gp-label">Crop Photos (up to 5 images)</label>
           <div class="flex flex-wrap items-center gap-3">
-            @for (img of existingImages(); track img; let i = $index) {
+            @for (img of existingImages(); track $index; let i = $index) {
               <div class="relative h-20 w-20 overflow-hidden rounded-xl border border-gp-border">
                 <img [src]="resolveCropImageUrl(img)" alt="Crop" class="h-full w-full object-cover" />
                 <button
@@ -927,7 +927,7 @@
               </div>
             }
 
-            @for (preview of newImagePreviews(); track preview; let i = $index) {
+            @for (preview of newImagePreviews(); track $index; let i = $index) {
               <div class="relative h-20 w-20 overflow-hidden rounded-xl border border-emerald-400">
                 <img [src]="preview" alt="Preview" class="h-full w-full object-cover" />
                 <button
