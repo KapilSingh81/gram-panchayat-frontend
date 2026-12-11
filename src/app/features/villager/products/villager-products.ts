@@ -1,14 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, NgZone, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, NgZone, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
 import { AuthService } from '../../shared/services/auth-service/auth-service';
 import { NotificationService } from '../../shared/services/notification-service/notificaiton';
 import {
   BrowserSpeechRecognition,
+  buildLocalizedSummaryLines,
+  buildLocalizedSummarySpeech,
   createBrowserSpeechRecognition,
   CROP_VOICE_STEPS,
   CropVoiceStep,
+  hasSpeechVoiceForLang,
   isSkipCommand,
   isSpeechRecognitionSupported,
   isSpeechSynthesisSupported,
@@ -19,8 +22,12 @@ import {
   parseSpokenStock,
   speakPrompt,
   stopSpeakingPrompt,
+  VOICE_LANGUAGE_OPTIONS,
+  VOICE_LOCALE_PACKS,
   VoiceLang,
+  VoiceLocalePack,
   VoiceStepKey,
+  VoiceSummaryData,
 } from './crop-voice-assistant';
 import {
   CROP_CATEGORY_OPTIONS,
@@ -44,6 +51,15 @@ interface TierDraft {
   unit: CropUnit | '';
   price: string;
   mrp: string;
+}
+
+interface VoiceChatMessage {
+  id: string;
+  sender: 'assistant' | 'user';
+  kind: 'question' | 'answer' | 'feedback' | 'error' | 'summary';
+  text: string;
+  hint?: string;
+  stepKey?: VoiceStepKey;
 }
 
 @Component({
@@ -108,7 +124,8 @@ export class VillagerProducts implements OnInit, OnDestroy {
   protected readonly quickStockActive = signal<boolean>(true);
   protected readonly isUpdatingStock = signal<boolean>(false);
 
-  // Voice Q&A Wizard
+  // Voice Q&A Chat
+  protected readonly voiceLanguages = VOICE_LANGUAGE_OPTIONS;
   protected readonly voiceSteps = CROP_VOICE_STEPS;
   protected readonly speechRecognitionSupported = isSpeechRecognitionSupported();
   protected readonly speechSynthesisSupported = isSpeechSynthesisSupported();
@@ -118,12 +135,25 @@ export class VillagerProducts implements OnInit, OnDestroy {
   protected readonly voiceAutoSpeak = signal<boolean>(true);
   protected readonly isVoiceListening = signal<boolean>(false);
   protected readonly activeInlineMicField = signal<'cropName' | 'variety' | 'description' | null>(null);
-  protected readonly voiceTranscript = signal<string>('');
-  protected readonly voiceFeedback = signal<string | null>(null);
+  protected readonly voiceChatMessages = signal<VoiceChatMessage[]>([]);
+  protected readonly voiceChatInput = signal<string>('');
+  protected readonly voiceChatCompleted = signal<boolean>(false);
+  protected readonly voiceHasLocalTtsVoice = signal<boolean>(true);
   protected readonly voiceError = signal<string | null>(null);
+
+  private readonly voiceChatScrollRef = viewChild<ElementRef<HTMLElement>>('voiceChatScroll');
+  private voicesChangedHandler: (() => void) | null = null;
 
   protected readonly currentVoiceStep = computed<CropVoiceStep>(
     () => this.voiceSteps[this.voiceStepIndex()] ?? this.voiceSteps[0],
+  );
+
+  protected readonly voiceLocale = computed<VoiceLocalePack>(
+    () => VOICE_LOCALE_PACKS[this.voiceLang()] ?? VOICE_LOCALE_PACKS['en-IN'],
+  );
+
+  protected readonly voiceSummaryLines = computed(() =>
+    buildLocalizedSummaryLines(this.voiceLang(), this.buildVoiceSummaryData()),
   );
 
   protected readonly isAdminUser = computed(
@@ -136,10 +166,20 @@ export class VillagerProducts implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadProducts();
+    this.refreshVoiceAvailability();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      this.voicesChangedHandler = () => {
+        this.ngZone.run(() => this.refreshVoiceAvailability());
+      };
+      window.speechSynthesis.addEventListener?.('voiceschanged', this.voicesChangedHandler);
+    }
   }
 
   ngOnDestroy(): void {
     this.stopVoiceSession();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && this.voicesChangedHandler) {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', this.voicesChangedHandler);
+    }
   }
 
   private newDraftId(): string {
@@ -256,26 +296,62 @@ export class VillagerProducts implements OnInit, OnDestroy {
     this.isFormModalOpen.set(false);
   }
 
-  /* ------------------------ Voice Q&A Crop Assistant ------------------------ */
+  /* ------------------------ Voice Chat Crop Assistant ------------------------ */
+
+  private refreshVoiceAvailability(): void {
+    this.voiceHasLocalTtsVoice.set(hasSpeechVoiceForLang(this.voiceLang()));
+  }
+
+  private buildVoiceSummaryData(): VoiceSummaryData {
+    const firstTier = this.priceTiers()[0];
+    return {
+      cropName: this.cropName(),
+      cropCategory: this.cropCategory(),
+      variety: this.variety(),
+      stockQuantity: this.stockQuantity(),
+      stockUnit: this.stockUnit(),
+      packQuantity: firstTier?.quantity || '',
+      packUnit: firstTier?.unit || '',
+      packPrice: firstTier?.price || '',
+      qualityGrade: this.qualityGrade(),
+      isOrganic: this.isOrganic(),
+      description: this.description(),
+    };
+  }
+
+  private scrollVoiceChatToBottom(): void {
+    setTimeout(() => {
+      const el = this.voiceChatScrollRef()?.nativeElement;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+      }
+    }, 30);
+  }
+
+  private appendChatMessage(msg: Omit<VoiceChatMessage, 'id'>): void {
+    this.voiceChatMessages.update((prev) => [...prev, { id: this.newDraftId(), ...msg }]);
+    this.scrollVoiceChatToBottom();
+  }
 
   private resetVoiceWizardState(mode: 'FORM' | 'VOICE'): void {
     this.stopVoiceSession();
     this.formEntryMode.set(mode);
     this.voiceStepIndex.set(0);
-    this.voiceTranscript.set('');
-    this.voiceFeedback.set(null);
+    this.voiceChatCompleted.set(false);
+    this.voiceChatInput.set('');
+    this.voiceChatMessages.set([]);
     this.voiceError.set(null);
+    if (mode === 'VOICE') {
+      this.startVoiceChat();
+    }
   }
 
   setFormEntryMode(mode: 'FORM' | 'VOICE'): void {
     this.stopVoiceSession();
     this.voiceError.set(null);
-    this.voiceFeedback.set(null);
-    this.voiceTranscript.set('');
     this.formEntryMode.set(mode);
-
-    if (mode === 'VOICE' && this.voiceAutoSpeak()) {
-      this.speakCurrentQuestion();
+    if (mode === 'VOICE' && this.voiceChatMessages().length === 0) {
+      this.startVoiceChat();
     }
   }
 
@@ -283,10 +359,39 @@ export class VillagerProducts implements OnInit, OnDestroy {
     if (this.voiceLang() === lang) return;
     this.stopVoiceSession();
     this.voiceLang.set(lang);
+    this.refreshVoiceAvailability();
     this.voiceError.set(null);
-    this.voiceFeedback.set(null);
-    if (this.formEntryMode() === 'VOICE' && this.voiceAutoSpeak()) {
-      this.speakCurrentQuestion();
+    if (this.formEntryMode() === 'VOICE') {
+      this.startVoiceChat();
+    }
+  }
+
+  startVoiceChat(): void {
+    this.stopVoiceSession();
+    this.voiceStepIndex.set(0);
+    this.voiceChatCompleted.set(false);
+    this.voiceChatInput.set('');
+    this.voiceError.set(null);
+    this.refreshVoiceAvailability();
+
+    const locale = this.voiceLocale();
+    const firstStep = this.voiceSteps[0];
+    const firstQ = locale.questions[firstStep.key];
+
+    this.voiceChatMessages.set([
+      {
+        id: this.newDraftId(),
+        sender: 'assistant',
+        kind: 'question',
+        text: firstQ.question,
+        hint: firstQ.hint,
+        stepKey: firstStep.key,
+      },
+    ]);
+    this.scrollVoiceChatToBottom();
+
+    if (this.voiceAutoSpeak()) {
+      speakPrompt(firstQ.question, this.voiceLang());
     }
   }
 
@@ -296,55 +401,114 @@ export class VillagerProducts implements OnInit, OnDestroy {
     if (!next) {
       stopSpeakingPrompt();
     } else if (this.formEntryMode() === 'VOICE') {
-      this.speakCurrentQuestion();
+      if (this.voiceChatCompleted()) {
+        this.speakVoiceSummary();
+      } else {
+        this.speakCurrentQuestion();
+      }
     }
   }
 
   speakCurrentQuestion(): void {
     const step = this.currentVoiceStep();
-    const lang = this.voiceLang();
-    const text = lang === 'hi-IN' ? step.questionHi : step.questionEn;
-    speakPrompt(text, lang);
+    const q = this.voiceLocale().questions[step.key];
+    speakPrompt(q.question, this.voiceLang());
   }
 
-  goToVoiceStep(index: number): void {
-    if (index < 0 || index >= this.voiceSteps.length) return;
-    this.stopVoiceSession();
-    this.voiceStepIndex.set(index);
-    this.voiceTranscript.set('');
-    this.voiceFeedback.set(null);
-    this.voiceError.set(null);
+  speakVoiceSummary(): void {
+    const speech = buildLocalizedSummarySpeech(this.voiceLang(), this.buildVoiceSummaryData());
+    speakPrompt(speech, this.voiceLang());
+  }
+
+  submitVoiceChatText(event?: Event): void {
+    event?.preventDefault();
+    const text = this.voiceChatInput().trim();
+    if (!text || this.voiceChatCompleted()) return;
+    this.voiceChatInput.set('');
+    this.handleVoiceChatAnswer(text);
+  }
+
+  selectVoiceQuickCategory(category: CropCategory): void {
+    if (this.voiceChatCompleted() || this.currentVoiceStep().key !== 'cropCategory') return;
+    const label = this.voiceLocale().categories[category] || category;
+    this.appendChatMessage({ sender: 'user', kind: 'answer', text: label });
+    this.cropCategory.set(category);
+    this.appendChatMessage({
+      sender: 'assistant',
+      kind: 'feedback',
+      text: `${this.voiceLocale().ui.confirmedPrefix}: ${label}`,
+    });
+    this.advanceVoiceChatStep();
+  }
+
+  selectVoiceQuickQuality(grade?: QualityGrade, organic?: boolean): void {
+    if (this.voiceChatCompleted() || this.currentVoiceStep().key !== 'qualityAndOrganic') return;
+    const locale = this.voiceLocale();
+    if (grade) this.qualityGrade.set(grade);
+    if (organic !== undefined) this.isOrganic.set(organic);
+    const chosenText = [
+      grade ? locale.grades[grade] : null,
+      organic !== undefined ? (organic ? locale.ui.organicYes : locale.ui.organicNo) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    this.appendChatMessage({ sender: 'user', kind: 'answer', text: chosenText });
+    this.appendChatMessage({
+      sender: 'assistant',
+      kind: 'feedback',
+      text: `${locale.ui.confirmedPrefix}: ${locale.grades[this.qualityGrade()]} · ${this.isOrganic() ? locale.ui.organicYes : locale.ui.organicNo}`,
+    });
+    this.advanceVoiceChatStep();
+  }
+
+  skipCurrentVoiceChatStep(): void {
+    if (this.voiceChatCompleted() || this.currentVoiceStep().required) return;
+    const locale = this.voiceLocale();
+    this.appendChatMessage({ sender: 'user', kind: 'answer', text: locale.ui.skip });
+    this.appendChatMessage({ sender: 'assistant', kind: 'feedback', text: locale.ui.skipped });
+    this.advanceVoiceChatStep();
+  }
+
+  private advanceVoiceChatStep(): void {
+    const nextIdx = this.voiceStepIndex() + 1;
+    const locale = this.voiceLocale();
+
+    if (nextIdx < this.voiceSteps.length) {
+      this.voiceStepIndex.set(nextIdx);
+      const nextStep = this.voiceSteps[nextIdx];
+      const nextQ = locale.questions[nextStep.key];
+      this.appendChatMessage({
+        sender: 'assistant',
+        kind: 'question',
+        text: nextQ.question,
+        hint: nextQ.hint,
+        stepKey: nextStep.key,
+      });
+      if (this.voiceAutoSpeak()) {
+        speakPrompt(nextQ.question, this.voiceLang());
+      }
+      return;
+    }
+
+    this.voiceChatCompleted.set(true);
+    this.appendChatMessage({
+      sender: 'assistant',
+      kind: 'summary',
+      text: locale.ui.summaryCompletePrompt,
+    });
     if (this.voiceAutoSpeak()) {
-      this.speakCurrentQuestion();
+      this.speakVoiceSummary();
     }
   }
 
-  prevVoiceStep(): void {
-    if (this.voiceStepIndex() > 0) {
-      this.goToVoiceStep(this.voiceStepIndex() - 1);
-    }
-  }
-
-  nextVoiceStep(): void {
-    if (this.voiceStepIndex() < this.voiceSteps.length - 1) {
-      this.goToVoiceStep(this.voiceStepIndex() + 1);
-    } else {
-      this.finishVoiceWizard();
-    }
-  }
-
-  skipVoiceStep(): void {
-    this.nextVoiceStep();
-  }
-
-  finishVoiceWizard(): void {
+  reviewVoiceFormAndAddPhotos(): void {
     this.stopVoiceSession();
     this.formEntryMode.set('FORM');
-    this.notification.success(
-      this.voiceLang() === 'hi-IN'
-        ? 'फसल विवरण भर दिया गया है! फोटो जोड़ें और सबमिट करें।'
-        : 'Crop details filled! Review your form, add photos, and publish.',
-    );
+  }
+
+  publishFromVoiceSummary(): void {
+    this.stopVoiceSession();
+    this.onSubmitProduct();
   }
 
   toggleVoiceStepListening(): void {
@@ -353,7 +517,7 @@ export class VillagerProducts implements OnInit, OnDestroy {
       return;
     }
     this.startSpeechCapture((transcript) => {
-      this.applySpokenStepAnswer(this.currentVoiceStep().key, transcript);
+      this.handleVoiceChatAnswer(transcript);
     }, null);
   }
 
@@ -383,14 +547,9 @@ export class VillagerProducts implements OnInit, OnDestroy {
     inlineField: 'cropName' | 'variety' | 'description' | null,
   ): void {
     this.voiceError.set(null);
-    this.voiceFeedback.set(null);
 
     if (!this.speechRecognitionSupported) {
-      this.voiceError.set(
-        this.voiceLang() === 'hi-IN'
-          ? 'इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। कृपया Google Chrome उपयोग करें या नीचे टाइप करें।'
-          : 'Voice recognition is not supported in this browser. Please use Google Chrome or type manually.',
-      );
+      this.voiceError.set(this.voiceLocale().ui.unsupportedMic);
       return;
     }
 
@@ -406,7 +565,6 @@ export class VillagerProducts implements OnInit, OnDestroy {
     recognition.onresult = (event: any) => {
       this.ngZone.run(() => {
         const transcript = String(event?.results?.[0]?.[0]?.transcript || '').trim();
-        this.voiceTranscript.set(transcript);
         if (transcript) {
           onTranscript(transcript);
         }
@@ -442,102 +600,109 @@ export class VillagerProducts implements OnInit, OnDestroy {
       this.isVoiceListening.set(false);
       this.activeInlineMicField.set(null);
       this.activeRecognition = null;
-      this.voiceError.set(
-        this.voiceLang() === 'hi-IN'
-          ? 'माइक्रोफोन शुरू नहीं हो सका। कृपया माइक अनुमति दें।'
-          : 'Could not start microphone. Please allow microphone access.',
-      );
+      this.voiceError.set(this.voiceLocale().errors.micDenied);
     }
   }
 
   private mapSpeechError(errCode: string): string {
-    const isHi = this.voiceLang() === 'hi-IN';
+    const errors = this.voiceLocale().errors;
     switch (errCode) {
       case 'not-allowed':
       case 'service-not-allowed':
-        return isHi
-          ? 'माइक्रोफोन की अनुमति नहीं मिली। ब्राउज़र में माइक अनुमति चालू करें।'
-          : 'Microphone permission denied. Please allow mic access in your browser.';
+        return errors.micDenied;
       case 'no-speech':
-        return isHi
-          ? 'कोई आवाज़ सुनाई नहीं दी। कृपया फिर से बोलें।'
-          : 'No speech detected. Please tap the mic and speak clearly.';
+        return errors.noSpeech;
       case 'network':
-        return isHi
-          ? 'नेटवर्क समस्या के कारण आवाज़ पहचानी नहीं जा सकी।'
-          : 'Network error during speech recognition. Please check your connection.';
+        return errors.network;
       default:
-        return isHi
-          ? 'आवाज़ समझने में दिक्कत हुई। कृपया दोबारा प्रयास करें या टाइप करें।'
-          : 'Could not recognize speech. Please try again or type below.';
+        return errors.genericSpeech;
     }
   }
 
-  private applySpokenStepAnswer(stepKey: VoiceStepKey, transcript: string): void {
-    const isHi = this.voiceLang() === 'hi-IN';
+  private handleVoiceChatAnswer(rawAnswer: string): void {
+    if (this.voiceChatCompleted()) return;
     const step = this.currentVoiceStep();
+    const locale = this.voiceLocale();
 
-    if (!step.required && isSkipCommand(transcript)) {
-      this.voiceFeedback.set(isHi ? 'यह चरण छोड़ा गया।' : 'Skipped this step.');
-      this.nextVoiceStep();
+    this.appendChatMessage({ sender: 'user', kind: 'answer', text: rawAnswer });
+
+    if (!step.required && isSkipCommand(rawAnswer)) {
+      this.appendChatMessage({ sender: 'assistant', kind: 'feedback', text: locale.ui.skipped });
+      this.advanceVoiceChatStep();
       return;
     }
 
-    switch (stepKey) {
+    const replyError = (msg: string) => {
+      this.appendChatMessage({ sender: 'assistant', kind: 'error', text: msg });
+      if (this.voiceAutoSpeak()) {
+        speakPrompt(msg, this.voiceLang());
+      }
+    };
+
+    switch (step.key) {
       case 'cropName': {
-        const parsed = parseSpokenCropIdentity(transcript);
+        const parsed = parseSpokenCropIdentity(rawAnswer);
+        if (!parsed.cropName) {
+          replyError(locale.errors.cropNameRequired);
+          return;
+        }
         this.cropName.set(parsed.cropName);
         if (parsed.inferredCategory && !this.editingProduct()) {
           this.cropCategory.set(parsed.inferredCategory);
         }
-        this.voiceFeedback.set(
-          isHi ? `फसल का नाम सेट हुआ: ${parsed.cropName}` : `Crop name set to: ${parsed.cropName}`,
-        );
-        break;
+        this.appendChatMessage({
+          sender: 'assistant',
+          kind: 'feedback',
+          text: `${locale.ui.confirmedPrefix}: ${parsed.cropName}`,
+        });
+        this.advanceVoiceChatStep();
+        return;
       }
       case 'cropCategory': {
-        const cat = parseSpokenCategory(transcript);
-        if (cat) {
-          this.cropCategory.set(cat);
-          this.voiceFeedback.set(
-            isHi ? `श्रेणी चुनी गई: ${getCategoryLabel(cat)}` : `Category selected: ${getCategoryLabel(cat)}`,
-          );
-        } else {
-          this.voiceError.set(
-            isHi
-              ? 'श्रेणी समझ नहीं आई। कृपया नीचे से चुनें या "अनाज / सब्ज़ी / फल / दाल" बोलें।'
-              : 'Could not match category. Please select below or say Grains, Vegetables, Fruits, Pulses.',
-          );
+        const cat = parseSpokenCategory(rawAnswer);
+        if (!cat) {
+          replyError(locale.errors.categoryUnrecognized);
+          return;
         }
-        break;
+        this.cropCategory.set(cat);
+        this.appendChatMessage({
+          sender: 'assistant',
+          kind: 'feedback',
+          text: `${locale.ui.confirmedPrefix}: ${locale.categories[cat]}`,
+        });
+        this.advanceVoiceChatStep();
+        return;
       }
       case 'variety': {
-        const cleanVariety = transcript.replace(/[।.!?]+$/g, '').trim();
+        const cleanVariety = rawAnswer.replace(/[।.!?]+$/g, '').trim();
         this.variety.set(cleanVariety);
-        this.voiceFeedback.set(isHi ? `किस्म सेट हुई: ${cleanVariety}` : `Variety set to: ${cleanVariety}`);
-        break;
+        this.appendChatMessage({
+          sender: 'assistant',
+          kind: 'feedback',
+          text: `${locale.ui.confirmedPrefix}: ${cleanVariety}`,
+        });
+        this.advanceVoiceChatStep();
+        return;
       }
       case 'stock': {
-        const stock = parseSpokenStock(transcript);
-        if (stock.quantity) this.stockQuantity.set(stock.quantity);
-        if (stock.unit) this.onStockUnitChange(stock.unit);
-        if (stock.quantity || stock.unit) {
-          this.voiceFeedback.set(
-            isHi
-              ? `स्टॉक सेट हुआ: ${this.stockQuantity()} ${getUnitDisplayLabel(this.stockUnit())}`
-              : `Stock set to: ${this.stockQuantity()} ${getUnitDisplayLabel(this.stockUnit())}`,
-          );
-        } else {
-          this.voiceError.set(
-            isHi
-              ? 'संख्या या इकाई समझ नहीं आई। जैसे बोलें: "500 किलो"'
-              : 'Could not detect quantity or unit. Try saying "500 kilo".',
-          );
+        const stock = parseSpokenStock(rawAnswer);
+        if (stock.quantity === undefined) {
+          replyError(locale.errors.stockUnrecognized);
+          return;
         }
-        break;
+        this.stockQuantity.set(stock.quantity);
+        if (stock.unit) this.onStockUnitChange(stock.unit);
+        const unitLabel = locale.units[this.stockUnit()] || this.stockUnit();
+        this.appendChatMessage({
+          sender: 'assistant',
+          kind: 'feedback',
+          text: `${locale.ui.confirmedPrefix}: ${this.stockQuantity()} ${unitLabel}`,
+        });
+        this.advanceVoiceChatStep();
+        return;
       }
       case 'packTier': {
-        const parsed = parseSpokenPackTier(transcript);
+        const parsed = parseSpokenPackTier(rawAnswer);
         const targetUnit = parsed.unit ?? this.stockUnit();
         if (parsed.quantity) {
           this.updateTierField(0, 'quantity', parsed.quantity);
@@ -550,46 +715,47 @@ export class VillagerProducts implements OnInit, OnDestroy {
         if (parsed.price) {
           this.updateTierField(0, 'price', parsed.price);
         }
-        if (parsed.quantity || parsed.price) {
-          const first = this.priceTiers()[0];
-          this.voiceFeedback.set(
-            isHi
-              ? `पैक सेट हुआ: ${first.quantity} ${getUnitDisplayLabel(first.unit)} — ₹${first.price}`
-              : `Pack set to: ${first.quantity} ${getUnitDisplayLabel(first.unit)} — ₹${first.price}`,
-          );
-        } else {
-          this.voiceError.set(
-            isHi
-              ? 'पैक व कीमत समझ नहीं आई। जैसे बोलें: "5 किलो 200 रुपये"'
-              : 'Could not detect pack size & price. Try saying "5 kilo 200 rupees".',
-          );
+
+        const first = this.priceTiers()[0];
+        if (!first || !(Number(first.quantity) > 0) || !(Number(first.price) > 0)) {
+          replyError(locale.errors.packUnrecognized);
+          return;
         }
-        break;
+        const unitLabel = first.unit ? locale.units[first.unit] || first.unit : '';
+        this.appendChatMessage({
+          sender: 'assistant',
+          kind: 'feedback',
+          text: `${locale.ui.confirmedPrefix}: ${first.quantity} ${unitLabel} — ₹${first.price}`,
+        });
+        this.advanceVoiceChatStep();
+        return;
       }
       case 'qualityAndOrganic': {
-        const parsed = parseSpokenQualityAndOrganic(transcript);
+        const parsed = parseSpokenQualityAndOrganic(rawAnswer);
+        if (!parsed.qualityGrade && parsed.isOrganic === undefined) {
+          replyError(locale.errors.qualityUnrecognized);
+          return;
+        }
         if (parsed.qualityGrade) this.qualityGrade.set(parsed.qualityGrade);
         if (parsed.isOrganic !== undefined) this.isOrganic.set(parsed.isOrganic);
-        if (parsed.qualityGrade || parsed.isOrganic !== undefined) {
-          this.voiceFeedback.set(
-            isHi
-              ? `अपडेट हुआ: ${this.qualityGrade()} · ${this.isOrganic() ? 'जैविक (Organic)' : 'सामान्य'}`
-              : `Updated: ${this.qualityGrade()} · ${this.isOrganic() ? 'Organic' : 'Conventional'}`,
-          );
-        } else {
-          this.voiceError.set(
-            isHi
-              ? 'ग्रेड समझ नहीं आया। कृपया "ग्रेड ए", "प्रीमियम", या "जैविक" बोलें।'
-              : 'Could not detect grade/organic. Try "Premium", "Grade A", or "Organic".',
-          );
-        }
-        break;
+        this.appendChatMessage({
+          sender: 'assistant',
+          kind: 'feedback',
+          text: `${locale.ui.confirmedPrefix}: ${locale.grades[this.qualityGrade()]} · ${this.isOrganic() ? locale.ui.organicYes : locale.ui.organicNo}`,
+        });
+        this.advanceVoiceChatStep();
+        return;
       }
       case 'description': {
-        const cleanDesc = transcript.trim();
+        const cleanDesc = rawAnswer.trim();
         this.description.set(cleanDesc);
-        this.voiceFeedback.set(isHi ? 'विवरण जोड़ दिया गया।' : 'Description added.');
-        break;
+        this.appendChatMessage({
+          sender: 'assistant',
+          kind: 'feedback',
+          text: `${locale.ui.confirmedPrefix}: ${cleanDesc}`,
+        });
+        this.advanceVoiceChatStep();
+        return;
       }
     }
   }
@@ -724,8 +890,8 @@ export class VillagerProducts implements OnInit, OnDestroy {
     this.newImageFiles.set([]);
   }
 
-  onSubmitProduct(event: Event): void {
-    event.preventDefault();
+  onSubmitProduct(event?: Event): void {
+    event?.preventDefault();
     this.formError.set(null);
 
     const name = this.cropName().trim();

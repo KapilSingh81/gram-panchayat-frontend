@@ -1,4 +1,6 @@
 import {
+  buildLocalizedSummaryLines,
+  buildLocalizedSummarySpeech,
   extractNumbersFromSpeech,
   isSkipCommand,
   parseSpokenCategory,
@@ -73,9 +75,53 @@ describe('crop-voice-assistant parsers', () => {
     });
   });
 
-  it('detects skip commands in Hindi and English', () => {
+  it('detects skip commands in Hindi, English, and regional languages', () => {
     expect(isSkipCommand('छोड़ें')).toBe(true);
     expect(isSkipCommand('skip')).toBe(true);
+    expect(isSkipCommand('ಬಿಡಿ')).toBe(true);
+    expect(isSkipCommand('ഒഴിവാക്കുക')).toBe(true);
     expect(isSkipCommand('Desi Wheat')).toBe(false);
+  });
+
+  it('parses Kannada and Malayalam crop, stock, pack tier, and builds localized summary', () => {
+    expect(parseSpokenCropIdentity('ಅಕ್ಕಿ')).toEqual({
+      cropName: 'Rice (चावल)',
+      inferredCategory: 'GRAINS',
+    });
+    expect(parseSpokenCategory('പച്ചക്കറികൾ')).toBe('VEGETABLES');
+    expect(parseSpokenStock('೫೦೦ ಕಿಲೋ')).toEqual({ quantity: '500', unit: 'KG' });
+    expect(parseSpokenPackTier('5 കിലോ 200 രൂപ')).toEqual({
+      quantity: '5',
+      unit: 'KG',
+      price: '200',
+    });
+
+    const knLines = buildLocalizedSummaryLines('kn-IN', {
+      cropName: 'Rice',
+      cropCategory: 'GRAINS',
+      variety: 'Sona Masuri',
+      stockQuantity: '500',
+      stockUnit: 'KG',
+      packQuantity: '5',
+      packUnit: 'KG',
+      packPrice: '200',
+      qualityGrade: 'GRADE_A',
+      isOrganic: true,
+      description: '',
+    });
+    expect(knLines[0].label).toBe('ಬೆಳೆಯ ಹೆಸರು');
+    expect(buildLocalizedSummarySpeech('kn-IN', {
+      cropName: 'Rice',
+      cropCategory: 'GRAINS',
+      variety: '',
+      stockQuantity: '500',
+      stockUnit: 'KG',
+      packQuantity: '5',
+      packUnit: 'KG',
+      packPrice: '200',
+      qualityGrade: 'GRADE_A',
+      isOrganic: false,
+      description: '',
+    })).toContain('ನಿಮ್ಮ ಬೆಳೆಯ ವಿವರಗಳು ಸಿದ್ಧವಾಗಿವೆ');
   });
 });
