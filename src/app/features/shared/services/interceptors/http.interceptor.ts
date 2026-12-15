@@ -51,7 +51,7 @@ export const HttpInterceptorService: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      const isAuthError = error.status === 401 || error.status === 403;
+      const isAuthError = error.status === 401;
       const isInvalidToken =
         Array.isArray(error.error?.errors) &&
         error.error.errors.some(

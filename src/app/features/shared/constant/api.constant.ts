@@ -8,6 +8,7 @@ export const API_CONSTANT = {
   blockDdl: 'common/block-ddl',
   gramPanchayatDdl: 'common/gram-panchayat-ddl',
   villageDdl: 'common/village-ddl',
+  categoryDdl: 'common/category-ddl',
   stateList: 'state/list',
   stateCreate: 'state/create',
   stateUpdate: 'state/update',

@@ -26,4 +26,9 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./fields/villager-fields').then((c) => c.VillagerFields),
   },
+  {
+    path: 'service-issue',
+    loadComponent: () =>
+      import('./service-issues/villager-service-issues').then((c) => c.VillagerServiceIssues),
+  },
 ];

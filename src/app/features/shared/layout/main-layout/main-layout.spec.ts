@@ -130,7 +130,9 @@ describe('MainLayout', () => {
     expect(text).toContain('My Crops & Stock');
     expect(text).toContain('Incoming Orders');
     expect(text).toContain('Field Geofence');
+    expect(text).toContain('Service Issues');
     expect(text).toContain('E-Commerce Store');
     expect(el.querySelector('a[href="/user/villager/fields"]')).toBeTruthy();
+    expect(el.querySelector('a[href="/user/villager/service-issue"]')).toBeTruthy();
   });
 });

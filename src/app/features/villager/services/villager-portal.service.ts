@@ -5,6 +5,16 @@ import { enviornment } from '../../../../enviornment/enviornment';
 import { API_CONSTANT } from '../../shared/constant/api.constant';
 import { HttpService } from '../../shared/services/http.services.ts/http.services';
 import { resolveMediaUrl } from '../../shared/utils/file-base64.util';
+import type {
+  ServiceIssueListFilters,
+  UpdateServiceIssuePayload,
+} from '../../spoc/services/spoc.service';
+
+export interface ServiceCategoryOption {
+  id: string;
+  category_name: string;
+  remarks?: string | null;
+}
 
 export type CropCategory =
   | 'GRAINS'
@@ -507,5 +517,49 @@ export class VillagerPortalService {
 
   deleteFamilyMember(id: string): Observable<any> {
     return this.http.delete(`${API_CONSTANT.villagerFamilyMembers}/${id}`);
+  }
+
+  getServiceCategories(): Observable<any> {
+    return this.http.get(API_CONSTANT.categoryDdl);
+  }
+
+  listMyServiceIssues(filters: ServiceIssueListFilters = {}): Observable<any> {
+    let params = new HttpParams();
+    if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
+    if (filters.status) params = params.set('status', filters.status);
+    if (filters.fromDate) params = params.set('fromDate', filters.fromDate);
+    if (filters.toDate) params = params.set('toDate', filters.toDate);
+    if (filters.search?.trim()) params = params.set('search', filters.search.trim());
+    if (filters.page) params = params.set('page', String(filters.page));
+    if (filters.limit) params = params.set('limit', String(filters.limit));
+    return this.http.get(API_CONSTANT.serviceIssueList, { params });
+  }
+
+  getMyServiceIssueById(id: string): Observable<any> {
+    return this.http.get(`${API_CONSTANT.serviceIssueGet}/${id}`);
+  }
+
+  createMyServiceIssue(payload: {
+    categoryId: string;
+    remarks: string;
+    villageId?: string;
+    villagerId?: string;
+  }): Observable<any> {
+    return this.http.post(API_CONSTANT.serviceIssueCreate, payload);
+  }
+
+  updateMyServiceIssue(id: string, payload: UpdateServiceIssuePayload): Observable<any> {
+    return this.http.put(`${API_CONSTANT.serviceIssueUpdate}/${id}`, payload);
+  }
+
+  cancelMyServiceIssue(id: string, statusRemarks?: string): Observable<any> {
+    return this.http.patch(`${API_CONSTANT.serviceIssueStatus}/${id}`, {
+      status: 'CANCELLED',
+      ...(statusRemarks ? { statusRemarks } : {}),
+    });
+  }
+
+  deleteMyServiceIssue(id: string): Observable<any> {
+    return this.http.delete(`${API_CONSTANT.serviceIssueDelete}/${id}`);
   }
 }
